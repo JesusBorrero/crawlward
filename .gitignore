@@ -8,3 +8,4 @@ coverage/
 .wrangler/
 vendor/
 .DS_Store
+.superpowers/
