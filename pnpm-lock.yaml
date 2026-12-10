@@ -33,6 +33,16 @@ importers:
         specifier: ^2.1.8
         version: 2.1.9
 
+  apps/api: {}
+
+  apps/web: {}
+
+  apps/wp-plugin: {}
+
+  packages/registry: {}
+
+  packages/shared: {}
+
 packages:
 
   '@esbuild/aix-ppc64@0.21.5':
