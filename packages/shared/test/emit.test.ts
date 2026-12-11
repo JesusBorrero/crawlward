@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { emitSchemas } from "../scripts/emit-json-schema.js";
+import { PRESETS, PolicySchema } from "../src/policy.js";
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -25,9 +26,10 @@ describe("emitSchemas", () => {
     expect(files.map((f) => basename(f)).sort()).toEqual([
       "ping.schema.json",
       "policy.schema.json",
+      "presets.json",
       "registry.schema.json",
     ]);
-    for (const f of files) expect(read(f)).toHaveProperty("$schema");
+    for (const f of files.filter((x) => x.endsWith(".schema.json"))) expect(read(f)).toHaveProperty("$schema");
   });
 
   it("marks the ping schema as closed to extra properties", () => {
@@ -64,5 +66,14 @@ describe("emitted registry schema fidelity", () => {
   it("documents on the root that uniqueness and operator references are checked only in TypeScript", () => {
     expect(registrySchema().description).toMatch(/unique/i);
     expect(registrySchema().description).toMatch(/operator/i);
+  });
+});
+
+describe("presets.json", () => {
+  it("writes PRESETS as presets.json", () => {
+    const file = emitSchemas(tempDir()).find((f) => f.endsWith("presets.json"))!;
+    const presets = read(file);
+    expect(presets).toEqual(PRESETS);
+    for (const p of Object.values(presets)) expect(PolicySchema.safeParse(p).success).toBe(true);
   });
 });
