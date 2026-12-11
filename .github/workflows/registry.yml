@@ -1,0 +1,39 @@
+name: Registry
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @crawlward/shared build
+      - name: Build registry (previous published registry as fallback when REGISTRY_URL is set)
+        env:
+          REGISTRY_URL: ${{ vars.REGISTRY_URL }}
+        run: |
+          ARGS=""
+          if [ -n "$REGISTRY_URL" ]; then ARGS="--previous $REGISTRY_URL/registry.json"; fi
+          pnpm --filter @crawlward/registry build:registry $ARGS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: registry-${{ github.run_id }}
+          path: packages/registry/dist/
+      - name: Deploy to Cloudflare Pages
+        if: ${{ vars.REGISTRY_URL != '' }}
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy packages/registry/dist --project-name=crawlward-registry

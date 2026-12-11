@@ -1,0 +1,4 @@
+# Cloudflare Pages project serving the built registry (deployed by .github/workflows/registry.yml; see T16).
+name = "crawlward-registry"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-12-01"
