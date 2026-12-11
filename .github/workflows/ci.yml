@@ -19,3 +19,72 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+
+  php-unit:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php: ["7.4", "8.1", "8.3"]
+    defaults:
+      run:
+        working-directory: apps/wp-plugin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @crawlward/shared build
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          tools: composer:v2
+          coverage: none
+      - run: composer install --no-interaction --no-progress
+      - run: vendor/bin/phpunit
+
+  php-lint:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/wp-plugin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          tools: composer:v2
+          coverage: none
+      - run: composer install --no-interaction --no-progress
+      - run: vendor/bin/phpcs
+
+  php-integration:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - { core: "", php: "8.3" }
+          - { core: "WordPress/WordPress#6.4", php: "7.4" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          tools: composer:v2
+          coverage: none
+      - run: composer install --no-interaction --no-progress
+        working-directory: apps/wp-plugin
+      - name: WordPress integration tests
+        env:
+          CORE: ${{ matrix.core }}
+          PHP: ${{ matrix.php }}
+        run: |
+          if [ -n "$CORE" ]; then export WP_ENV_CORE="$CORE"; fi
+          export WP_ENV_PHP_VERSION="$PHP"
+          pnpm test:php:wp

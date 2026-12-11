@@ -11,7 +11,11 @@
     "test": "turbo run test",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "lint:php": "pnpm --filter @crawlward/wp-plugin lint:php",
+    "test:php": "pnpm --filter @crawlward/wp-plugin test:php",
+    "test:php:wp": "pnpm --filter @crawlward/wp-plugin test:php:wp",
+    "verify": "node scripts/verify.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

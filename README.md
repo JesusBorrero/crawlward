@@ -14,4 +14,10 @@ pnpm install
 pnpm lint; pnpm typecheck; pnpm test; pnpm build
 ```
 
+Before calling work done, run everything, PHP included (Docker Desktop must be running):
+
+```powershell
+pnpm verify
+```
+
 If `corepack enable` is not permitted, prefix commands with `corepack` (e.g. `corepack pnpm install`).
