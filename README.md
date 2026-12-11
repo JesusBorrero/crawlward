@@ -6,7 +6,7 @@ See which AI companies read your site, which ones send readers back, and decide 
 
 ## Development
 
-Requires Node 18.14+ and Docker (for the WordPress test environment). pnpm comes through corepack:
+Requires Node 24+ and Docker (for the WordPress test environment). pnpm comes through corepack:
 
 ```powershell
 corepack enable
