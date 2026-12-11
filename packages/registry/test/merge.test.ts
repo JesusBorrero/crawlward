@@ -1,6 +1,6 @@
 import { RegistrySchema } from "@crawlward/shared";
 import { describe, expect, it } from "vitest";
-import { isDistinctiveToken, mapUpstreamLabel, mergeRegistry } from "../src/merge.js";
+import { isDistinctiveToken, mapUpstreamLabel, matchesToken, mergeRegistry } from "../src/merge.js";
 import type { Overlay } from "../src/overlay.js";
 import type { UpstreamBot } from "../src/parse.js";
 
@@ -136,5 +136,38 @@ describe("generic uncurated names", () => {
     expect(m.bots.find((b) => b.id === "agentdatabot")?.ua_tokens).toEqual(["AgentDataBot"]);
     expect(m.bots.find((b) => b.id === "code")?.ua_tokens).toEqual(["Code"]);
     expect(m.robotsOnlyGeneric).toEqual(["Spider"]);
+  });
+});
+
+describe("matchesToken (same rule the plugin uses)", () => {
+  it.each([
+    ["GPTBot", "Mozilla/5.0 (compatible; GPTBot/1.2; +https://openai.com/gptbot)", true],
+    ["gptbot", "x GPTBOT/1 y", true],
+    ["Spider", "Baiduspider/2.0", false],
+    ["OpenAI", "+https://openai.com/gptbot", true],
+    ["Diffbot", "Diffbot-User/1.0", true],
+    ["Bot", "Robot", false],
+  ])("%s in %s → %s", (token, ua, expected) => expect(matchesToken(token, ua)).toBe(expected));
+});
+
+describe("operator resolution", () => {
+  const resolve = (operatorText: string) =>
+    mergeRegistry({ upstream: [up("SomeNewBot", "AI Agents", operatorText)], overlay, ranges: new Map() }).bots.find(
+      (b) => b.id === "somenewbot",
+    )?.operator;
+
+  it.each([
+    ["Google that retrieves web content on behalf of Gemini API users", "google"],
+    ["Amazon, used for fetching web content", "amazon-x"],
+    ["the Chinese company Huawei", "huawei"],
+    ["Cohere to download training data for its LLMs", "cohere-x"],
+    ["Naget Inc (founded by someone)", "naget-inc"],
+    ["https://brightdata.com/brightbot", "unknown"],
+    ["Anyone who downloads the Lightpanda client. Possibly [x](https://y)", "unknown"],
+    ["OPENAI", "openai"],
+    ["Meta/Facebook", "meta-x"],
+  ])("%s → %s", (text, id) => {
+    const expected = id.endsWith("-x") ? id.slice(0, -2) : id;
+    expect(resolve(text)).toBe(expected);
   });
 });

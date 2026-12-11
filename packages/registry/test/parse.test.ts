@@ -86,7 +86,7 @@ describe("parseOperatorText", () => {
 
   it("uses plain text", () => {
     expect(parseOperatorText("ByteDance")).toEqual({ id: "bytedance", name: "ByteDance" });
-    expect(parseOperatorText("Meta/Facebook")).toEqual({ id: "meta-facebook", name: "Meta/Facebook" });
+    expect(parseOperatorText("Meta/Facebook")).toEqual({ id: "meta", name: "Meta" });
   });
 
   it("maps empty or unclear operators to unknown", () => {

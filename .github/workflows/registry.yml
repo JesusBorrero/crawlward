@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: "17 3 * * *"
   workflow_dispatch:
+    inputs:
+      bootstrap:
+        description: "First deploy: build without the previously published registry as fallback"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -19,12 +24,13 @@ jobs:
       - run: corepack enable
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @crawlward/shared build
-      - name: Build registry (previous published registry as fallback when REGISTRY_URL is set)
+      - name: Build registry (previous published registry as fallback unless bootstrapping)
         env:
           REGISTRY_URL: ${{ vars.REGISTRY_URL }}
+          BOOTSTRAP: ${{ inputs.bootstrap }}
         run: |
           ARGS=""
-          if [ -n "$REGISTRY_URL" ]; then ARGS="--previous $REGISTRY_URL/registry.json"; fi
+          if [ -n "$REGISTRY_URL" ] && [ "$BOOTSTRAP" != "true" ]; then ARGS="--previous $REGISTRY_URL/registry.json"; fi
           pnpm --filter @crawlward/registry build:registry $ARGS
       - uses: actions/upload-artifact@v4
         with:

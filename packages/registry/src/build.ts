@@ -1,9 +1,10 @@
 import { createHash } from "node:crypto";
 import { RegistrySchema, type Bot, type Operator, type Registry } from "@crawlward/shared";
-import { NoFallbackError, decideSource, type SourceResult } from "./guard.js";
+import { resolveCollisions } from "./collisions.js";
+import { NoFallbackError, SHRINK_THRESHOLD, decideSource, type SourceResult } from "./guard.js";
 import { mergeRegistry } from "./merge.js";
 import { botIdOf, loadOverlay } from "./overlay.js";
-import { parsePlainCidr, parsePrefixesJson, parseUpstream, type UpstreamBot } from "./parse.js";
+import { parsePlainCidr, parsePrefixesJson, parseUpstream, slugify, type UpstreamBot } from "./parse.js";
 import { IP_SOURCES, UPSTREAM_URL, type IpSource } from "./sources.js";
 
 export const MAX_BYTES = 512 * 1024;
@@ -44,12 +45,16 @@ async function fetchSource(fetch: FetchLike, source: IpSource): Promise<SourceRe
     let creationTime: string | null = null;
     for (const url of source.urls) {
       const text = await fetchText(fetch, url);
-      if (source.format === "plain-cidr") cidrs.push(...parsePlainCidr(text));
+      let got: string[];
+      if (source.format === "plain-cidr") got = parsePlainCidr(text);
       else {
         const parsed = parsePrefixesJson(text);
-        cidrs.push(...parsed.cidrs);
+        got = parsed.cidrs;
         creationTime ??= parsed.creationTime;
       }
+      // One empty URL of a multi-URL source (e.g. Cloudflare v6) fails the whole source.
+      if (got.length === 0) throw new Error(`${url} returned no ranges`);
+      cidrs.push(...got);
     }
     return { ok: true, cidrs, creationTime };
   } catch (e) {
@@ -64,7 +69,15 @@ function previousRanges(source: IpSource, previous: Registry | undefined): strin
   return [...new Set(previous.bots.filter((b) => ids.has(b.id)).flatMap((b) => b.ip_ranges))].sort();
 }
 
-function report(warnings: string[], uncurated: string[], generic: string[], registry: Registry, staleCount: number): string {
+interface ReportLists {
+  warnings: string[];
+  uncurated: string[];
+  generic: string[];
+  collisions: string[];
+  overlaps: string[];
+}
+
+function report({ warnings, uncurated, generic, collisions, overlaps }: ReportLists, registry: Registry, staleCount: number): string {
   const list = (xs: string[]) => (xs.length ? xs.map((x) => `- ${x}`).join("\n") : "- none");
   return [
     `# Registry build ${registry.version}`,
@@ -81,6 +94,14 @@ function report(warnings: string[], uncurated: string[], generic: string[], regi
     "## Robots-only (generic name)",
     "Too generic to match in User-Agents safely; written to robots.txt only. Curate the ones that matter.",
     list(generic),
+    "",
+    "## Token collisions",
+    "Uncurated tokens that match a curated bot or an ordinary client; written to robots.txt only.",
+    list(collisions),
+    "",
+    "## Overlapping tokens",
+    "One token occurs inside another; the plugin must prefer the longest match.",
+    list(overlaps),
     "",
     "## Counts",
     `- operators: ${registry.operators.length}`,
@@ -100,13 +121,18 @@ export async function buildRegistry({ fetch, now, previous }: BuildOptions): Pro
   let upstream: UpstreamBot[] = [];
   let fallbackBots: Bot[] = [];
   let fallbackOperators: Operator[] = [];
+  const curatedIds = new Set(overlay.bots.map(botIdOf));
   try {
-    upstream = parseUpstream(await fetchText(fetch, UPSTREAM_URL));
+    const parsed = parseUpstream(await fetchText(fetch, UPSTREAM_URL));
+    const fresh = new Set(parsed.map((u) => slugify(u.key)).filter((id) => !curatedIds.has(id))).size;
+    const before = previous ? previous.bots.filter((b) => !curatedIds.has(b.id)).length : 0;
+    if (fresh === 0) throw new Error("returned no uncurated bots");
+    if (before > 0 && fresh < before * (1 - SHRINK_THRESHOLD)) throw new Error(`shrank from ${before} to ${fresh} uncurated bots`);
+    upstream = parsed;
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     if (!previous) throw new NoFallbackError(`community list: ${msg}, and there is no previously published data`);
-    const curated = new Set(overlay.bots.map(botIdOf));
-    fallbackBots = previous.bots.filter((b) => !curated.has(b.id));
+    fallbackBots = previous.bots.filter((b) => !curatedIds.has(b.id));
     const used = new Set(fallbackBots.map((b) => b.operator));
     fallbackOperators = previous.operators.filter((o) => used.has(o.id));
     warnings.push(`community list: ${msg}; kept ${fallbackBots.length} previously published uncurated bots`);
@@ -126,7 +152,12 @@ export async function buildRegistry({ fetch, now, previous }: BuildOptions): Pro
   const operators = [...merged.operators, ...fallbackOperators.filter((o) => !operatorIds.has(o.id))].sort((a, b) =>
     a.id < b.id ? -1 : 1,
   );
-  const bots = [...merged.bots, ...fallbackBots].sort((a, b) => (a.id < b.id ? -1 : 1));
+  const resolved = resolveCollisions(
+    [...merged.bots, ...fallbackBots].sort((a, b) => (a.id < b.id ? -1 : 1)),
+    curatedIds,
+    overlay.knownUserAgents,
+  );
+  const bots = resolved.bots;
   const uncurated = upstream.length ? merged.uncurated : fallbackBots.map((b) => b.name).sort();
   const generic = upstream.length ? merged.robotsOnlyGeneric : [];
 
@@ -142,5 +173,9 @@ export async function buildRegistry({ fetch, now, previous }: BuildOptions): Pro
   if (bytes > MAX_BYTES) throw new Error(`registry.json is ${bytes} bytes, above the ${MAX_BYTES}-byte limit`);
 
   const staleCount = warnings.filter((w) => w.includes(": stale")).length;
-  return { registry, json, sha256: sha256Hex(json), report: report(warnings, uncurated, generic, registry, staleCount) };
+  return { registry, json, sha256: sha256Hex(json), report: report(
+      { warnings, uncurated, generic, collisions: resolved.collisions, overlaps: resolved.overlaps },
+      registry,
+      staleCount,
+    ) };
 }

@@ -113,3 +113,63 @@ describe("report: generic names", () => {
     expect(registry.bots.find((b) => b.id === "spider")?.ua_tokens).toEqual([]);
   });
 });
+
+describe("review fixes", () => {
+  it("fails a multi-URL source when one URL returns an empty 200 (keeps previous Cloudflare v6)", async () => {
+    const previous = (await build()).registry;
+    const bodies = sourceBodies();
+    bodies.set("https://www.cloudflare.com/ips-v6", { status: 200, body: "" });
+    const { registry, report } = await build(bodies, { previous });
+    expect(registry.trusted_proxies.cloudflare).toContain("2400:cb00::/32");
+    expect(report).toMatch(/cloudflare/);
+  });
+
+  it("falls back when the community list parses to zero bots", async () => {
+    const previous = (await build()).registry;
+    const bodies = sourceBodies();
+    bodies.set(UPSTREAM_URL, { status: 200, body: '{"__meta":{}}' });
+    const { registry, report } = await build(bodies, { previous });
+    expect(registry.bots.find((b) => b.id === "newsearchbot")).toBeDefined();
+    expect(report).toMatch(/community list/i);
+  });
+
+  it("falls back when the community list shrinks by more than half", async () => {
+    const previous = (await build()).registry;
+    const bodies = sourceBodies();
+    bodies.set(UPSTREAM_URL, {
+      status: 200,
+      body: JSON.stringify({ OnlyBot: { operator: "X", respect: "No", function: "AI Agents", frequency: "", description: "" } }),
+    });
+    const { registry, report } = await build(bodies, { previous });
+    expect(registry.bots.find((b) => b.id === "newsearchbot")).toBeDefined();
+    expect(report).toMatch(/community list.*shr/i);
+  });
+
+  it("refuses a first build whose community list is empty", async () => {
+    const bodies = sourceBodies();
+    bodies.set(UPSTREAM_URL, { status: 200, body: "{}" });
+    await expect(build(bodies)).rejects.toBeInstanceOf(NoFallbackError);
+  });
+
+  it("drops uncurated tokens that match curated bots' real user agents and reports them", async () => {
+    const bodies = sourceBodies();
+    const robots = JSON.parse(bodies.get(UPSTREAM_URL)!.body) as Record<string, unknown>;
+    const entry = { operator: "X", respect: "No", function: "AI Agents", frequency: "", description: "" };
+    robots.OpenAI = entry;
+    robots["MistralAI-User/1.0"] = { ...entry, operator: "Mistral AI" };
+    bodies.set(UPSTREAM_URL, { status: 200, body: JSON.stringify(robots) });
+    const { registry, report } = await build(bodies);
+    expect(registry.bots.find((b) => b.id === "openai")?.ua_tokens).toEqual([]);
+    expect(registry.bots.find((b) => b.id === "mistralai-user-1-0")?.ua_tokens).toEqual([]);
+    expect(report).toMatch(/## Token collisions[\s\S]*OpenAI/);
+  });
+
+  it("lists overlapping tokens that the plugin must resolve by longest match", async () => {
+    const bodies = sourceBodies();
+    const robots = JSON.parse(bodies.get(UPSTREAM_URL)!.body) as Record<string, unknown>;
+    robots["Diffbot-User"] = { operator: "Diffbot", respect: "No", function: "AI Agents", frequency: "", description: "" };
+    bodies.set(UPSTREAM_URL, { status: 200, body: JSON.stringify(robots) });
+    const { report } = await build(bodies);
+    expect(report).toMatch(/## Overlapping tokens[\s\S]*Diffbot.*Diffbot-User/);
+  });
+});

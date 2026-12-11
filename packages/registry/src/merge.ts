@@ -29,6 +29,16 @@ export function isDistinctiveToken(token: string): boolean {
   return /^[A-Za-z]{3,}(bot|crawler|spider|agent|fetcher)$/i.test(token);
 }
 
+const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * The plugin's User-Agent rule (T04 must match it): `token` occurs case-insensitively in `ua`
+ * with no letter or digit directly before or after it.
+ */
+export function matchesToken(token: string, ua: string): boolean {
+  return new RegExp(`(?<![A-Za-z0-9])${escapeRegex(token)}(?![A-Za-z0-9])`, "i").test(ua);
+}
+
 const sortedUnique = (xs: string[]) => [...new Set(xs)].sort();
 const byId = <T extends { id: string }>(a: T, b: T) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
@@ -47,6 +57,8 @@ export function mergeRegistry({ upstream, overlay, ranges }: MergeInput): {
   robotsOnlyGeneric: string[];
 } {
   const operators = new Map(overlay.operators.map((o) => [o.id, o]));
+  const operatorByName = new Map<string, string>(overlay.operators.map((o) => [o.name.toLowerCase(), o.id]));
+  for (const [alias, id] of Object.entries(overlay.aliases ?? {})) operatorByName.set(alias, id);
   const upstreamById = new Map<string, UpstreamBot[]>();
   for (const u of upstream) {
     const id = slugify(u.key);
@@ -75,7 +87,8 @@ export function mergeRegistry({ upstream, overlay, ranges }: MergeInput): {
   const robotsOnlyGeneric: string[] = [];
   for (const [id, ups] of upstreamById) {
     const first = ups[0]!;
-    const op = parseOperatorText(first.operatorText);
+    const parsed = parseOperatorText(first.operatorText);
+    const op = { ...parsed, id: operatorByName.get(parsed.name.toLowerCase()) ?? parsed.id };
     if (!operators.has(op.id)) operators.set(op.id, { id: op.id, name: op.name, referral_domains: [], utm_sources: [] });
     const keys = sortedUnique(ups.map((u) => u.key));
     bots.set(id, {

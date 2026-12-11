@@ -10,6 +10,7 @@
   { "id": "bytedance", "name": "ByteDance", "url": "https://www.bytedance.com", "referral_domains": [], "utm_sources": [] },
   { "id": "amazon", "name": "Amazon", "url": "https://www.amazon.com", "referral_domains": [], "utm_sources": [] },
   { "id": "meta", "name": "Meta", "url": "https://www.meta.com", "referral_domains": [], "utm_sources": [] },
+  { "id": "moonshot-ai", "name": "Moonshot AI", "url": "https://www.moonshot.ai", "referral_domains": ["kimi.com", "www.kimi.com", "kimi.moonshot.cn"], "utm_sources": [] },
   { "id": "mistral", "name": "Mistral AI", "url": "https://mistral.ai", "referral_domains": ["chat.mistral.ai"], "utm_sources": [] },
   { "id": "cohere", "name": "Cohere", "url": "https://cohere.com", "referral_domains": [], "utm_sources": [] },
   { "id": "diffbot", "name": "Diffbot", "url": "https://www.diffbot.com", "referral_domains": [], "utm_sources": [] },

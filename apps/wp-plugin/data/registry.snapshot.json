@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "version": "2026.12.11-f5fc0a6e",
-  "generated_at": "2026-12-11T11:03:48.696Z",
+  "version": "2026.12.11-5a195921",
+  "generated_at": "2026-12-11T11:13:29.224Z",
   "operators": [
     {
       "id": "01-ai",
@@ -10,20 +10,14 @@
       "utm_sources": []
     },
     {
-      "id": "agi-inc",
-      "name": "AGI, Inc",
+      "id": "agi",
+      "name": "AGI",
       "referral_domains": [],
       "utm_sources": []
     },
     {
       "id": "ai2",
       "name": "Ai2",
-      "referral_domains": [],
-      "utm_sources": []
-    },
-    {
-      "id": "ai2-a-non-profit-ai-research-institute",
-      "name": "Ai2, a non-profit AI research institute",
       "referral_domains": [],
       "utm_sources": []
     },
@@ -40,21 +34,9 @@
       "utm_sources": []
     },
     {
-      "id": "alibaba-that-fetches-web-content-for-the-tongyi-qianwen-assistant-and-related-qwen-generated-answers",
-      "name": "Alibaba that fetches web content for the Tongyi Qianwen assistant and related Qwen-generated answers",
-      "referral_domains": [],
-      "utm_sources": []
-    },
-    {
       "id": "amazon",
       "name": "Amazon",
       "url": "https://www.amazon.com",
-      "referral_domains": [],
-      "utm_sources": []
-    },
-    {
-      "id": "amazon-used-for-fetching-web-content-to-answer-user-queries-through-alexa-and-other-amazon-ai-services",
-      "name": "Amazon, used for fetching web content to answer user queries through Alexa and other Amazon AI services",
       "referral_domains": [],
       "utm_sources": []
     },
@@ -71,12 +53,6 @@
       "referral_domains": [
         "claude.ai"
       ],
-      "utm_sources": []
-    },
-    {
-      "id": "anyone-who-downloads-the-lightpanda-client-possibly-being-used-by-a-grok-adjacent-https-github-com-lightpanda-io-browser-issues-3156-issuecomment-5217843616-organization-s-botnet",
-      "name": "Anyone who downloads the Lightpanda client. Possibly being used by a [Grok-adjacent](https://github.com/lightpanda-io/browser/issues/3156#issuecomment-5217843616) organization's botnet.",
-      "referral_domains": [],
       "utm_sources": []
     },
     {
@@ -100,7 +76,7 @@
     },
     {
       "id": "axionorbital-space-inc",
-      "name": "AxionOrbital Space Inc.",
+      "name": "AxionOrbital Space Inc",
       "referral_domains": [],
       "utm_sources": []
     },
@@ -111,14 +87,8 @@
       "utm_sources": []
     },
     {
-      "id": "baidu-that-fetches-web-content-for-the-yiyan",
-      "name": "Baidu that fetches web content for the yiyan",
-      "referral_domains": [],
-      "utm_sources": []
-    },
-    {
-      "id": "big-sur-ai-that-fetches-website-content-to-enable-ai-powered-web-agents-sales-assistants-and-content-marketing-solutions-for-busi",
-      "name": "Big Sur AI that fetches website content to enable AI-powered web agents, sales assistants, and content marketing solutions for busi…",
+      "id": "big-sur-ai",
+      "name": "Big Sur AI",
       "referral_domains": [],
       "utm_sources": []
     },
@@ -129,8 +99,8 @@
       "utm_sources": []
     },
     {
-      "id": "butterfly-effect-a-company-based-in-china",
-      "name": "Butterfly Effect, a company based in China",
+      "id": "butterfly-effect",
+      "name": "Butterfly Effect",
       "referral_domains": [],
       "utm_sources": []
     },
@@ -142,8 +112,8 @@
       "utm_sources": []
     },
     {
-      "id": "cartai-that-accesses-online-stores-to-support-user-directed-shopping-and-checkout-workflows",
-      "name": "CartAI that accesses online stores to support user-directed shopping and checkout workflows",
+      "id": "cartai",
+      "name": "CartAI",
       "referral_domains": [],
       "utm_sources": []
     },
@@ -154,20 +124,14 @@
       "utm_sources": []
     },
     {
-      "id": "cledara-that-visits-saas-providers-to-complete-customer-approved-administrative-tasks-including-invoice-collection-and-user-managem",
-      "name": "Cledara that visits SaaS providers to complete customer-approved administrative tasks, including invoice collection and user managem…",
+      "id": "cledara",
+      "name": "Cledara",
       "referral_domains": [],
       "utm_sources": []
     },
     {
       "id": "cloudflare",
       "name": "Cloudflare",
-      "referral_domains": [],
-      "utm_sources": []
-    },
-    {
-      "id": "cloudflare-that-returns-rendered-website-content-for-research-monitoring-and-ai-data-workflows",
-      "name": "Cloudflare that returns rendered website content for research, monitoring, and AI data workflows",
       "referral_domains": [],
       "utm_sources": []
     },
@@ -179,12 +143,6 @@
       "utm_sources": []
     },
     {
-      "id": "cohere-to-download-training-data-for-its-llms-large-language-models-that-power-its-enterprise-ai-products",
-      "name": "Cohere to download training data for its LLMs (Large Language Models) that power its enterprise AI products",
-      "referral_domains": [],
-      "utm_sources": []
-    },
-    {
       "id": "common-crawl",
       "name": "Common Crawl",
       "url": "https://commoncrawl.org",
@@ -192,8 +150,8 @@
       "utm_sources": []
     },
     {
-      "id": "cragsoftware-a-brazil-based-software-company-specializing-in-data-engineering-and-ai-web-scraping-services",
-      "name": "CragSoftware, a Brazil-based software company specializing in data engineering and AI web scraping services",
+      "id": "cragsoftware",
+      "name": "CragSoftware",
       "referral_domains": [],
       "utm_sources": []
     },
@@ -272,14 +230,14 @@
       "utm_sources": []
     },
     {
-      "id": "firecrawl-that-extracts-web-content-and-converts-it-into-structured-data-for-use-in-llm-and-ai-applications",
-      "name": "Firecrawl that extracts web content and converts it into structured data for use in LLM and AI applications",
+      "id": "firecrawl",
+      "name": "Firecrawl",
       "referral_domains": [],
       "utm_sources": []
     },
     {
-      "id": "geisthaus-a-company-developing-ai-systems-for-therapy-and-psychological-assessment",
-      "name": "GeistHaus, a company developing AI systems for therapy and psychological assessment",
+      "id": "geisthaus",
+      "name": "GeistHaus",
       "referral_domains": [],
       "utm_sources": []
     },
@@ -290,24 +248,6 @@
       "referral_domains": [
         "gemini.google.com"
       ],
-      "utm_sources": []
-    },
-    {
-      "id": "google-that-retrieves-web-content-on-behalf-of-gemini-api-users",
-      "name": "Google that retrieves web content on behalf of Gemini API users",
-      "referral_domains": [],
-      "utm_sources": []
-    },
-    {
-      "id": "https-brightdata-com-brightbot",
-      "name": "https://brightdata.com/brightbot",
-      "referral_domains": [],
-      "utm_sources": []
-    },
-    {
-      "id": "https-safe-search-brave-com-help-brave-search-crawler",
-      "name": "https://safe.search.brave.com/help/brave-search-crawler",
-      "referral_domains": [],
       "utm_sources": []
     },
     {
@@ -341,20 +281,14 @@
       "utm_sources": []
     },
     {
-      "id": "kagi-that-fetches-web-content-to-answer-user-queries-through-kagi-ai-their-suite-of-ai-powered-tools-including-assistant-res",
-      "name": "Kagi that fetches web content to answer user queries through Kagi AI, their suite of AI-powered tools including Assistant, Res…",
+      "id": "kagi",
+      "name": "Kagi",
       "referral_domains": [],
       "utm_sources": []
     },
     {
       "id": "keenable",
       "name": "Keenable",
-      "referral_domains": [],
-      "utm_sources": []
-    },
-    {
-      "id": "kimi",
-      "name": "Kimi",
       "referral_domains": [],
       "utm_sources": []
     },
@@ -396,12 +330,6 @@
       "utm_sources": []
     },
     {
-      "id": "meta-facebook",
-      "name": "Meta/Facebook",
-      "referral_domains": [],
-      "utm_sources": []
-    },
-    {
       "id": "microsoft",
       "name": "Microsoft",
       "url": "https://www.microsoft.com",
@@ -420,38 +348,25 @@
       "utm_sources": []
     },
     {
-      "id": "mistral-ai",
-      "name": "Mistral AI",
-      "referral_domains": [],
-      "utm_sources": []
-    },
-    {
       "id": "moonshot-ai",
       "name": "Moonshot AI",
+      "url": "https://www.moonshot.ai",
+      "referral_domains": [
+        "kimi.com",
+        "www.kimi.com",
+        "kimi.moonshot.cn"
+      ],
+      "utm_sources": []
+    },
+    {
+      "id": "mozilla",
+      "name": "Mozilla",
       "referral_domains": [],
       "utm_sources": []
     },
     {
-      "id": "moonshot-ai-that-browses-websites-while-carrying-out-user-directed-research-and-other-tasks",
-      "name": "Moonshot AI that browses websites while carrying out user-directed research and other tasks",
-      "referral_domains": [],
-      "utm_sources": []
-    },
-    {
-      "id": "moonshot-ai-that-fetches-web-content-on-behalf-of-users-interacting-with-kimi",
-      "name": "Moonshot AI that fetches web content on behalf of users interacting with Kimi",
-      "referral_domains": [],
-      "utm_sources": []
-    },
-    {
-      "id": "mozilla-that-performs-programmatic-ai-driven-interactions-with-web-content-through-tabstack",
-      "name": "Mozilla that performs programmatic, AI-driven interactions with web content through Tabstack",
-      "referral_domains": [],
-      "utm_sources": []
-    },
-    {
-      "id": "naget-inc-founded-by-chris-samarinas-headquarter-in-amherst-massachusetts",
-      "name": "Naget Inc (founded by Chris Samarinas, headquarter in Amherst, Massachusetts)",
+      "id": "naget-inc",
+      "name": "Naget Inc",
       "referral_domains": [],
       "utm_sources": []
     },
@@ -498,8 +413,8 @@
       "utm_sources": []
     },
     {
-      "id": "payhawk-that-retrieves-invoices-from-supplier-websites-for-users-and-attaches-them-to-expense-records",
-      "name": "Payhawk that retrieves invoices from supplier websites for users and attaches them to expense records",
+      "id": "payhawk",
+      "name": "Payhawk",
       "referral_domains": [],
       "utm_sources": []
     },
@@ -520,8 +435,8 @@
       "utm_sources": []
     },
     {
-      "id": "poggio-a-company-that-provides-ai-sales-enablement-tools-for-creating-tailored-narratives-business-cases-and-account-plan",
-      "name": "Poggio, a company that provides AI sales enablement tools for creating tailored narratives, business cases, and account plan…",
+      "id": "poggio",
+      "name": "Poggio",
       "referral_domains": [],
       "utm_sources": []
     },
@@ -532,8 +447,8 @@
       "utm_sources": []
     },
     {
-      "id": "qoder-that-helps-developers-build-debug-and-modify-software-from-the-terminal",
-      "name": "Qoder that helps developers build, debug, and modify software from the terminal",
+      "id": "qoder",
+      "name": "Qoder",
       "referral_domains": [],
       "utm_sources": []
     },
@@ -550,14 +465,8 @@
       "utm_sources": []
     },
     {
-      "id": "querit-a-company-providing-a-search-api-for-large-language-model-integration",
-      "name": "Querit, a company providing a search API for large language model integration",
-      "referral_domains": [],
-      "utm_sources": []
-    },
-    {
-      "id": "querit-that-indexes-web-content-for-their-search-api-service-which-is-designed-to-provide-real-time-search-results-for-larg",
-      "name": "Querit that indexes web content for their search API service, which is designed to provide real-time search results for larg…",
+      "id": "querit",
+      "name": "Querit",
       "referral_domains": [],
       "utm_sources": []
     },
@@ -628,12 +537,6 @@
       "utm_sources": []
     },
     {
-      "id": "the-chinese-company-huawei",
-      "name": "the Chinese company Huawei",
-      "referral_domains": [],
-      "utm_sources": []
-    },
-    {
       "id": "thinkbot",
       "name": "Thinkbot",
       "referral_domains": [],
@@ -646,8 +549,8 @@
       "utm_sources": []
     },
     {
-      "id": "twin-a-platform-that-creates-automated-workers-to-perform-tasks-by-integrating-with-apis-and-controlling-web-applications-through-browser-automa",
-      "name": "Twin, a platform that creates automated workers to perform tasks by integrating with APIs and controlling web applications through browser automa…",
+      "id": "twin",
+      "name": "Twin",
       "referral_domains": [],
       "utm_sources": []
     },
@@ -749,7 +652,7 @@
     {
       "id": "agi-agent",
       "name": "AGI Agent",
-      "operator": "agi-inc",
+      "operator": "agi",
       "category": "user_fetch",
       "robots_tokens": [
         "AGI Agent"
@@ -777,7 +680,7 @@
     {
       "id": "ai2bot-deepresearcheval",
       "name": "AI2Bot-DeepResearchEval",
-      "operator": "ai2-a-non-profit-ai-research-institute",
+      "operator": "ai2",
       "category": "user_fetch",
       "robots_tokens": [
         "AI2Bot-DeepResearchEval"
@@ -903,7 +806,7 @@
     {
       "id": "amzn-user",
       "name": "Amzn-User",
-      "operator": "amazon-used-for-fetching-web-content-to-answer-user-queries-through-alexa-and-other-amazon-ai-services",
+      "operator": "amazon",
       "category": "user_fetch",
       "robots_tokens": [
         "Amzn-User"
@@ -1102,7 +1005,7 @@
     {
       "id": "bigsur-ai",
       "name": "bigsur.ai",
-      "operator": "big-sur-ai-that-fetches-website-content-to-enable-ai-powered-web-agents-sales-assistants-and-content-marketing-solutions-for-busi",
+      "operator": "big-sur-ai",
       "category": "user_fetch",
       "robots_tokens": [
         "bigsur.ai"
@@ -1174,7 +1077,7 @@
     {
       "id": "bravebot",
       "name": "Bravebot",
-      "operator": "https-safe-search-brave-com-help-brave-search-crawler",
+      "operator": "unknown",
       "category": "scraper",
       "robots_tokens": [
         "Bravebot"
@@ -1202,7 +1105,7 @@
     {
       "id": "brightbot-1-0",
       "name": "Brightbot 1.0",
-      "operator": "https-brightdata-com-brightbot",
+      "operator": "unknown",
       "category": "ai_other",
       "robots_tokens": [
         "Brightbot 1.0"
@@ -1244,7 +1147,7 @@
     {
       "id": "cartai-agentic-commerce",
       "name": "CartAI Agentic Commerce",
-      "operator": "cartai-that-accesses-online-stores-to-support-user-directed-shopping-and-checkout-workflows",
+      "operator": "cartai",
       "category": "user_fetch",
       "robots_tokens": [
         "CartAI Agentic Commerce"
@@ -1785,7 +1688,7 @@
     {
       "id": "cledarabot",
       "name": "CledaraBot",
-      "operator": "cledara-that-visits-saas-providers-to-complete-customer-approved-administrative-tasks-including-invoice-collection-and-user-managem",
+      "operator": "cledara",
       "category": "user_fetch",
       "robots_tokens": [
         "CledaraBot"
@@ -1813,7 +1716,7 @@
     {
       "id": "cloudflarebrowserrenderingcrawler",
       "name": "CloudflareBrowserRenderingCrawler",
-      "operator": "cloudflare-that-returns-rendered-website-content-for-research-monitoring-and-ai-data-workflows",
+      "operator": "cloudflare",
       "category": "scraper",
       "robots_tokens": [
         "CloudflareBrowserRenderingCrawler"
@@ -1832,9 +1735,7 @@
       "robots_tokens": [
         "CloudVertexBot"
       ],
-      "ua_tokens": [
-        "CloudVertexBot"
-      ],
+      "ua_tokens": [],
       "ip_ranges": [],
       "respects_robots": null
     },
@@ -1879,7 +1780,7 @@
     {
       "id": "cohere-training-data-crawler",
       "name": "cohere-training-data-crawler",
-      "operator": "cohere-to-download-training-data-for-its-llms-large-language-models-that-power-its-enterprise-ai-products",
+      "operator": "cohere",
       "category": "training",
       "robots_tokens": [
         "cohere-training-data-crawler"
@@ -1905,7 +1806,7 @@
     {
       "id": "cragcrawler",
       "name": "CragCrawler",
-      "operator": "cragsoftware-a-brazil-based-software-company-specializing-in-data-engineering-and-ai-web-scraping-services",
+      "operator": "cragsoftware",
       "category": "scraper",
       "robots_tokens": [
         "CragCrawler"
@@ -2706,7 +2607,7 @@
     {
       "id": "facebookexternalhit",
       "name": "facebookexternalhit",
-      "operator": "meta-facebook",
+      "operator": "meta",
       "category": "ai_other",
       "robots_tokens": [
         "facebookexternalhit"
@@ -2732,7 +2633,7 @@
     {
       "id": "firecrawlagent",
       "name": "FirecrawlAgent",
-      "operator": "firecrawl-that-extracts-web-content-and-converts-it-into-structured-data-for-use-in-llm-and-ai-applications",
+      "operator": "firecrawl",
       "category": "scraper",
       "robots_tokens": [
         "FirecrawlAgent"
@@ -2774,7 +2675,7 @@
     {
       "id": "geisthaus-pagefetcher",
       "name": "GeistHaus-PageFetcher",
-      "operator": "geisthaus-a-company-developing-ai-systems-for-therapy-and-psychological-assessment",
+      "operator": "geisthaus",
       "category": "user_fetch",
       "robots_tokens": [
         "GeistHaus-PageFetcher"
@@ -2833,7 +2734,8 @@
       "operator": "google",
       "category": "ai_other",
       "robots_tokens": [
-        "Google-CloudVertexBot"
+        "Google-CloudVertexBot",
+        "CloudVertexBot"
       ],
       "ua_tokens": [
         "Google-CloudVertexBot"
@@ -2927,7 +2829,7 @@
     {
       "id": "googleagent-urlcontext",
       "name": "GoogleAgent-URLContext",
-      "operator": "google-that-retrieves-web-content-on-behalf-of-gemini-api-users",
+      "operator": "google",
       "category": "user_fetch",
       "robots_tokens": [
         "GoogleAgent-URLContext"
@@ -3858,7 +3760,7 @@
     {
       "id": "kagi-fetcher",
       "name": "kagi-fetcher",
-      "operator": "kagi-that-fetches-web-content-to-answer-user-queries-through-kagi-ai-their-suite-of-ai-powered-tools-including-assistant-res",
+      "operator": "kagi",
       "category": "user_fetch",
       "robots_tokens": [
         "kagi-fetcher"
@@ -3900,7 +3802,7 @@
     {
       "id": "kimi-agent",
       "name": "Kimi-Agent",
-      "operator": "moonshot-ai-that-browses-websites-while-carrying-out-user-directed-research-and-other-tasks",
+      "operator": "moonshot-ai",
       "category": "user_fetch",
       "robots_tokens": [
         "Kimi-Agent"
@@ -3928,7 +3830,7 @@
     {
       "id": "kimi-user",
       "name": "Kimi-User",
-      "operator": "moonshot-ai-that-fetches-web-content-on-behalf-of-users-interacting-with-kimi",
+      "operator": "moonshot-ai",
       "category": "user_fetch",
       "robots_tokens": [
         "Kimi-User"
@@ -4022,7 +3924,7 @@
     {
       "id": "lightpanda",
       "name": "Lightpanda",
-      "operator": "anyone-who-downloads-the-lightpanda-client-possibly-being-used-by-a-grok-adjacent-https-github-com-lightpanda-io-browser-issues-3156-issuecomment-5217843616-organization-s-botnet",
+      "operator": "unknown",
       "category": "training",
       "robots_tokens": [
         "Lightpanda"
@@ -4090,7 +3992,7 @@
     {
       "id": "manus-user",
       "name": "Manus-User",
-      "operator": "butterfly-effect-a-company-based-in-china",
+      "operator": "butterfly-effect",
       "category": "user_fetch",
       "robots_tokens": [
         "Manus-User"
@@ -4160,7 +4062,7 @@
     {
       "id": "mistralai-index",
       "name": "MistralAI-Index",
-      "operator": "mistral-ai",
+      "operator": "mistral",
       "category": "ai_other",
       "robots_tokens": [
         "MistralAI-Index"
@@ -4174,7 +4076,7 @@
     {
       "id": "mistralai-training",
       "name": "MistralAI-Training",
-      "operator": "mistral-ai",
+      "operator": "mistral",
       "category": "training",
       "robots_tokens": [
         "MistralAI-Training"
@@ -4202,21 +4104,19 @@
     {
       "id": "mistralai-user-1-0",
       "name": "MistralAI-User/1.0",
-      "operator": "mistral-ai",
+      "operator": "mistral",
       "category": "ai_other",
       "robots_tokens": [
         "MistralAI-User/1.0"
       ],
-      "ua_tokens": [
-        "MistralAI-User/1.0"
-      ],
+      "ua_tokens": [],
       "ip_ranges": [],
       "respects_robots": true
     },
     {
       "id": "moonshotbot",
       "name": "MoonshotBot",
-      "operator": "kimi",
+      "operator": "moonshot-ai",
       "category": "ai_other",
       "robots_tokens": [
         "MoonshotBot"
@@ -4230,7 +4130,7 @@
     {
       "id": "mozilla-tabstack",
       "name": "Mozilla-Tabstack",
-      "operator": "mozilla-that-performs-programmatic-ai-driven-interactions-with-web-content-through-tabstack",
+      "operator": "mozilla",
       "category": "scraper",
       "robots_tokens": [
         "Mozilla-Tabstack"
@@ -4270,7 +4170,7 @@
     {
       "id": "nagetbot",
       "name": "NagetBot",
-      "operator": "naget-inc-founded-by-chris-samarinas-headquarter-in-amherst-massachusetts",
+      "operator": "naget-inc",
       "category": "ai_other",
       "robots_tokens": [
         "NagetBot"
@@ -4450,9 +4350,7 @@
       "robots_tokens": [
         "OpenAI"
       ],
-      "ua_tokens": [
-        "OpenAI"
-      ],
+      "ua_tokens": [],
       "ip_ranges": [],
       "respects_robots": true
     },
@@ -4483,7 +4381,7 @@
     {
       "id": "pangubot",
       "name": "PanguBot",
-      "operator": "the-chinese-company-huawei",
+      "operator": "huawei",
       "category": "training",
       "robots_tokens": [
         "PanguBot"
@@ -4523,7 +4421,7 @@
     {
       "id": "payhawk-invoice-fetching-agent",
       "name": "Payhawk Invoice Fetching Agent",
-      "operator": "payhawk-that-retrieves-invoices-from-supplier-websites-for-users-and-attaches-them-to-expense-records",
+      "operator": "payhawk",
       "category": "user_fetch",
       "robots_tokens": [
         "Payhawk Invoice Fetching Agent"
@@ -4628,7 +4526,7 @@
     {
       "id": "poggio-citations",
       "name": "Poggio-Citations",
-      "operator": "poggio-a-company-that-provides-ai-sales-enablement-tools-for-creating-tailored-narratives-business-cases-and-account-plan",
+      "operator": "poggio",
       "category": "user_fetch",
       "robots_tokens": [
         "Poggio-Citations"
@@ -4656,7 +4554,7 @@
     {
       "id": "qodercli",
       "name": "qodercli",
-      "operator": "qoder-that-helps-developers-build-debug-and-modify-software-from-the-terminal",
+      "operator": "qoder",
       "category": "user_fetch",
       "robots_tokens": [
         "qodercli"
@@ -4682,7 +4580,7 @@
     {
       "id": "querit-searchbot",
       "name": "Querit-SearchBot",
-      "operator": "querit-that-indexes-web-content-for-their-search-api-service-which-is-designed-to-provide-real-time-search-results-for-larg",
+      "operator": "querit",
       "category": "scraper",
       "robots_tokens": [
         "Querit-SearchBot"
@@ -4696,7 +4594,7 @@
     {
       "id": "queritbot",
       "name": "QueritBot",
-      "operator": "querit-a-company-providing-a-search-api-for-large-language-model-integration",
+      "operator": "querit",
       "category": "scraper",
       "robots_tokens": [
         "QueritBot"
@@ -5014,7 +4912,7 @@
     {
       "id": "tongyibot",
       "name": "TongyiBot",
-      "operator": "alibaba-that-fetches-web-content-for-the-tongyi-qianwen-assistant-and-related-qwen-generated-answers",
+      "operator": "alibaba",
       "category": "user_fetch",
       "robots_tokens": [
         "TongyiBot"
@@ -5040,7 +4938,7 @@
     {
       "id": "twinagent",
       "name": "TwinAgent",
-      "operator": "twin-a-platform-that-creates-automated-workers-to-perform-tasks-by-integrating-with-apis-and-controlling-web-applications-through-browser-automa",
+      "operator": "twin",
       "category": "user_fetch",
       "robots_tokens": [
         "TwinAgent"
@@ -5206,7 +5104,7 @@
     {
       "id": "yiyanbot",
       "name": "YiyanBot",
-      "operator": "baidu-that-fetches-web-content-for-the-yiyan",
+      "operator": "baidu",
       "category": "user_fetch",
       "robots_tokens": [
         "YiyanBot"

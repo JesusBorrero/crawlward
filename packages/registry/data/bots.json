@@ -9,6 +9,7 @@
   { "key": "Googlebot", "operator": "google", "category": "seo_search", "respects_robots": true, "docs_url": "https://developers.google.com/search/docs/crawling-indexing/overview-google-crawlers" },
   { "key": "Google-Extended", "operator": "google", "category": "training", "ua_tokens": [], "respects_robots": true, "docs_url": "https://developers.google.com/search/docs/crawling-indexing/overview-google-crawlers" },
   { "key": "GoogleOther", "operator": "google", "category": "ai_other", "respects_robots": true, "docs_url": "https://developers.google.com/search/docs/crawling-indexing/overview-google-crawlers" },
+  { "key": "Google-CloudVertexBot", "operator": "google", "category": "ai_other", "robots_tokens": ["Google-CloudVertexBot", "CloudVertexBot"], "ua_tokens": ["Google-CloudVertexBot"] },
   { "key": "Bingbot", "operator": "microsoft", "category": "seo_search", "respects_robots": true },
   { "key": "PerplexityBot", "operator": "perplexity", "category": "ai_search", "respects_robots": true, "docs_url": "https://docs.perplexity.ai/guides/bots" },
   { "key": "Perplexity-User", "operator": "perplexity", "category": "user_fetch", "docs_url": "https://docs.perplexity.ai/guides/bots" },

@@ -73,12 +73,28 @@ export function slugify(s: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
-/** Markdown `[Name](url)` → Name; plain text kept; empty/"unclear…" → unknown. */
+const UNKNOWN = { id: "unknown", name: "Unknown" } as const;
+/** Upstream writes sentences ("Google that retrieves…", "Amazon, used for…"): keep the part before these. */
+const NAME_ENDS = [",", " (", " that ", " to ", " which ", ". ", "/", ";", " - "];
+const MAX_NAME_WORDS = 5;
+
+/**
+ * Operator name from upstream free text: a markdown `[Name](url)` label, or plain text cut at the first
+ * clause boundary, with "the … company" prefixes removed. Empty, "unclear…", bare URLs and anything
+ * still longer than MAX_NAME_WORDS words → unknown.
+ */
 export function parseOperatorText(text: string): { id: string; name: string } {
   const link = /^\s*\[([^\]]+)\]\([^)]*\)/.exec(text);
-  const name = (link?.[1] ?? text).trim();
+  let name = (link?.[1] ?? text).trim();
+  if (/^https?:\/\//i.test(name) || /^unclear/i.test(name)) return UNKNOWN;
+  name = name.replace(/^the\s+(?:[\w-]+\s+){0,3}?company\s+/i, "");
+  for (const end of NAME_ENDS) {
+    const i = name.indexOf(end);
+    if (i > 0) name = name.slice(0, i);
+  }
+  name = name.replace(/[.\s]+$/, "").trim();
   const id = slugify(name);
-  if (id === "" || /^unclear/i.test(name)) return { id: "unknown", name: "Unknown" };
+  if (id === "" || name.split(/\s+/).length > MAX_NAME_WORDS) return UNKNOWN;
   return { id, name };
 }
 

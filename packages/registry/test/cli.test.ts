@@ -64,3 +64,26 @@ describe("runCli", () => {
     expect(await runCli(["--nope"], { now })).toBe(1);
   });
 });
+
+describe("--previous retries", () => {
+  it("retries a transient failure fetching the previous registry", async () => {
+    quiet();
+    const first = temp();
+    await runCli(["--offline", "--out", first], { now });
+    const body = readFileSync(join(first, "registry.json"), "utf8");
+    let calls = 0;
+    const fetch = async () => {
+      calls++;
+      return calls < 3
+        ? { ok: false, status: 503, text: async () => "" }
+        : { ok: true, status: 200, text: async () => body };
+    };
+    const code = await runCli(["--offline", "--out", temp(), "--previous", "https://example.test/registry.json"], {
+      now,
+      fetch,
+      sleep: async () => {},
+    });
+    expect(code).toBe(0);
+    expect(calls).toBe(3);
+  });
+});

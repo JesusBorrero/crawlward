@@ -79,3 +79,38 @@ describe("IP sources", () => {
     expect(IP_SOURCES.flatMap((s) => s.urls).some((u) => u.includes("user-triggered"))).toBe(false);
   });
 });
+
+describe("aliases and known user agents", () => {
+  it("maps operator aliases to curated operators", () => {
+    expect(overlay.aliases["meta/facebook"]).toBe("meta");
+    expect(overlay.aliases["kimi"]).toBe("moonshot-ai");
+  });
+
+  it("has known user agents for the main curated bots and common clients", () => {
+    const bots = new Set(overlay.knownUserAgents.map((k) => k.bot));
+    for (const id of ["gptbot", "chatgpt-user", "oai-searchbot", "claudebot", "googlebot", "mistralai-user"]) expect(bots).toContain(id);
+    expect(overlay.knownUserAgents.filter((k) => k.bot === null).length).toBeGreaterThanOrEqual(8);
+  });
+
+  it("curates Google-CloudVertexBot under Google", () => {
+    expect(byId.get("google-cloudvertexbot")).toMatchObject({ operator: "google", category: "ai_other" });
+  });
+});
+
+describe("curated tokens vs ordinary clients", () => {
+  it("no curated ua_token matches a browser, library or WordPress user agent", async () => {
+    const { matchesToken } = await import("../src/merge.js");
+    const clients = overlay.knownUserAgents.filter((k) => k.bot === null);
+    for (const b of overlay.bots)
+      for (const t of b.ua_tokens ?? [b.key])
+        for (const c of clients) expect(matchesToken(t, c.ua), `${t} in ${c.ua}`).toBe(false);
+  });
+
+  it("each curated bot with a known user agent matches it with its own tokens", async () => {
+    const { matchesToken } = await import("../src/merge.js");
+    for (const k of overlay.knownUserAgents.filter((x) => x.bot !== null)) {
+      const b = byId.get(k.bot!)!;
+      expect((b.ua_tokens ?? [b.key]).some((t) => matchesToken(t, k.ua)), k.ua).toBe(true);
+    }
+  });
+});

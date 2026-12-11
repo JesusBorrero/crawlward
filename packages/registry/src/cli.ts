@@ -13,14 +13,31 @@ export interface CliDeps {
   now?: () => Date;
   /** Repository root, where `--snapshot` writes `apps/wp-plugin/data/`. */
   root?: string;
+  /** Wait between retries of the previous-registry fetch (injectable for tests). */
+  sleep?: (ms: number) => Promise<void>;
 }
 
-async function loadPrevious(ref: string, fetch: FetchLike): Promise<Registry> {
+const PREVIOUS_ATTEMPTS = 3;
+
+async function fetchWithRetry(ref: string, fetch: FetchLike, sleep: (ms: number) => Promise<void>): Promise<string> {
+  let last = "";
+  for (let attempt = 1; attempt <= PREVIOUS_ATTEMPTS; attempt++) {
+    try {
+      const res = await fetch(ref);
+      if (res.ok) return await res.text();
+      last = `HTTP ${res.status}`;
+    } catch (e) {
+      last = e instanceof Error ? e.message : String(e);
+    }
+    if (attempt < PREVIOUS_ATTEMPTS) await sleep(2000 * 2 ** (attempt - 1));
+  }
+  throw new Error(`could not fetch previous registry ${ref} after ${PREVIOUS_ATTEMPTS} attempts: ${last}`);
+}
+
+async function loadPrevious(ref: string, fetch: FetchLike, sleep: (ms: number) => Promise<void>): Promise<Registry> {
   let text: string;
   if (/^https?:\/\//.test(ref)) {
-    const res = await fetch(ref);
-    if (!res.ok) throw new Error(`could not fetch previous registry ${ref}: HTTP ${res.status}`);
-    text = await res.text();
+    text = await fetchWithRetry(ref, fetch, sleep);
   } else {
     text = readFileSync(ref, "utf8");
   }
@@ -47,7 +64,11 @@ export async function runCli(argv: string[], deps: CliDeps = {}): Promise<number
       },
     });
     const fetch: FetchLike = values.offline ? fakeFetch(offlineBodies()) : (deps.fetch ?? globalThis.fetch);
-    const previous = values.previous ? await loadPrevious(values.previous, deps.fetch ?? globalThis.fetch) : undefined;
+    const previous = values.previous ? await loadPrevious(
+          values.previous,
+          deps.fetch ?? globalThis.fetch,
+          deps.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms))),
+        ) : undefined;
     const result = await buildRegistry({ fetch, now: (deps.now ?? (() => new Date()))(), previous });
 
     const out = resolve(values.out);
