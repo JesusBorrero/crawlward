@@ -1,0 +1,24 @@
+<?php
+/**
+ * Plugin Name:       Crawlward
+ * Description:       See which AI bots crawl your site, verify them, choose who gets in, and compare what they take with the visits they send back.
+ * Version:           0.1.0
+ * Requires at least: 6.4
+ * Requires PHP:      7.4
+ * Author:            Crawlward
+ * License:           GPLv2 or later
+ * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
+ * Text Domain:       crawlward
+ *
+ * @package Crawlward
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+define( 'CRAWLWARD_VERSION', '0.1.0' );
+define( 'CRAWLWARD_FILE', __FILE__ );
+define( 'CRAWLWARD_DIR', __DIR__ . '/' );
+define( 'CRAWLWARD_DB_VERSION', 1 );
+
+require_once CRAWLWARD_DIR . 'includes/Autoloader.php';
+\Crawlward\Autoloader::register( CRAWLWARD_DIR . 'includes' );

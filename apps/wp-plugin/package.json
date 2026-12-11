@@ -1,12 +1,11 @@
 {
   "name": "@crawlward/wp-plugin",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "scripts": {
-    
-    "test": "vitest run",
-    "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "composer:install": "node scripts/php.mjs composer",
+    "test:php": "node scripts/php.mjs unit",
+    "lint:php": "node scripts/php.mjs lint"
   }
 }
