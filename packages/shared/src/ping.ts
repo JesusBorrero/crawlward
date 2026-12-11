@@ -15,6 +15,7 @@ export const PingPayloadSchema = z.strictObject({
   plugin_version: VersionSchema,
   wp_version: VersionSchema,
   php_version: VersionSchema,
+  /** Base preset the active policy started from. */
   preset: PresetNameSchema,
   policy_customized: z.boolean(),
   coverage: z.enum(COVERAGE_STATES),

@@ -28,8 +28,9 @@ describe("presets", () => {
     expect(PRESETS.open.block_spoofed).toBe(false);
   });
 
-  it("no preset uses charge or enables seo blocking, and all have no overrides", () => {
+  it("no preset uses charge, enables seo blocking, has overrides or is marked customized", () => {
     for (const p of Object.values(PRESETS)) {
+      expect(p.customized).toBe(false);
       expect(Object.values(p.categories)).not.toContain("charge");
       expect(p.allow_seo_block).toBe(false);
       expect(p.overrides).toEqual({});
@@ -67,9 +68,18 @@ describe("PolicySchema", () => {
     expect(PolicySchema.safeParse(p).success).toBe(false);
   });
 
-  it("accepts a custom policy with charge and overrides", () => {
-    const p = { ...policyFromPreset("balanced"), preset: "custom", overrides: { gptbot: "charge" } };
+  it("accepts a customized policy that keeps its base preset, with charge and overrides", () => {
+    const p = { ...policyFromPreset("balanced"), customized: true, overrides: { gptbot: "charge" } };
     expect(PolicySchema.safeParse(p).success).toBe(true);
+  });
+
+  it("rejects preset \"custom\": customization is a flag, the base preset is kept", () => {
+    expect(PolicySchema.safeParse({ ...policyFromPreset("open"), preset: "custom" }).success).toBe(false);
+  });
+
+  it("requires the customized flag", () => {
+    const { customized: _c, ...rest } = policyFromPreset("open");
+    expect(PolicySchema.safeParse(rest).success).toBe(false);
   });
 });
 

@@ -22,6 +22,10 @@ describe("PingPayloadSchema", () => {
     expect(PingPayloadSchema.safeParse({ ...valid, domain: "example.com" }).success).toBe(false);
   });
 
+  it("reports the base preset, so \"custom\" is not a valid value", () => {
+    expect(PingPayloadSchema.safeParse({ ...valid, preset: "custom" }).success).toBe(false);
+  });
+
   it("rejects a non-uuid install_id", () => {
     expect(PingPayloadSchema.safeParse({ ...valid, install_id: "example.com" }).success).toBe(false);
   });

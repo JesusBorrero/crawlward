@@ -4,15 +4,17 @@ import { type Category } from "./registry.js";
 export const ActionSchema = z.enum(["allow", "block", "charge"]);
 export type Action = z.infer<typeof ActionSchema>;
 
-export const PresetNameSchema = z.enum(["open", "balanced", "strict", "custom"]);
+export const PresetNameSchema = z.enum(["open", "balanced", "strict"]);
 export type PresetName = z.infer<typeof PresetNameSchema>;
-export type BuiltInPreset = Exclude<PresetName, "custom">;
 
 const BotIdSchema = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "must be a lowercase slug");
 
 export const PolicySchema = z.strictObject({
   schema_version: z.literal(1),
+  /** The preset this policy started from; kept after edits so the UI can show "Balanced (customized)". */
   preset: PresetNameSchema,
+  /** True once any rule differs from the base preset (reported by the usage ping for gate G2). */
+  customized: z.boolean(),
   /** One action per category; every category must be present. */
   categories: z.strictObject({
     training: ActionSchema,
@@ -31,11 +33,11 @@ export const PolicySchema = z.strictObject({
 });
 export type Policy = z.infer<typeof PolicySchema>;
 
-function preset(name: BuiltInPreset, categories: Policy["categories"], blockSpoofed: boolean): Policy {
-  return { schema_version: 1, preset: name, categories, overrides: {}, block_spoofed: blockSpoofed, allow_seo_block: false };
+function preset(name: PresetName, categories: Policy["categories"], blockSpoofed: boolean): Policy {
+  return { schema_version: 1, preset: name, customized: false, categories, overrides: {}, block_spoofed: blockSpoofed, allow_seo_block: false };
 }
 
-export const PRESETS: Readonly<Record<BuiltInPreset, Policy>> = Object.freeze({
+export const PRESETS: Readonly<Record<PresetName, Policy>> = Object.freeze({
   open: preset(
     "open",
     { training: "allow", ai_search: "allow", user_fetch: "allow", seo_search: "allow", ai_other: "allow", scraper: "allow" },
@@ -54,6 +56,6 @@ export const PRESETS: Readonly<Record<BuiltInPreset, Policy>> = Object.freeze({
 });
 
 /** A fresh, independently mutable copy of a built-in preset. */
-export function policyFromPreset(name: BuiltInPreset): Policy {
+export function policyFromPreset(name: PresetName): Policy {
   return structuredClone(PRESETS[name]);
 }
