@@ -44,7 +44,11 @@ function integration() {
   }
   let code = wpEnv("start");
   if (code.code !== 0) return code.code;
-  code = wpEnv("run", "tests-cli", `--env-cwd=wp-content/plugins/${SLUG}`, "vendor/bin/phpunit", "-c", "phpunit-integration.xml.dist", "--colors=never");
+  const phpunit = ["vendor/bin/phpunit", "-c", "phpunit-integration.xml.dist", "--colors=never"];
+  code = wpEnv("run", "tests-cli", `--env-cwd=wp-content/plugins/${SLUG}`, ...phpunit);
+  if (code.code !== 0) return code.code;
+  console.log("multisite pass:");
+  code = wpEnv("run", "tests-cli", `--env-cwd=wp-content/plugins/${SLUG}`, "env", "WP_MULTISITE=1", ...phpunit);
   if (code.code !== 0) return code.code;
   return uninstallCheck();
 }

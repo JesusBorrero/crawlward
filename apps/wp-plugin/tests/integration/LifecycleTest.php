@@ -58,10 +58,75 @@ class LifecycleTest extends WP_UnitTestCase {
 			} elseif ( preg_match( '/^KEY (\w+) \((.+)\)$/', $line, $m ) ) {
 				$keys[ $m[1] ] = explode( ',', $m[2] );
 			} elseif ( preg_match( '/^(\w+) (.+?) (NOT NULL|NULL)/', $line, $m ) ) {
-				$columns[ $m[1] ] = array( strtolower( $m[2] ), 'NULL' === $m[3] );
+				$columns[ $m[1] ] = array( self::normalize_type( $m[2] ), 'NULL' === $m[3] );
 			}
 		}
 		return array( $columns, $keys );
+	}
+
+	/** Lowercase, integer display widths removed (MySQL 8 omits them, MariaDB shows them). */
+	private static function normalize_type( $type ) {
+		return preg_replace( '/^(tinyint|smallint|int|bigint)\(\d+\)/', '$1', strtolower( $type ) );
+	}
+
+	public function test_dbdelta_rerun_changes_nothing() {
+		Activator::activate( false );
+		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+		global $wpdb;
+		$this->assertSame( array(), dbDelta( array_values( Schema::create_statements( $wpdb->prefix, $wpdb->get_charset_collate() ) ) ) );
+	}
+
+	public function test_failed_migration_is_not_recorded() {
+		$drop_events = function ( $queries ) {
+			global $wpdb;
+			unset( $queries[ Schema::table_names( $wpdb->prefix )['events'] ] );
+			return $queries;
+		};
+		add_filter( 'dbdelta_create_queries', $drop_events );
+		try {
+			Migrator::maybe_upgrade();
+			$this->fail( 'expected the missing table to be reported' );
+		} catch ( \RuntimeException $e ) {
+			$this->assertStringContainsString( 'crawlward_events', $e->getMessage() );
+		} finally {
+			remove_filter( 'dbdelta_create_queries', $drop_events );
+		}
+		$this->assertSame( 0, (int) get_option( Options::DB_VERSION, 0 ) );
+		Migrator::maybe_upgrade();
+		$this->assertTrue( $this->table_exists( 'events' ) );
+		$this->assertSame( 1, (int) get_option( Options::DB_VERSION ) );
+	}
+
+	public function test_activation_reports_failed_table_creation() {
+		$block = function () {
+			return array();
+		};
+		add_filter( 'dbdelta_create_queries', $block );
+		try {
+			$this->expectException( \WPDieException::class );
+			Activator::activate( false );
+		} finally {
+			remove_filter( 'dbdelta_create_queries', $block );
+		}
+	}
+
+	public function test_uninstall_cleans_every_site_on_multisite() {
+		if ( ! is_multisite() ) {
+			$this->markTestSkipped( 'Runs in the multisite pass of test:php:wp.' );
+		}
+		global $wpdb;
+		$site = self::factory()->blog->create();
+		switch_to_blog( $site );
+		Activator::activate( false );
+		$sub_events = Schema::table_names( $wpdb->prefix )['events'];
+		restore_current_blog();
+		Activator::activate( false );
+		Uninstaller::run();
+		$this->assertNull( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $sub_events ) ) );
+		switch_to_blog( $site );
+		$this->assertFalse( get_option( Options::POLICY ) );
+		restore_current_blog();
+		wp_delete_site( $site ); // DDL committed the site row; remove it so later tests see one site.
 	}
 
 	public function test_activation_creates_tables() {
@@ -154,15 +219,15 @@ class LifecycleTest extends WP_UnitTestCase {
 
 	public function test_uninstall_tasks_run_first() {
 		Activator::activate( false );
-		$seen = null;
+		$seen = array();
 		Uninstaller::run(
 			array(
 				function () use ( &$seen ) {
-					$seen = $this->table_exists( 'events' );
+					$seen[ get_current_blog_id() ] = $this->table_exists( 'events' );
 				},
 			)
 		);
-		$this->assertTrue( $seen );
+		$this->assertTrue( $seen[ get_main_site_id() ] );
 		$this->assertFalse( $this->table_exists( 'events' ) );
 	}
 

@@ -42,7 +42,11 @@ class Migrator {
 	}
 
 	/**
-	 * Runs pending migrations and records the version after each one.
+	 * Runs pending migrations and records the version after each one. dbDelta() never throws, so the
+	 * tables are checked after every migration: a missing table throws and the version is not stored,
+	 * so the upgrade is retried on the next request.
+	 *
+	 * @throws \RuntimeException When a table is missing after a migration.
 	 */
 	public static function maybe_upgrade() {
 		global $wpdb;
@@ -50,7 +54,28 @@ class Migrator {
 		$migrations = self::migrations();
 		foreach ( self::pending( $installed, CRAWLWARD_DB_VERSION ) as $version ) {
 			call_user_func( $migrations[ $version ], $wpdb->prefix, $wpdb->get_charset_collate() );
+			$missing = self::missing_tables();
+			if ( $missing ) {
+				// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- not output; Activator escapes it when shown.
+				throw new \RuntimeException( 'missing tables after migration ' . $version . ': ' . implode( ', ', $missing ) . ( $wpdb->last_error ? ' (' . $wpdb->last_error . ')' : '' ) );
+			}
 			update_option( Options::DB_VERSION, $version, true );
 		}
+	}
+
+	/**
+	 * Plugin tables that do not exist.
+	 *
+	 * @return string[]
+	 */
+	public static function missing_tables() {
+		global $wpdb;
+		$missing = array();
+		foreach ( Schema::table_names( $wpdb->prefix ) as $table ) {
+			if ( $table !== $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				$missing[] = $table;
+			}
+		}
+		return $missing;
 	}
 }

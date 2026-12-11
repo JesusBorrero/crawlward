@@ -25,12 +25,42 @@ class Uninstaller {
 	const TASKS = array();
 
 	/**
-	 * Runs module tasks, drops tables, deletes options and transients. Each step is fail-safe.
+	 * Cleans up every site that may have the plugin (on multisite it can be activated per site), each
+	 * with module tasks first, then tables, then options and transients. Each step is fail-safe.
 	 *
 	 * @param callable[]|null $tasks Module tasks; null means self::TASKS (the parameter exists for tests).
 	 */
 	public static function run( $tasks = null ) {
-		foreach ( null === $tasks ? self::TASKS : $tasks as $task ) {
+		$tasks = null === $tasks ? self::TASKS : $tasks;
+		if ( ! is_multisite() ) {
+			self::clean_site( $tasks );
+			return;
+		}
+		$sites = FailSafe::run(
+			function () {
+				return get_sites(
+					array(
+						'fields' => 'ids',
+						'number' => 0,
+					)
+				);
+			},
+			array()
+		);
+		foreach ( $sites as $site_id ) {
+			switch_to_blog( $site_id );
+			self::clean_site( $tasks );
+			restore_current_blog();
+		}
+	}
+
+	/**
+	 * Cleans the current site.
+	 *
+	 * @param callable[] $tasks Module tasks.
+	 */
+	private static function clean_site( array $tasks ) {
+		foreach ( $tasks as $task ) {
 			FailSafe::run( $task );
 		}
 		FailSafe::run( array( __CLASS__, 'drop_tables' ) );

@@ -15,7 +15,7 @@ Design: [`docs/superpowers/specs/2026-12-11-t03-plugin-skeleton-design.md`](../.
 
 ```powershell
 pnpm --filter @crawlward/wp-plugin test:php      # unit tests on PHP 7.4, 8.1, 8.3
-pnpm --filter @crawlward/wp-plugin test:php:wp   # WordPress tests in @wordpress/env + real WP-CLI uninstall check
+pnpm --filter @crawlward/wp-plugin test:php:wp   # WordPress tests (single site, then multisite) + real WP-CLI uninstall check
 pnpm --filter @crawlward/wp-plugin lint:php      # WordPress Coding Standards + PHP 7.4 compatibility
 ```
 

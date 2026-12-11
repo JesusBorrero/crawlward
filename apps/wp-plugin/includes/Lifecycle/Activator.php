@@ -26,7 +26,19 @@ class Activator {
 		if ( is_multisite() && $network_wide ) {
 			wp_die( esc_html__( 'Crawlward supports single sites only. Activate it on individual sites.', 'crawlward' ) );
 		}
-		Migrator::maybe_upgrade();
+		try {
+			Migrator::maybe_upgrade();
+		} catch ( \Throwable $e ) {
+			wp_die(
+				esc_html(
+					sprintf(
+						/* translators: %s: database error details. */
+						__( 'Crawlward could not create its database tables, so it was not activated. Details: %s', 'crawlward' ),
+						$e->getMessage()
+					)
+				)
+			);
+		}
 		foreach ( Options::defaults() as $name => $default ) {
 			add_option( $name, $default['value'], '', $default['autoload'] ? 'yes' : 'no' );
 		}
