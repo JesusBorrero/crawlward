@@ -1,0 +1,9 @@
+{
+  "__usage_ai-training": { "operator": "Various", "respect": "Not applicable.", "function": "Meta entry.", "frequency": "n/a", "description": "n/a" },
+  "ChatGPT-User": { "operator": "[OpenAI](https://openai.com)", "respect": "Yes", "function": "AI Assistants", "frequency": "On demand", "description": "User fetches." },
+  "ClaudeBot": { "operator": "[Anthropic](https://www.anthropic.com)", "respect": "[Yes](https://support.anthropic.com/x)", "function": "Scrapes data to train Anthropic's AI products.", "frequency": "No information provided.", "description": "Training." },
+  "Bytespider": { "operator": "ByteDance", "respect": "No", "function": "LLM training.", "frequency": "Unclear at this time.", "description": "Training." },
+  "NewSearchBot": { "operator": "[Example Search Co](https://example.com)", "respect": "Unclear at this time.", "function": "AI Search Crawlers", "frequency": "Unclear at this time.", "description": "New AI search crawler." },
+  "MysteryAgent": { "operator": "Unclear at this time.", "respect": "Unclear at this time", "function": "Undocumented AI Agents", "frequency": "Unclear at this time.", "description": "Unknown." },
+  "facebookexternalhit": { "operator": "Meta/Facebook", "respect": "[No](https://developers.facebook.com/x)", "function": "AI Data Scrapers", "frequency": "Unclear at this time.", "description": "Link previews." }
+}
