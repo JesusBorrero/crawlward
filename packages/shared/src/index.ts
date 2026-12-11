@@ -1,1 +1,2 @@
-export const name = "shared";
+export * from "./cidr";
+export * from "./registry";
