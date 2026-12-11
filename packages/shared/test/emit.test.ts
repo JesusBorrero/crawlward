@@ -43,3 +43,26 @@ describe("emitSchemas", () => {
     );
   });
 });
+
+describe("emitted registry schema fidelity", () => {
+  type Node = Record<string, unknown> & { properties?: Record<string, Node>; items?: Node; description?: string };
+  function registrySchema(): Node {
+    return read(emitSchemas(tempDir()).find((f) => f.endsWith("registry.schema.json"))!) as Node;
+  }
+
+  it("keeps a whitespace-rejecting pattern on tokens", () => {
+    const bot = registrySchema().properties!.bots!.items!;
+    expect(bot.properties!.ua_tokens!.items!.pattern).toBeTypeOf("string");
+  });
+
+  it("keeps a CIDR shape pattern and documents full CIDR validation as TS-only", () => {
+    const item = registrySchema().properties!.trusted_proxies!.properties!.cloudflare!.items!;
+    expect(item.pattern).toBeTypeOf("string");
+    expect(item.description).toMatch(/CIDR/);
+  });
+
+  it("documents on the root that uniqueness and operator references are checked only in TypeScript", () => {
+    expect(registrySchema().description).toMatch(/unique/i);
+    expect(registrySchema().description).toMatch(/operator/i);
+  });
+});

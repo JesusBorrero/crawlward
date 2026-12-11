@@ -6,10 +6,18 @@ export const CategorySchema = z.enum(CATEGORIES);
 export type Category = z.infer<typeof CategorySchema>;
 
 const SlugSchema = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "must be a lowercase slug");
-const CidrSchema = z.string().refine(isValidCidr, "must be a valid IPv4 or IPv6 CIDR");
-const TokenSchema = z.string().trim().min(1, "must not be blank");
+const CidrSchema = z
+  .string()
+  .regex(/^[0-9A-Fa-f:.]+\/\d{1,3}$/, "must look like address/prefix")
+  .refine(isValidCidr, "must be a valid IPv4 or IPv6 CIDR")
+  .meta({
+    description:
+      "IPv4 or IPv6 CIDR. The pattern checks shape only; octet ranges and prefix length are validated by the TypeScript schema.",
+  });
+/** Non-empty, no leading/trailing whitespace. A pattern (not a transform) so it survives into JSON Schema. */
+const TokenSchema = z.string().regex(/^\S(?:.*\S)?$/, "must be non-empty with no surrounding whitespace");
 
-export const OperatorSchema = z.object({
+export const OperatorSchema = z.strictObject({
   id: SlugSchema,
   name: z.string().min(1),
   url: z.url().optional(),
@@ -18,7 +26,7 @@ export const OperatorSchema = z.object({
 });
 export type Operator = z.infer<typeof OperatorSchema>;
 
-export const BotSchema = z.object({
+export const BotSchema = z.strictObject({
   id: SlugSchema,
   name: z.string().min(1),
   operator: SlugSchema,
@@ -41,13 +49,13 @@ function duplicates(ids: string[]): string[] {
 }
 
 export const RegistrySchema = z
-  .object({
+  .strictObject({
     schema_version: z.literal(1),
     version: z.string().min(1),
     generated_at: z.iso.datetime(),
     operators: z.array(OperatorSchema),
     bots: z.array(BotSchema),
-    trusted_proxies: z.object({ cloudflare: z.array(CidrSchema) }),
+    trusted_proxies: z.strictObject({ cloudflare: z.array(CidrSchema) }),
   })
   .superRefine((reg, ctx) => {
     for (const id of duplicates(reg.operators.map((o) => o.id))) {
@@ -62,5 +70,9 @@ export const RegistrySchema = z
         ctx.addIssue({ code: "custom", path: ["bots", i, "operator"], message: `unknown operator "${bot.operator}"` });
       }
     });
+  })
+  .meta({
+    description:
+      "Crawlward bot registry. Unique operator/bot ids and bot.operator references are checked only by the TypeScript schema; consumers of this JSON Schema must check them separately.",
   });
 export type Registry = z.infer<typeof RegistrySchema>;

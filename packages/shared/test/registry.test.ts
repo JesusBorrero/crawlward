@@ -74,3 +74,32 @@ describe("RegistrySchema", () => {
     expect(issues({ ...validRegistry(), schema_version: 2 }).length).toBeGreaterThan(0);
   });
 });
+
+describe("RegistrySchema strictness and fidelity", () => {
+  it("rejects an unknown key on a bot (e.g. a typo of docs_url)", () => {
+    const r = validRegistry() as unknown as { bots: Record<string, unknown>[] };
+    r.bots[0]!.docs_ur1 = "https://example.com";
+    expect(RegistrySchema.safeParse(r).success).toBe(false);
+  });
+
+  it("rejects unknown keys on operators, the root and trusted_proxies", () => {
+    const op = validRegistry() as unknown as { operators: Record<string, unknown>[] };
+    op.operators[0]!.extra = 1;
+    expect(RegistrySchema.safeParse(op).success).toBe(false);
+    expect(RegistrySchema.safeParse({ ...validRegistry(), extra: 1 }).success).toBe(false);
+    const tp = validRegistry() as unknown as { trusted_proxies: Record<string, unknown> };
+    tp.trusted_proxies.fastly = [];
+    expect(RegistrySchema.safeParse(tp).success).toBe(false);
+  });
+
+  it("rejects tokens with surrounding whitespace instead of silently trimming them", () => {
+    const r = validRegistry();
+    r.bots[0]!.ua_tokens = [" GPTBot "];
+    expect(RegistrySchema.safeParse(r).success).toBe(false);
+  });
+
+  it("returns input unchanged (no transforms)", () => {
+    const input = validRegistry();
+    expect(RegistrySchema.parse(input)).toEqual(input);
+  });
+});

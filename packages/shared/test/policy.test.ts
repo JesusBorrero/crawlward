@@ -72,3 +72,12 @@ describe("PolicySchema", () => {
     expect(PolicySchema.safeParse(p).success).toBe(true);
   });
 });
+
+describe("PolicySchema strictness", () => {
+  it("rejects unknown keys at the root and inside categories", () => {
+    expect(PolicySchema.safeParse({ ...policyFromPreset("open"), extra: true }).success).toBe(false);
+    const p = policyFromPreset("open") as unknown as { categories: Record<string, string> };
+    p.categories.marketing = "allow";
+    expect(PolicySchema.safeParse(p).success).toBe(false);
+  });
+});

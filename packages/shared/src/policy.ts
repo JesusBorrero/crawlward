@@ -10,11 +10,11 @@ export type BuiltInPreset = Exclude<PresetName, "custom">;
 
 const BotIdSchema = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "must be a lowercase slug");
 
-export const PolicySchema = z.object({
+export const PolicySchema = z.strictObject({
   schema_version: z.literal(1),
   preset: PresetNameSchema,
   /** One action per category; every category must be present. */
-  categories: z.object({
+  categories: z.strictObject({
     training: ActionSchema,
     ai_search: ActionSchema,
     user_fetch: ActionSchema,
