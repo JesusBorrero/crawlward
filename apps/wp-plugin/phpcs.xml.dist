@@ -4,6 +4,7 @@
 
 	<file>crawlward.php</file>
 	<file>includes</file>
+	<file>uninstall.php</file>
 	<file>tests</file>
 	<exclude-pattern>tests/unit/fixtures/*</exclude-pattern>
 	<exclude-pattern>vendor/*</exclude-pattern>
@@ -41,6 +42,10 @@
 	</rule>
 	<!-- Tests read local fixture files; wp_remote_get()/WP_Filesystem do not apply. -->
 	<rule ref="WordPress.WP.AlternativeFunctions">
+		<exclude-pattern>tests/*</exclude-pattern>
+	</rule>
+	<!-- Integration tests inspect our own tables (names from Schema) with direct queries. -->
+	<rule ref="WordPress.DB">
 		<exclude-pattern>tests/*</exclude-pattern>
 	</rule>
 </ruleset>

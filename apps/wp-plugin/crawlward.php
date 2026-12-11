@@ -22,3 +22,5 @@ define( 'CRAWLWARD_DB_VERSION', 1 );
 
 require_once CRAWLWARD_DIR . 'includes/Autoloader.php';
 \Crawlward\Autoloader::register( CRAWLWARD_DIR . 'includes' );
+
+\Crawlward\Plugin::boot( __FILE__ );

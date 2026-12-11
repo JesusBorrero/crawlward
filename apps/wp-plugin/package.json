@@ -6,6 +6,11 @@
   "scripts": {
     "composer:install": "node scripts/php.mjs composer",
     "test:php": "node scripts/php.mjs unit",
-    "lint:php": "node scripts/php.mjs lint"
+    "lint:php": "node scripts/php.mjs lint",
+    "test:php:wp": "node scripts/wp.mjs integration",
+    "wp-env": "wp-env"
+  },
+  "devDependencies": {
+    "@wordpress/env": "^12.3.0"
   }
 }
