@@ -31,6 +31,9 @@ function php(version, cmd) {
 const tasks = {
   composer,
   unit() {
+    // Unit tests read packages/shared/dist/schemas (JSON Schemas + presets.json): build them first.
+    const build = spawnSync("pnpm", ["--filter", "@crawlward/shared", "build"], { stdio: "inherit", shell: true });
+    if (build.status !== 0) return build.status ?? 1;
     let code = ensureVendor();
     for (const v of PHP_VERSIONS) {
       if (code !== 0) return code;

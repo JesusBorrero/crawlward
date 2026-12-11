@@ -9,3 +9,4 @@ coverage/
 vendor/
 .DS_Store
 .superpowers/
+.phpunit.result.cache

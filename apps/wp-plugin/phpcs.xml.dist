@@ -39,4 +39,8 @@
 	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
 		<exclude-pattern>tests/*</exclude-pattern>
 	</rule>
+	<!-- Tests read local fixture files; wp_remote_get()/WP_Filesystem do not apply. -->
+	<rule ref="WordPress.WP.AlternativeFunctions">
+		<exclude-pattern>tests/*</exclude-pattern>
+	</rule>
 </ruleset>
