@@ -64,7 +64,7 @@ function previousRanges(source: IpSource, previous: Registry | undefined): strin
   return [...new Set(previous.bots.filter((b) => ids.has(b.id)).flatMap((b) => b.ip_ranges))].sort();
 }
 
-function report(warnings: string[], uncurated: string[], registry: Registry, staleCount: number): string {
+function report(warnings: string[], uncurated: string[], generic: string[], registry: Registry, staleCount: number): string {
   const list = (xs: string[]) => (xs.length ? xs.map((x) => `- ${x}`).join("\n") : "- none");
   return [
     `# Registry build ${registry.version}`,
@@ -77,6 +77,10 @@ function report(warnings: string[], uncurated: string[], registry: Registry, sta
     "## Uncurated bots",
     "Shipped with categories from upstream labels; review and add to data/bots.json.",
     list(uncurated),
+    "",
+    "## Robots-only (generic name)",
+    "Too generic to match in User-Agents safely; written to robots.txt only. Curate the ones that matter.",
+    list(generic),
     "",
     "## Counts",
     `- operators: ${registry.operators.length}`,
@@ -124,6 +128,7 @@ export async function buildRegistry({ fetch, now, previous }: BuildOptions): Pro
   );
   const bots = [...merged.bots, ...fallbackBots].sort((a, b) => (a.id < b.id ? -1 : 1));
   const uncurated = upstream.length ? merged.uncurated : fallbackBots.map((b) => b.name).sort();
+  const generic = upstream.length ? merged.robotsOnlyGeneric : [];
 
   const content = { operators, bots, trusted_proxies: { cloudflare } };
   const registry = RegistrySchema.parse({
@@ -137,5 +142,5 @@ export async function buildRegistry({ fetch, now, previous }: BuildOptions): Pro
   if (bytes > MAX_BYTES) throw new Error(`registry.json is ${bytes} bytes, above the ${MAX_BYTES}-byte limit`);
 
   const staleCount = warnings.filter((w) => w.includes(": stale")).length;
-  return { registry, json, sha256: sha256Hex(json), report: report(warnings, uncurated, registry, staleCount) };
+  return { registry, json, sha256: sha256Hex(json), report: report(warnings, uncurated, generic, registry, staleCount) };
 }

@@ -16,6 +16,19 @@ export function mapUpstreamLabel(label: string): Category {
   return LABELS[label.trim()] ?? "ai_other";
 }
 
+/**
+ * Whether an uncurated name is distinctive enough to match in User-Agents (owner decision 2026-12-11):
+ * at least 5 characters, and either a separator/digit, internal capitals (CamelCase), or a
+ * bot/crawler/spider/agent/fetcher suffix after a prefix of 3+ letters. Plain words ("Spider",
+ * "Code", "Operator") and acronyms ("LCC") are not.
+ */
+export function isDistinctiveToken(token: string): boolean {
+  if (token.length < 5) return false;
+  if (/[^A-Za-z]/.test(token)) return true;
+  if (/[a-z][A-Z]/.test(token)) return true;
+  return /^[A-Za-z]{3,}(bot|crawler|spider|agent|fetcher)$/i.test(token);
+}
+
 const sortedUnique = (xs: string[]) => [...new Set(xs)].sort();
 const byId = <T extends { id: string }>(a: T, b: T) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
@@ -30,6 +43,8 @@ export function mergeRegistry({ upstream, overlay, ranges }: MergeInput): {
   operators: Operator[];
   bots: Bot[];
   uncurated: string[];
+  /** Uncurated names kept in robots.txt only because they are too generic to match safely. */
+  robotsOnlyGeneric: string[];
 } {
   const operators = new Map(overlay.operators.map((o) => [o.id, o]));
   const upstreamById = new Map<string, UpstreamBot[]>();
@@ -57,6 +72,7 @@ export function mergeRegistry({ upstream, overlay, ranges }: MergeInput): {
   }
 
   const uncurated: string[] = [];
+  const robotsOnlyGeneric: string[] = [];
   for (const [id, ups] of upstreamById) {
     const first = ups[0]!;
     const op = parseOperatorText(first.operatorText);
@@ -68,11 +84,12 @@ export function mergeRegistry({ upstream, overlay, ranges }: MergeInput): {
       operator: op.id,
       category: mapUpstreamLabel(first.label),
       robots_tokens: keys,
-      ua_tokens: keys,
+      ua_tokens: keys.filter(isDistinctiveToken),
       ip_ranges: [],
       respects_robots: ups.find((u) => u.respects !== null)?.respects ?? null,
     });
     uncurated.push(...keys);
+    robotsOnlyGeneric.push(...keys.filter((k) => !isDistinctiveToken(k)));
   }
 
   for (const [id, cidrs] of ranges) {
@@ -84,5 +101,6 @@ export function mergeRegistry({ upstream, overlay, ranges }: MergeInput): {
     operators: [...operators.values()].sort(byId),
     bots: [...bots.values()].sort(byId),
     uncurated: uncurated.sort(),
+    robotsOnlyGeneric: robotsOnlyGeneric.sort(),
   };
 }

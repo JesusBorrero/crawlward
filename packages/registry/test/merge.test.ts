@@ -1,6 +1,6 @@
 import { RegistrySchema } from "@crawlward/shared";
 import { describe, expect, it } from "vitest";
-import { mapUpstreamLabel, mergeRegistry } from "../src/merge.js";
+import { isDistinctiveToken, mapUpstreamLabel, mergeRegistry } from "../src/merge.js";
 import type { Overlay } from "../src/overlay.js";
 import type { UpstreamBot } from "../src/parse.js";
 
@@ -111,5 +111,30 @@ describe("mergeRegistry", () => {
       trusted_proxies: { cloudflare: ["173.245.48.0/20"] },
     };
     expect(RegistrySchema.safeParse(registry).success).toBe(true);
+  });
+});
+
+describe("isDistinctiveToken", () => {
+  it.each(["AgentDataBot", "ChatGLM-Spider", "Andibot", "Reflectionbot", "Brightbot 1.0", "AGI Agent", "YiBot", "Ai2Bot-Dolma"])(
+    "%s is distinctive",
+    (t) => expect(isDistinctiveToken(t)).toBe(true),
+  );
+  it.each(["Spider", "Code", "Dot", "Muse", "Cursor", "Codex", "Devin", "Trae", "Operator", "Instinct", "LCC", "nbot", "wpbot", "YaK", "Hunyuan"])(
+    "%s is generic",
+    (t) => expect(isDistinctiveToken(t)).toBe(false),
+  );
+});
+
+describe("generic uncurated names", () => {
+  it("become robots-only and are reported; curated bots are unaffected", () => {
+    const m = mergeRegistry({
+      upstream: [up("Spider", "AI Data Scrapers", "Someone"), up("AgentDataBot", "AI Agents", "Someone")],
+      overlay: { ...overlay, bots: [...overlay.bots, { key: "Code", operator: "openai", category: "user_fetch" }] },
+      ranges: new Map(),
+    });
+    expect(m.bots.find((b) => b.id === "spider")).toMatchObject({ robots_tokens: ["Spider"], ua_tokens: [] });
+    expect(m.bots.find((b) => b.id === "agentdatabot")?.ua_tokens).toEqual(["AgentDataBot"]);
+    expect(m.bots.find((b) => b.id === "code")?.ua_tokens).toEqual(["Code"]);
+    expect(m.robotsOnlyGeneric).toEqual(["Spider"]);
   });
 });

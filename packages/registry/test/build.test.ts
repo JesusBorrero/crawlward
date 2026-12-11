@@ -101,3 +101,15 @@ describe("computeVersion", () => {
     expect(computeVersion({ a: 1 }, now).slice(-8)).not.toBe(computeVersion({ a: 2 }, now).slice(-8));
   });
 });
+
+describe("report: generic names", () => {
+  it("lists uncurated names shipped as robots-only", async () => {
+    const bodies = sourceBodies();
+    const robots = JSON.parse(bodies.get(UPSTREAM_URL)!.body) as Record<string, unknown>;
+    robots.Spider = { operator: "X", respect: "No", function: "AI Data Scrapers", frequency: "", description: "" };
+    bodies.set(UPSTREAM_URL, { status: 200, body: JSON.stringify(robots) });
+    const { report, registry } = await build(bodies);
+    expect(report).toMatch(/## Robots-only \(generic name\)[\s\S]*- Spider/);
+    expect(registry.bots.find((b) => b.id === "spider")?.ua_tokens).toEqual([]);
+  });
+});
