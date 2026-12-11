@@ -1,0 +1,18 @@
+[
+  { "id": "openai", "name": "OpenAI", "url": "https://openai.com", "referral_domains": ["chatgpt.com", "chat.openai.com"], "utm_sources": ["chatgpt.com"] },
+  { "id": "anthropic", "name": "Anthropic", "url": "https://www.anthropic.com", "referral_domains": ["claude.ai"], "utm_sources": [] },
+  { "id": "google", "name": "Google", "url": "https://www.google.com", "referral_domains": ["gemini.google.com"], "utm_sources": [] },
+  { "id": "microsoft", "name": "Microsoft", "url": "https://www.microsoft.com", "referral_domains": ["copilot.microsoft.com"], "utm_sources": [] },
+  { "id": "perplexity", "name": "Perplexity", "url": "https://www.perplexity.ai", "referral_domains": ["perplexity.ai", "www.perplexity.ai"], "utm_sources": [] },
+  { "id": "apple", "name": "Apple", "url": "https://www.apple.com", "referral_domains": [], "utm_sources": [] },
+  { "id": "common-crawl", "name": "Common Crawl", "url": "https://commoncrawl.org", "referral_domains": [], "utm_sources": [] },
+  { "id": "duckduckgo", "name": "DuckDuckGo", "url": "https://duckduckgo.com", "referral_domains": [], "utm_sources": [] },
+  { "id": "bytedance", "name": "ByteDance", "url": "https://www.bytedance.com", "referral_domains": [], "utm_sources": [] },
+  { "id": "amazon", "name": "Amazon", "url": "https://www.amazon.com", "referral_domains": [], "utm_sources": [] },
+  { "id": "meta", "name": "Meta", "url": "https://www.meta.com", "referral_domains": [], "utm_sources": [] },
+  { "id": "mistral", "name": "Mistral AI", "url": "https://mistral.ai", "referral_domains": ["chat.mistral.ai"], "utm_sources": [] },
+  { "id": "cohere", "name": "Cohere", "url": "https://cohere.com", "referral_domains": [], "utm_sources": [] },
+  { "id": "diffbot", "name": "Diffbot", "url": "https://www.diffbot.com", "referral_domains": [], "utm_sources": [] },
+  { "id": "you-com", "name": "You.com", "url": "https://you.com", "referral_domains": ["you.com"], "utm_sources": [] },
+  { "id": "crawlward", "name": "Crawlward", "referral_domains": [], "utm_sources": [] }
+]
