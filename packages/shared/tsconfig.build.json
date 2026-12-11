@@ -7,7 +7,9 @@
     "lib": [
       "ES2022",
       "DOM"
-    ]
+    ],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext"
   },
   "include": [
     "src"

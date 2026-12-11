@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PRESETS, PolicySchema, policyFromPreset } from "../src/policy";
+import { PRESETS, PolicySchema, policyFromPreset } from "../src/policy.js";
 
 describe("presets", () => {
   it("balanced blocks training and scraper, allows the rest, blocks spoofed", () => {

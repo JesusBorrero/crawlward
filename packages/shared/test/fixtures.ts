@@ -1,4 +1,4 @@
-import type { Registry } from "../src/registry";
+import type { Registry } from "../src/registry.js";
 
 export function validRegistry(): Registry {
   return {

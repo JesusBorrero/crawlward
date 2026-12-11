@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { PresetNameSchema } from "./policy";
+import { PresetNameSchema } from "./policy.js";
 
 export const BOT_HIT_BUCKETS = ["0", "1-100", "100-1k", "1k-10k", "10k+"] as const;
 export const COVERAGE_STATES = ["ok", "cached", "error", "unknown"] as const;

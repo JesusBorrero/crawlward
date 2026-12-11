@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BOT_HIT_BUCKETS, COVERAGE_STATES, PingPayloadSchema } from "../src/ping";
+import { BOT_HIT_BUCKETS, COVERAGE_STATES, PingPayloadSchema } from "../src/ping.js";
 
 const valid = {
   install_id: "3f1c2b8e-9a4d-4e6f-8b7a-1c2d3e4f5a6b",

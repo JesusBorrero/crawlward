@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isValidCidr } from "./cidr";
+import { isValidCidr } from "./cidr.js";
 
 export const CATEGORIES = ["training", "ai_search", "user_fetch", "seo_search", "ai_other", "scraper"] as const;
 export const CategorySchema = z.enum(CATEGORIES);

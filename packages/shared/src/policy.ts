@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { type Category } from "./registry";
+import { type Category } from "./registry.js";
 
 export const ActionSchema = z.enum(["allow", "block", "charge"]);
 export type Action = z.infer<typeof ActionSchema>;

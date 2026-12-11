@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { CATEGORIES, RegistrySchema } from "../src/registry";
-import { validRegistry } from "./fixtures";
+import { CATEGORIES, RegistrySchema } from "../src/registry.js";
+import { validRegistry } from "./fixtures.js";
 
 function issues(input: unknown): string[] {
   const r = RegistrySchema.safeParse(input);
