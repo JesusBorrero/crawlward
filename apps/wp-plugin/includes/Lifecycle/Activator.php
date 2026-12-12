@@ -7,6 +7,7 @@
 
 namespace Crawlward\Lifecycle;
 
+use Crawlward\Data\Scheduler;
 use Crawlward\Db\Migrator;
 use Crawlward\Options;
 use Crawlward\Registry\Store;
@@ -46,5 +47,6 @@ class Activator {
 		// Bot detection data. A failure is recorded in the transient and does not stop activation.
 		delete_transient( Store::FAILED_TRANSIENT );
 		Store::install_bundled_if_newer();
+		Scheduler::ensure();
 	}
 }

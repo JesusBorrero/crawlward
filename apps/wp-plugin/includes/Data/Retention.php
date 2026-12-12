@@ -7,6 +7,10 @@
 
 namespace Crawlward\Data;
 
+use Crawlward\Db\Schema;
+use Crawlward\FailSafe;
+use Crawlward\Options;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -17,6 +21,44 @@ class Retention {
 	const MIN_DAYS     = 7;
 	const MAX_DAYS     = 90;
 	const DEFAULT_DAYS = 30;
+	const BATCH        = 5000;
+	const MAX_BATCHES  = 200;
+
+	/**
+	 * Cron callback.
+	 */
+	public static function hook() {
+		FailSafe::run(
+			function () {
+				self::purge( time() );
+			}
+		);
+	}
+
+	/**
+	 * Deletes events older than the retention setting, in batches. Daily tables are kept.
+	 *
+	 * @param int $now   Unix time.
+	 * @param int $batch Rows per DELETE.
+	 * @return int Rows deleted.
+	 */
+	public static function purge( $now, $batch = self::BATCH ) {
+		global $wpdb;
+		$table   = Schema::table_names( $wpdb->prefix )['events'];
+		$cutoff  = gmdate( 'Y-m-d H:i:s', $now - self::days( Options::settings() ) * DAY_IN_SECONDS );
+		$deleted = 0;
+		for ( $i = 0; $i < self::MAX_BATCHES; $i++ ) {
+			$n = $wpdb->query( $wpdb->prepare( "DELETE FROM {$table} WHERE ts < %s LIMIT %d", $cutoff, $batch ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name from Schema.
+			if ( false === $n ) {
+				break;
+			}
+			$deleted += (int) $n;
+			if ( $n < $batch ) {
+				break;
+			}
+		}
+		return $deleted;
+	}
 
 	/**
 	 * `retention_days` clamped to 7–90; anything non-numeric gives 30.

@@ -7,6 +7,9 @@
 
 namespace Crawlward;
 
+use Crawlward\Data\Retention;
+use Crawlward\Data\Rollup;
+use Crawlward\Data\Scheduler;
 use Crawlward\Db\Migrator;
 use Crawlward\Detection\Classifier;
 use Crawlward\Lifecycle\Activator;
@@ -37,6 +40,8 @@ class Plugin {
 			}
 		);
 		add_action( 'admin_init', array( __CLASS__, 'admin_init' ) );
+		add_action( 'crawlward_rollup', array( Rollup::class, 'hook' ) );
+		add_action( 'crawlward_retention', array( Retention::class, 'hook' ) );
 		add_action( 'upgrader_process_complete', array( __CLASS__, 'upgrader_process_complete' ), 10, 2 );
 	}
 
@@ -63,10 +68,12 @@ class Plugin {
 	}
 
 	/**
-	 * Keeps registry data current after updates that bypass the upgrader (FTP, upload).
+	 * Keeps registry data current after updates that bypass the upgrader (FTP, upload) and makes sure the
+	 * rollup and retention jobs are scheduled.
 	 */
 	public static function admin_init() {
 		FailSafe::run( array( Store::class, 'ensure_current' ) );
+		FailSafe::run( array( Scheduler::class, 'ensure' ) );
 	}
 
 	/**
