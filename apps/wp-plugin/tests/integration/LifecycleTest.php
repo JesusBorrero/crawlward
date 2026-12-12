@@ -161,6 +161,7 @@ class LifecycleTest extends WP_UnitTestCase {
 		$this->assertNull( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $sub_events ) ) );
 		switch_to_blog( $site );
 		$this->assertFalse( get_option( Options::POLICY ) );
+		$this->assertFalse( get_option( Options::SPOOF_GATE ) );
 		restore_current_blog();
 		wp_delete_site( $site ); // DDL committed the site row; remove it so later tests see one site.
 	}
@@ -272,6 +273,14 @@ class LifecycleTest extends WP_UnitTestCase {
 		update_option( Options::ROLLUP_LAST_DAY, '2026-12-11', false );
 		Uninstaller::run();
 		$this->assertFalse( get_option( Options::ROLLUP_LAST_DAY ) );
+	}
+
+	public function test_uninstall_removes_spoof_gate() {
+		Activator::activate( false );
+		update_option( Options::SPOOF_GATE, array( 'google' => time() ), true );
+		$this->assertNotFalse( get_option( Options::SPOOF_GATE ) );
+		Uninstaller::run();
+		$this->assertFalse( get_option( Options::SPOOF_GATE ) );
 	}
 
 	public function test_uninstall_is_idempotent() {
