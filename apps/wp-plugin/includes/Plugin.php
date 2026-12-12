@@ -15,6 +15,7 @@ use Crawlward\Detection\Classifier;
 use Crawlward\Lifecycle\Activator;
 use Crawlward\Lifecycle\Deactivator;
 use Crawlward\Logging\Logger;
+use Crawlward\Policy\Enforcer;
 use Crawlward\Policy\Robots;
 use Crawlward\Policy\SpoofGate;
 use Crawlward\Registry\Store;
@@ -50,7 +51,8 @@ class Plugin {
 	}
 
 	/**
-	 * Classifies the current request and stores the result in Request. Skipped on the command line.
+	 * Classifies the current request, stores the result in Request, and blocks it when the policy says so.
+	 * Skipped on the command line.
 	 *
 	 * @param array  $server $_SERVER-shaped array.
 	 * @param string $sapi   PHP SAPI name.
@@ -68,6 +70,11 @@ class Plugin {
 		);
 		if ( null !== Request::classification() ) {
 			add_action( 'shutdown', array( Logger::class, 'shutdown' ) );
+			FailSafe::run(
+				function () use ( $server ) {
+					Enforcer::enforce( $server );
+				}
+			);
 		}
 	}
 
