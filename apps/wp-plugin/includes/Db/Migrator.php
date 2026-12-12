@@ -57,12 +57,37 @@ class Migrator {
 		foreach ( self::pending( $installed, CRAWLWARD_DB_VERSION ) as $version ) {
 			call_user_func( $migrations[ $version ], $wpdb->prefix, $wpdb->get_charset_collate() );
 			$missing = self::missing_tables();
+			$missing = $missing ? $missing : self::missing_columns();
 			if ( $missing ) {
 				// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- not output; Activator escapes it when shown.
-				throw new \RuntimeException( 'missing tables after migration ' . $version . ': ' . implode( ', ', $missing ) . ( $wpdb->last_error ? ' (' . $wpdb->last_error . ')' : '' ) );
+				throw new \RuntimeException( 'missing tables or columns after migration ' . $version . ': ' . implode( ', ', $missing ) . ( $wpdb->last_error ? ' (' . $wpdb->last_error . ')' : '' ) );
 			}
 			update_option( Options::DB_VERSION, $version, true );
 		}
+	}
+
+	/**
+	 * `table.column` for every column in Schema::DEFINITIONS that the tables lack (a failed ALTER). Call only
+	 * when all tables exist.
+	 *
+	 * @return string[]
+	 */
+	public static function missing_columns() {
+		global $wpdb;
+		$missing = array();
+		foreach ( Schema::table_names( $wpdb->prefix ) as $short => $table ) {
+			$have = $wpdb->get_col( "SHOW COLUMNS FROM {$table}" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name from Schema.
+			foreach ( Schema::DEFINITIONS[ $short ] as $line ) {
+				if ( preg_match( '/^(PRIMARY KEY|KEY)\b/', $line ) ) {
+					continue;
+				}
+				$column = strtok( $line, ' ' );
+				if ( ! in_array( $column, $have, true ) ) {
+					$missing[] = $table . '.' . $column;
+				}
+			}
+		}
+		return $missing;
 	}
 
 	/**

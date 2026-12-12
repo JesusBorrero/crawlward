@@ -48,14 +48,26 @@ class Logger {
 		$server = $_SERVER;
 		$now    = isset( $server['REQUEST_TIME'] ) ? (int) $server['REQUEST_TIME'] : time();
 		$row    = EventRow::build( $classification, Request::action(), $server, null === $status ? http_response_code() : $status, $now );
-		if ( null === $row['ip_trunc'] ) {
-			unset( $row['ip_trunc'] );
-		}
-		$formats = array();
-		foreach ( array_keys( $row ) as $column ) {
-			$formats[] = in_array( $column, array( 'verification', 'action', 'status', 'behind_proxy' ), true ) ? '%d' : '%s';
-		}
-		$wpdb->insert( Schema::table_names( $wpdb->prefix )['events'], $row, $formats ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
+		$table  = Schema::table_names( $wpdb->prefix )['events'];
+		// One plain query: $wpdb->insert() would first run SHOW FULL COLUMNS once per PHP process to check
+		// charsets. Every value is ASCII (registry ids, ASCII path, hex IP), so that check is not needed.
+		$ip = null === $row['ip_trunc'] ? 'NULL' : $wpdb->prepare( 'UNHEX(%s)', bin2hex( $row['ip_trunc'] ) );
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from Schema, $ip prepared above.
+		$sql = $wpdb->prepare(
+			"INSERT INTO {$table} (ts, bot_id, operator_id, category, verification, action, path, status, behind_proxy, ip_trunc)
+			VALUES (%s, %s, %s, %s, %d, %d, %s, %d, %d, {$ip})",
+			$row['ts'],
+			$row['bot_id'],
+			$row['operator_id'],
+			$row['category'],
+			$row['verification'],
+			$row['action'],
+			$row['path'],
+			$row['status'],
+			$row['behind_proxy']
+		);
+		// phpcs:enable
+		$wpdb->query( $sql ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared -- prepared above.
 	}
 
 	/**

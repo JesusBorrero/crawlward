@@ -83,6 +83,21 @@ class LoggerTest extends WP_UnitTestCase {
 		$this->assertSame( substr( $ip, 0, 3 ) . "\0", $row['ip_trunc'] );
 	}
 
+	public function test_bot_request_costs_exactly_one_query() {
+		global $wpdb;
+		// wpdb caches column metadata per process; clear it so a SHOW FULL COLUMNS lookup would be counted.
+		foreach ( array( 'table_charset', 'col_meta' ) as $property ) {
+			$ref = new \ReflectionProperty( $wpdb, $property );
+			$ref->setAccessible( true );
+			$ref->setValue( $wpdb, array() );
+		}
+		$this->detect_gptbot( '/caf%C3%A9?p=5' );
+		$before = $wpdb->num_queries;
+		$this->shutdown_with_server( '/café?p=5' );
+		$this->assertSame( 1, $wpdb->num_queries - $before );
+		$this->assertSame( '/caf%C3%A9?p=5', $this->events()[0]['path'] );
+	}
+
 	public function test_blocked_action_recorded() {
 		$this->detect_gptbot();
 		Request::set_action( Request::BLOCKED );

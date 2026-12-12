@@ -87,6 +87,31 @@ class LifecycleTest extends WP_UnitTestCase {
 		$this->assertSame( 2, (int) get_option( Options::DB_VERSION ) );
 	}
 
+	public function test_migration_missing_a_column_is_not_recorded() {
+		global $wpdb;
+		Activator::activate( false );
+		$wpdb->query( 'ALTER TABLE ' . $this->table( 'events' ) . ' DROP COLUMN behind_proxy' );
+		update_option( Options::DB_VERSION, 1 );
+		$no_column = function ( $queries ) {
+			foreach ( $queries as $table => $sql ) {
+				$queries[ $table ] = str_replace( "behind_proxy tinyint(1) unsigned NOT NULL DEFAULT 0,\n  ", '', $sql );
+			}
+			return $queries;
+		};
+		add_filter( 'dbdelta_create_queries', $no_column );
+		try {
+			Migrator::maybe_upgrade();
+			$this->fail( 'expected the missing column to be reported' );
+		} catch ( \RuntimeException $e ) {
+			$this->assertStringContainsString( 'behind_proxy', $e->getMessage() );
+		} finally {
+			remove_filter( 'dbdelta_create_queries', $no_column );
+		}
+		$this->assertSame( 1, (int) get_option( Options::DB_VERSION ) );
+		Migrator::maybe_upgrade();
+		$this->assertSame( 2, (int) get_option( Options::DB_VERSION ) );
+	}
+
 	public function test_failed_migration_is_not_recorded() {
 		$drop_events = function ( $queries ) {
 			global $wpdb;

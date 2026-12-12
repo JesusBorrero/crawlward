@@ -13,10 +13,6 @@ use PHPUnit\Framework\TestCase;
 
 class EventRowTest extends TestCase {
 
-	private static function valid_utf8( $s ) {
-		return 1 === preg_match( '//u', $s );
-	}
-
 	public function test_query_and_fragment_stripped() {
 		$this->assertSame( '/a/b', EventRow::path( '/a/b?x=1#f' ) );
 		$this->assertSame( '/a', EventRow::path( '/a#f' ) );
@@ -41,14 +37,21 @@ class EventRowTest extends TestCase {
 		$this->assertSame( '//evil/x', EventRow::path( '//evil/x' ) );
 	}
 
-	public function test_path_capped_at_512_chars_without_splitting() {
-		$path = EventRow::path( '/' . str_repeat( 'é', 600 ) );
-		$this->assertTrue( self::valid_utf8( $path ) );
-		$this->assertSame( 512, preg_match_all( '/./us', $path ) );
-		$broken = EventRow::path( "/a\xff\xfeb" );
-		$this->assertTrue( self::valid_utf8( $broken ) );
-		$this->assertStringContainsString( 'a', $broken );
-		$this->assertStringContainsString( 'b', $broken );
+	public function test_non_ascii_bytes_percent_encoded() {
+		$this->assertSame( '/caf%C3%A9', EventRow::path( '/café' ) );
+		$this->assertSame( '/a%FF%FEb', EventRow::path( "/a\xff\xfeb" ) );
+		$this->assertSame( '/caf%C3%A9', EventRow::path( '/caf%C3%A9' ) );
+	}
+
+	public function test_path_capped_at_512_bytes_without_splitting_an_escape() {
+		foreach ( array( 0, 1, 2 ) as $shift ) {
+			$path = EventRow::path( '/' . str_repeat( 'x', $shift ) . str_repeat( 'é', 600 ) );
+			$this->assertLessThanOrEqual( 512, strlen( $path ) );
+			$this->assertGreaterThanOrEqual( 510, strlen( $path ) );
+			$this->assertSame( 0, preg_match( '/[^\x20-\x7e]/', $path ), 'ASCII only' );
+			$this->assertSame( 0, preg_match( '/%.?$/', $path ), 'no cut escape' );
+		}
+		$this->assertSame( 512, strlen( EventRow::path( '/' . str_repeat( 'a', 600 ) ) ) );
 	}
 
 	public function test_truncate_ip() {

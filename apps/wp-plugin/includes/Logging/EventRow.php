@@ -22,7 +22,7 @@ class EventRow {
 	/** Longest kept parameter value, in bytes. */
 	const MAX_PARAM_LENGTH = 64;
 
-	/** Longest stored path, in characters (events.path is varchar(512)). */
+	/** Longest stored path, in bytes; the path is ASCII, so also characters (events.path is varchar(512)). */
 	const MAX_PATH_LENGTH = 512;
 
 	/**
@@ -51,7 +51,7 @@ class EventRow {
 	}
 
 	/**
-	 * Path without query string, except WordPress content parameters; at most 512 valid UTF-8 characters.
+	 * Path without query string, except WordPress content parameters; ASCII (other bytes percent-encoded), at most 512 bytes.
 	 *
 	 * @param mixed $request_uri REQUEST_URI.
 	 * @return string
@@ -76,7 +76,7 @@ class EventRow {
 		if ( $kept ) {
 			$path .= '?' . implode( '&', $kept );
 		}
-		return self::cut( self::valid_utf8( $path ), self::MAX_PATH_LENGTH );
+		return self::cut( self::ascii( $path ), self::MAX_PATH_LENGTH );
 	}
 
 	/**
@@ -123,38 +123,33 @@ class EventRow {
 	}
 
 	/**
-	 * Replaces invalid UTF-8 bytes so a strict-mode insert cannot fail.
+	 * Percent-encodes every byte outside printable ASCII, so the stored path is plain ASCII (valid in any
+	 * charset, and lets the insert skip wpdb's per-request column-charset lookup).
 	 *
 	 * @param string $s Input.
 	 * @return string
 	 */
-	private static function valid_utf8( $s ) {
-		if ( 1 === preg_match( '//u', $s ) ) {
-			return $s;
-		}
-		if ( function_exists( 'mb_convert_encoding' ) ) {
-			$fixed = mb_convert_encoding( $s, 'UTF-8', 'UTF-8' );
-			if ( is_string( $fixed ) && 1 === preg_match( '//u', $fixed ) ) {
-				return $fixed;
-			}
-		}
-		return (string) preg_replace( '/[\x80-\xff]/', '?', $s );
+	private static function ascii( $s ) {
+		return (string) preg_replace_callback(
+			'/[^\x21-\x7e]/',
+			function ( $m ) {
+				return '%' . strtoupper( bin2hex( $m[0] ) );
+			},
+			$s
+		);
 	}
 
 	/**
-	 * First $max characters of a valid UTF-8 string.
+	 * First $max bytes of an ASCII string, never ending inside a %XX escape.
 	 *
-	 * @param string $s   Valid UTF-8.
-	 * @param int    $max Characters.
+	 * @param string $s   ASCII.
+	 * @param int    $max Bytes.
 	 * @return string
 	 */
 	private static function cut( $s, $max ) {
 		if ( strlen( $s ) <= $max ) {
 			return $s;
 		}
-		if ( function_exists( 'mb_substr' ) ) {
-			return mb_substr( $s, 0, $max, 'UTF-8' );
-		}
-		return preg_match( '/^.{0,' . $max . '}/us', $s, $m ) ? $m[0] : substr( $s, 0, $max );
+		return (string) preg_replace( '/%[0-9A-Fa-f]?$/', '', substr( $s, 0, $max ) );
 	}
 }
