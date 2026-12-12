@@ -1,0 +1,203 @@
+<?php
+/**
+ * Rebuilds daily_bot and daily_page from events, one site-local day at a time.
+ *
+ * @package Crawlward
+ */
+
+namespace Crawlward\Data;
+
+use Crawlward\Db\Schema;
+use Crawlward\FailSafe;
+use Crawlward\Options;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Hourly job. Each day is deleted and re-inserted inside one transaction, so running it again never
+ * double-counts. A grouped SELECT does the counting; PHP writes the small result back (a literal
+ * INSERT … SELECT would hold shared locks on events and stall bot visits' shutdown inserts).
+ */
+class Rollup {
+
+	/** Rows kept per day in daily_page. */
+	const TOP_PAGES = 500;
+
+	/** Rows per multi-row INSERT. */
+	const CHUNK = 500;
+
+	/**
+	 * Cron callback.
+	 */
+	public static function hook() {
+		FailSafe::run(
+			function () {
+				self::run( time() );
+			}
+		);
+	}
+
+	/**
+	 * Rebuilds every day still due, oldest first.
+	 *
+	 * @param int $now Unix time.
+	 * @return bool False when another run holds the lock.
+	 * @throws \Throwable When a day cannot be rebuilt (the lock is released first).
+	 */
+	public static function run( $now ) {
+		global $wpdb;
+		$lock = $wpdb->prefix . 'crawlward_rollup';
+		if ( '1' !== (string) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK( %s, 0 )', $lock ) ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			return false;
+		}
+		try {
+			$tz    = wp_timezone();
+			$today = Days::today( $now, $tz );
+			$days  = self::days_due( $now, $tz, get_option( Options::ROLLUP_LAST_DAY ), Retention::days( Options::settings() ) );
+			foreach ( $days as $day ) {
+				self::run_day( $day, $tz );
+				if ( $day < $today ) {
+					update_option( Options::ROLLUP_LAST_DAY, $day, false );
+				}
+			}
+		} finally {
+			$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK( %s )', $lock ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		}
+		return true;
+	}
+
+	/**
+	 * Days to rebuild: from the day after the last finished one (but always yesterday) through today,
+	 * never a day whose events may already be partly purged.
+	 *
+	 * @param int           $now            Unix time.
+	 * @param \DateTimeZone $tz             Site timezone.
+	 * @param mixed         $last_day       Stored ROLLUP_LAST_DAY.
+	 * @param int           $retention_days Clamped retention.
+	 * @return string[]
+	 */
+	public static function days_due( $now, \DateTimeZone $tz, $last_day, $retention_days ) {
+		$today     = Days::today( $now, $tz );
+		$yesterday = Days::add( $today, -1 );
+		$from      = $yesterday;
+		if ( is_string( $last_day ) && preg_match( '/^\d{4}-\d{2}-\d{2}$/', $last_day ) ) {
+			$from = min( $yesterday, Days::add( $last_day, 1 ) );
+		}
+		$floor = Days::add( Days::today( $now - $retention_days * DAY_IN_SECONDS, $tz ), 1 );
+		$from  = max( $from, $floor );
+		$days  = array();
+		for ( $day = $from; $day <= $today; $day = Days::add( $day, 1 ) ) {
+			$days[] = $day;
+		}
+		return $days;
+	}
+
+	/**
+	 * Rebuilds both daily tables for one local day, atomically.
+	 *
+	 * @param string        $day Day `Y-m-d`.
+	 * @param \DateTimeZone $tz  Site timezone.
+	 * @throws \RuntimeException On a database error (the day is rolled back).
+	 */
+	public static function run_day( $day, \DateTimeZone $tz ) {
+		global $wpdb;
+		$tables = Schema::table_names( $wpdb->prefix );
+		$range  = Days::bounds( $day, $tz );
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table names come from Schema.
+		$wpdb->query( 'START TRANSACTION' );
+		try {
+			self::check( $wpdb->query( $wpdb->prepare( "DELETE FROM {$tables['daily_bot']} WHERE day = %s", $day ) ) );
+			$bots = $wpdb->get_results(
+				$wpdb->prepare(
+					"SELECT bot_id, MAX(operator_id) AS operator_id, MAX(category) AS category,
+						SUM(verification = 1) AS verified, SUM(verification = 0) AS unverifiable,
+						SUM(verification = 2) AS spoofed, SUM(action = 1) AS blocked
+					FROM {$tables['events']} WHERE ts >= %s AND ts < %s GROUP BY bot_id",
+					$range['start'],
+					$range['end']
+				),
+				ARRAY_A
+			);
+			self::check( is_array( $bots ) );
+			self::insert(
+				$tables['daily_bot'],
+				array( 'day', 'bot_id', 'operator_id', 'category', 'verified', 'unverifiable', 'spoofed', 'blocked' ),
+				array( '%s', '%s', '%s', '%s', '%d', '%d', '%d', '%d' ),
+				array_map(
+					function ( $r ) use ( $day ) {
+						return array( $day, $r['bot_id'], $r['operator_id'], $r['category'], (int) $r['verified'], (int) $r['unverifiable'], (int) $r['spoofed'], (int) $r['blocked'] );
+					},
+					$bots
+				)
+			);
+
+			self::check( $wpdb->query( $wpdb->prepare( "DELETE FROM {$tables['daily_page']} WHERE day = %s", $day ) ) );
+			// Grouped by MD5 so paths differing only in case stay apart under case-insensitive collations.
+			$pages = $wpdb->get_results(
+				$wpdb->prepare(
+					"SELECT MD5(path) AS hash, MAX(path) AS path, category, COUNT(*) AS crawls
+					FROM {$tables['events']}
+					WHERE ts >= %s AND ts < %s AND action = 0 AND verification <> 2 AND status BETWEEN 200 AND 299
+					GROUP BY MD5(path), category ORDER BY crawls DESC, hash, category LIMIT %d",
+					$range['start'],
+					$range['end'],
+					self::TOP_PAGES
+				),
+				ARRAY_A
+			);
+			self::check( is_array( $pages ) );
+			self::insert(
+				$tables['daily_page'],
+				array( 'day', 'path_hash', 'path', 'category', 'crawls' ),
+				array( '%s', 'UNHEX(%s)', '%s', '%s', '%d' ),
+				array_map(
+					function ( $r ) use ( $day ) {
+						return array( $day, $r['hash'], $r['path'], $r['category'], (int) $r['crawls'] );
+					},
+					$pages
+				)
+			);
+			$wpdb->query( 'COMMIT' );
+		} catch ( \Throwable $e ) {
+			$wpdb->query( 'ROLLBACK' );
+			throw $e;
+		}
+		// phpcs:enable
+	}
+
+	/**
+	 * Multi-row INSERT in chunks.
+	 *
+	 * @param string   $table        Table name.
+	 * @param string[] $columns      Column names.
+	 * @param string[] $placeholders One placeholder expression per column.
+	 * @param array[]  $rows         Rows of values in column order.
+	 * @throws \RuntimeException On a database error.
+	 */
+	private static function insert( $table, array $columns, array $placeholders, array $rows ) {
+		global $wpdb;
+		$tuple = '(' . implode( ',', $placeholders ) . ')';
+		foreach ( array_chunk( $rows, self::CHUNK ) as $chunk ) {
+			$values = array();
+			foreach ( $chunk as $row ) {
+				$values[] = $wpdb->prepare( $tuple, $row ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- placeholders are fixed above.
+			}
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- values prepared row by row.
+			self::check( $wpdb->query( "INSERT INTO {$table} (" . implode( ',', $columns ) . ') VALUES ' . implode( ',', $values ) ) );
+		}
+	}
+
+	/**
+	 * Throws when the last query failed.
+	 *
+	 * @param mixed $result Query result.
+	 * @throws \RuntimeException On a database error.
+	 */
+	private static function check( $result ) {
+		global $wpdb;
+		if ( false === $result || '' !== $wpdb->last_error ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- not output.
+			throw new \RuntimeException( 'rollup failed: ' . $wpdb->last_error );
+		}
+	}
+}

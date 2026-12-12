@@ -83,7 +83,7 @@ class Uninstaller {
 	 */
 	public static function delete_options() {
 		global $wpdb;
-		$names = array_merge( array_keys( Options::defaults() ), array( Options::DB_VERSION, Options::MATCHER, Options::REGISTRY_INDEX ) );
+		$names = array_merge( array_keys( Options::defaults() ), array( Options::DB_VERSION, Options::MATCHER, Options::REGISTRY_INDEX, Options::ROLLUP_LAST_DAY ) );
 		foreach ( array_merge( $names, Store::stored_range_options() ) as $name ) {
 			delete_option( $name );
 		}

@@ -242,6 +242,13 @@ class LifecycleTest extends WP_UnitTestCase {
 		$this->assertSame( array(), $this->crawlward_options() );
 	}
 
+	public function test_uninstall_removes_rollup_last_day() {
+		Activator::activate( false );
+		update_option( Options::ROLLUP_LAST_DAY, '2026-12-11', false );
+		Uninstaller::run();
+		$this->assertFalse( get_option( Options::ROLLUP_LAST_DAY ) );
+	}
+
 	public function test_uninstall_is_idempotent() {
 		Activator::activate( false );
 		Uninstaller::run();

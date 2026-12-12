@@ -22,6 +22,7 @@ class Options {
 	const MATCHER           = 'crawlward_matcher';
 	const REGISTRY_INDEX    = 'crawlward_registry_index';
 	const RANGES_PREFIX     = 'crawlward_ranges_';
+	const ROLLUP_LAST_DAY   = 'crawlward_rollup_last_day';
 
 	/**
 	 * Every option this plugin adds on activation, with its default value and autoload flag.
