@@ -20,6 +20,12 @@ class ClientIp {
 	const SOURCE_HEADER      = 'header';
 
 	/**
+	 * RFC 6598 carrier-grade NAT range, used by some cloud load balancers; PHP's reserved-range flag
+	 * does not cover it on every version.
+	 */
+	const SHARED_ADDRESS_SPACE = '100.64.0.0/10';
+
+	/**
 	 * Trusted header names (lowercase) → $_SERVER keys.
 	 */
 	const HEADERS = array(
@@ -77,16 +83,28 @@ class ClientIp {
 			return null;
 		}
 		if ( 'x-real-ip' === $name ) {
-			return self::valid( trim( $value ) );
+			return self::valid( self::strip_port( trim( $value ) ) );
 		}
-		// X-Forwarded-For: the last valid entry is the one the site's own proxy appended.
-		foreach ( array_reverse( explode( ',', $value ) ) as $entry ) {
-			$ip = self::valid( trim( $entry ) );
-			if ( null !== $ip ) {
-				return $ip;
-			}
+		// X-Forwarded-For: only the last entry, the one the site's own proxy appended. Earlier entries are
+		// client-controlled, so an unusable last entry falls back to REMOTE_ADDR rather than to them.
+		$entries = array_values( array_filter( array_map( 'trim', explode( ',', $value ) ), 'strlen' ) );
+		return array() === $entries ? null : self::valid( self::strip_port( end( $entries ) ) );
+	}
+
+	/**
+	 * Removes a port some proxies append ('1.2.3.4:5678', '[2001:db8::1]:443') and IPv6 brackets.
+	 *
+	 * @param string $entry Header entry.
+	 * @return string
+	 */
+	private static function strip_port( $entry ) {
+		if ( preg_match( '/^\[([0-9A-Fa-f:.]+)\](?::\d+)?$/', $entry, $m ) ) {
+			return $m[1];
 		}
-		return null;
+		if ( preg_match( '/^(\d{1,3}(?:\.\d{1,3}){3}):\d+$/', $entry, $m ) ) {
+			return $m[1];
+		}
+		return $entry;
 	}
 
 	/**
@@ -101,6 +119,7 @@ class ClientIp {
 		$behind_proxy = null !== $ip && (
 			false === filter_var( $ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE )
 			|| self::in_any( $ip, $cloudflare_cidrs )
+			|| Cidr::contains( $ip, self::SHARED_ADDRESS_SPACE )
 		);
 		return array(
 			'ip'           => $ip,

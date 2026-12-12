@@ -76,14 +76,28 @@ class ClientIpTest extends TestCase {
 		$this->assertSame( self::expect( '66.249.66.1', ClientIp::SOURCE_HEADER, false ), ClientIp::resolve( $server, self::CF, 'X-Forwarded-For' ) );
 	}
 
-	public function test_xff_skips_entries_with_ports() {
+	public function test_xff_uses_only_the_last_entry() {
 		$server = array(
 			'REMOTE_ADDR'          => '10.0.0.2',
-			'HTTP_X_FORWARDED_FOR' => '66.249.66.1, 5.6.7.8:5678, [2001:db8::1]',
+			'HTTP_X_FORWARDED_FOR' => '66.249.66.1, unknown',
 		);
-		$this->assertSame( self::expect( '66.249.66.1', 'header', false ), ClientIp::resolve( $server, self::CF, 'X-Forwarded-For' ) );
-		$server['HTTP_X_FORWARDED_FOR'] = '5.6.7.8:5678, [2001:db8::1], ';
 		$this->assertSame( self::expect( '10.0.0.2', 'remote_addr', true ), ClientIp::resolve( $server, self::CF, 'X-Forwarded-For' ) );
+		$server['HTTP_X_FORWARDED_FOR'] = '66.249.66.1, 203.0.113.9:51234:9';
+		$this->assertSame( self::expect( '10.0.0.2', 'remote_addr', true ), ClientIp::resolve( $server, self::CF, 'X-Forwarded-For' ) );
+		$server['HTTP_X_FORWARDED_FOR'] = '1.1.1.1, 66.249.66.1, ';
+		$this->assertSame( self::expect( '66.249.66.1', 'header', false ), ClientIp::resolve( $server, self::CF, 'X-Forwarded-For' ) );
+	}
+
+	public function test_xff_strips_ports() {
+		$server = array(
+			'REMOTE_ADDR'          => '10.0.0.2',
+			'HTTP_X_FORWARDED_FOR' => '66.249.66.1, 52.230.152.10:51234',
+		);
+		$this->assertSame( self::expect( '52.230.152.10', 'header', false ), ClientIp::resolve( $server, self::CF, 'X-Forwarded-For' ) );
+		$server['HTTP_X_FORWARDED_FOR'] = '66.249.66.1, [2001:4860:4801:10::9]:443';
+		$this->assertSame( self::expect( '2001:4860:4801:10::9', 'header', false ), ClientIp::resolve( $server, self::CF, 'X-Forwarded-For' ) );
+		$server['HTTP_X_FORWARDED_FOR'] = '[2001:4860:4801:10::9]';
+		$this->assertSame( self::expect( '2001:4860:4801:10::9', 'header', false ), ClientIp::resolve( $server, self::CF, 'X-Forwarded-For' ) );
 	}
 
 	public function test_x_real_ip() {
@@ -117,6 +131,12 @@ class ClientIpTest extends TestCase {
 		$this->assertTrue( ClientIp::resolve( array( 'REMOTE_ADDR' => '10.0.0.2' ), self::CF, null )['behind_proxy'] );
 		$this->assertTrue( ClientIp::resolve( array( 'REMOTE_ADDR' => 'fd00::1' ), self::CF, null )['behind_proxy'] );
 		$this->assertTrue( ClientIp::resolve( array( 'REMOTE_ADDR' => '127.0.0.1' ), self::CF, null )['behind_proxy'] );
+	}
+
+	public function test_cgnat_is_behind_proxy() {
+		$this->assertTrue( ClientIp::resolve( array( 'REMOTE_ADDR' => '100.64.0.1' ), self::CF, null )['behind_proxy'] );
+		$this->assertTrue( ClientIp::resolve( array( 'REMOTE_ADDR' => '100.127.255.254' ), self::CF, null )['behind_proxy'] );
+		$this->assertFalse( ClientIp::resolve( array( 'REMOTE_ADDR' => '100.128.0.1' ), self::CF, null )['behind_proxy'] );
 	}
 
 	public function test_mapped_ipv4_is_normalised() {
