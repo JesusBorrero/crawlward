@@ -8,6 +8,7 @@
 namespace Crawlward;
 
 use Crawlward\Db\Migrator;
+use Crawlward\Detection\Classifier;
 use Crawlward\Lifecycle\Activator;
 use Crawlward\Lifecycle\Deactivator;
 use Crawlward\Registry\Store;
@@ -20,11 +21,12 @@ defined( 'ABSPATH' ) || exit;
 class Plugin {
 
 	/**
-	 * Registers lifecycle hooks and the schema upgrade check.
+	 * Classifies the request, then registers lifecycle hooks, the schema upgrade check and registry refreshes.
 	 *
 	 * @param string $plugin_file Main plugin file.
 	 */
 	public static function boot( $plugin_file ) {
+		self::detect( $_SERVER );
 		register_activation_hook( $plugin_file, array( Activator::class, 'activate' ) );
 		register_deactivation_hook( $plugin_file, array( Deactivator::class, 'deactivate' ) );
 		add_action(
@@ -35,6 +37,25 @@ class Plugin {
 		);
 		add_action( 'admin_init', array( __CLASS__, 'admin_init' ) );
 		add_action( 'upgrader_process_complete', array( __CLASS__, 'upgrader_process_complete' ), 10, 2 );
+	}
+
+	/**
+	 * Classifies the current request and stores the result in Request. Skipped on the command line.
+	 *
+	 * @param array  $server $_SERVER-shaped array.
+	 * @param string $sapi   PHP SAPI name.
+	 */
+	public static function detect( array $server, $sapi = PHP_SAPI ) {
+		if ( 'cli' === $sapi ) {
+			return;
+		}
+		Request::set(
+			FailSafe::run(
+				function () use ( $server ) {
+					return Classifier::classify( $server );
+				}
+			)
+		);
 	}
 
 	/**
