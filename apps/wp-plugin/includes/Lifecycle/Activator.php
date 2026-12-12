@@ -9,6 +9,7 @@ namespace Crawlward\Lifecycle;
 
 use Crawlward\Db\Migrator;
 use Crawlward\Options;
+use Crawlward\Registry\Store;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -42,5 +43,8 @@ class Activator {
 		foreach ( Options::defaults() as $name => $default ) {
 			add_option( $name, $default['value'], '', $default['autoload'] ? 'yes' : 'no' );
 		}
+		// Bot detection data. A failure is recorded in the transient and does not stop activation.
+		delete_transient( Store::FAILED_TRANSIENT );
+		Store::install_bundled_if_newer();
 	}
 }

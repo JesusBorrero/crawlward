@@ -1,0 +1,170 @@
+<?php
+/**
+ * Registry data in WordPress options. Runs on activation, plugin update and admin loads — never on a visitor's request.
+ *
+ * @package Crawlward
+ */
+
+namespace Crawlward\Registry;
+
+use Crawlward\Options;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Writes crawlward_ranges_*, crawlward_registry_index and, last, the autoloaded crawlward_matcher,
+ * so a half-finished install never activates.
+ */
+class Store {
+
+	const FAILED_TRANSIENT = 'crawlward_registry_install_failed';
+
+	/**
+	 * Installs a registry document (T08 passes 'downloaded').
+	 *
+	 * @param array  $registry Registry document.
+	 * @param string $source   'bundled' or 'downloaded'.
+	 * @throws \InvalidArgumentException When the document cannot be compiled (nothing is written).
+	 */
+	public static function install( array $registry, $source = 'bundled' ) {
+		$compiled = Compiler::compile( $registry, CRAWLWARD_VERSION );
+
+		foreach ( $compiled['ranges'] as $bot_id => $cidrs ) {
+			update_option( Options::RANGES_PREFIX . $bot_id, $cidrs, false );
+		}
+		foreach ( self::stored_range_options() as $name ) {
+			if ( ! isset( $compiled['ranges'][ substr( $name, strlen( Options::RANGES_PREFIX ) ) ] ) ) {
+				delete_option( $name );
+			}
+		}
+		update_option( Options::REGISTRY_INDEX, $compiled['index'], false );
+		self::write_matcher( $compiled['matcher'] );
+
+		$meta = get_option( Options::REGISTRY_META );
+		$meta = is_array( $meta ) ? $meta : Options::defaults()[ Options::REGISTRY_META ]['value'];
+		update_option(
+			Options::REGISTRY_META,
+			array_merge(
+				$meta,
+				array(
+					'version' => $compiled['index']['version'],
+					'source'  => (string) $source,
+				)
+			),
+			false
+		);
+	}
+
+	/**
+	 * Reads and checks a bundled snapshot.
+	 *
+	 * @param string $path Snapshot path; its checksum is in "$path.sha256".
+	 * @return array
+	 * @throws \RuntimeException When unreadable, tampered with or not JSON.
+	 */
+	public static function bundled( $path ) {
+		if ( ! is_readable( $path ) || ! is_readable( $path . '.sha256' ) ) {
+			throw new \RuntimeException( 'Bundled registry file is missing or unreadable.' );
+		}
+		$sidecar  = file_get_contents( $path . '.sha256' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local plugin file.
+		$expected = strtolower( (string) strtok( (string) $sidecar, " \t\r\n" ) );
+		if ( ! hash_equals( $expected, (string) hash_file( 'sha256', $path ) ) ) {
+			throw new \RuntimeException( 'Bundled registry file does not match its checksum.' );
+		}
+		$registry = json_decode( (string) file_get_contents( $path ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local plugin file.
+		if ( ! is_array( $registry ) ) {
+			throw new \RuntimeException( 'Bundled registry file is not valid JSON.' );
+		}
+		return $registry;
+	}
+
+	/**
+	 * Installs the bundled snapshot when nothing is installed or the bundle is newer. Never throws.
+	 *
+	 * @param string|null $path Snapshot path (defaults to the bundled one; the parameter exists for tests).
+	 * @return bool Whether it installed.
+	 */
+	public static function install_bundled_if_newer( $path = null ) {
+		$path = null === $path ? CRAWLWARD_DIR . 'data/registry.snapshot.json' : $path;
+		try {
+			$registry = self::bundled( $path );
+			$matcher  = get_option( Options::MATCHER );
+			$version  = isset( $registry['version'] ) && is_string( $registry['version'] ) ? $registry['version'] : '';
+			if ( is_array( $matcher ) && ! Compiler::is_newer( $version, isset( $matcher['registry_version'] ) ? $matcher['registry_version'] : null ) ) {
+				delete_transient( self::FAILED_TRANSIENT );
+				return false;
+			}
+			self::install( $registry, 'bundled' );
+			delete_transient( self::FAILED_TRANSIENT );
+			return true;
+		} catch ( \Throwable $e ) {
+			set_transient( self::FAILED_TRANSIENT, $e->getMessage(), HOUR_IN_SECONDS );
+			return false;
+		}
+	}
+
+	/**
+	 * Admin-load check: install when missing, refresh after a plugin update (FTP/upload updates included).
+	 */
+	public static function ensure_current() {
+		if ( false !== get_transient( self::FAILED_TRANSIENT ) ) {
+			return;
+		}
+		$matcher = get_option( Options::MATCHER );
+		if ( ! is_array( $matcher ) ) {
+			self::install_bundled_if_newer();
+			return;
+		}
+		if ( isset( $matcher['plugin_version'] ) && CRAWLWARD_VERSION === $matcher['plugin_version'] ) {
+			return;
+		}
+		self::install_bundled_if_newer();
+		if ( false !== get_transient( self::FAILED_TRANSIENT ) ) {
+			return; // Retry once the transient expires.
+		}
+		$matcher = get_option( Options::MATCHER );
+		if ( is_array( $matcher ) && ( ! isset( $matcher['plugin_version'] ) || CRAWLWARD_VERSION !== $matcher['plugin_version'] ) ) {
+			$matcher['plugin_version'] = CRAWLWARD_VERSION;
+			self::write_matcher( $matcher );
+		}
+	}
+
+	/**
+	 * Handler for upgrader_process_complete: refresh when this plugin was updated.
+	 *
+	 * @param mixed $upgrader Upgrader instance (unused).
+	 * @param mixed $extra    Hook data: type, plugins.
+	 */
+	public static function on_upgrade( $upgrader, $extra ) {
+		if ( ! is_array( $extra ) || ! isset( $extra['type'] ) || 'plugin' !== $extra['type'] || empty( $extra['plugins'] ) ) {
+			return;
+		}
+		if ( in_array( plugin_basename( CRAWLWARD_FILE ), (array) $extra['plugins'], true ) ) {
+			self::install_bundled_if_newer();
+		}
+	}
+
+	/**
+	 * Writes the matcher as an autoloaded option (it is the only option the human request path reads).
+	 *
+	 * @param array $matcher Matcher value.
+	 */
+	private static function write_matcher( array $matcher ) {
+		if ( false === get_option( Options::MATCHER ) ) {
+			add_option( Options::MATCHER, $matcher, '', true );
+			return;
+		}
+		update_option( Options::MATCHER, $matcher, true );
+	}
+
+	/**
+	 * Names of every stored crawlward_ranges_* option.
+	 *
+	 * @return string[]
+	 */
+	public static function stored_range_options() {
+		global $wpdb;
+		$like = $wpdb->esc_like( Options::RANGES_PREFIX ) . '%';
+		return $wpdb->get_col( $wpdb->prepare( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s", $like ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- option names by prefix; no API for that.
+	}
+}

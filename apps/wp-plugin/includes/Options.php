@@ -19,6 +19,9 @@ class Options {
 	const REGISTRY_META     = 'crawlward_registry_meta';
 	const CACHE_INTEGRATION = 'crawlward_cache_integration';
 	const DB_VERSION        = 'crawlward_db_version';
+	const MATCHER           = 'crawlward_matcher';
+	const REGISTRY_INDEX    = 'crawlward_registry_index';
+	const RANGES_PREFIX     = 'crawlward_ranges_';
 
 	/**
 	 * Every option this plugin adds on activation, with its default value and autoload flag.
@@ -40,6 +43,7 @@ class Options {
 					'version'   => null,
 					'etag'      => null,
 					'last_sync' => null,
+					'source'    => null,
 				),
 				'autoload' => false,
 			),

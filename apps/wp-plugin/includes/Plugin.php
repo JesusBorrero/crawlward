@@ -10,6 +10,7 @@ namespace Crawlward;
 use Crawlward\Db\Migrator;
 use Crawlward\Lifecycle\Activator;
 use Crawlward\Lifecycle\Deactivator;
+use Crawlward\Registry\Store;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -30,6 +31,29 @@ class Plugin {
 			'plugins_loaded',
 			function () {
 				FailSafe::run( array( Migrator::class, 'maybe_upgrade' ) );
+			}
+		);
+		add_action( 'admin_init', array( __CLASS__, 'admin_init' ) );
+		add_action( 'upgrader_process_complete', array( __CLASS__, 'upgrader_process_complete' ), 10, 2 );
+	}
+
+	/**
+	 * Keeps registry data current after updates that bypass the upgrader (FTP, upload).
+	 */
+	public static function admin_init() {
+		FailSafe::run( array( Store::class, 'ensure_current' ) );
+	}
+
+	/**
+	 * Refreshes registry data right after WordPress updates this plugin.
+	 *
+	 * @param mixed $upgrader Upgrader instance.
+	 * @param mixed $extra    Hook data.
+	 */
+	public static function upgrader_process_complete( $upgrader, $extra ) {
+		FailSafe::run(
+			function () use ( $upgrader, $extra ) {
+				Store::on_upgrade( $upgrader, $extra );
 			}
 		);
 	}

@@ -11,6 +11,7 @@ namespace Crawlward\Lifecycle;
 use Crawlward\Db\Schema;
 use Crawlward\FailSafe;
 use Crawlward\Options;
+use Crawlward\Registry\Store;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -82,7 +83,8 @@ class Uninstaller {
 	 */
 	public static function delete_options() {
 		global $wpdb;
-		foreach ( array_merge( array_keys( Options::defaults() ), array( Options::DB_VERSION ) ) as $name ) {
+		$names = array_merge( array_keys( Options::defaults() ), array( Options::DB_VERSION, Options::MATCHER, Options::REGISTRY_INDEX ) );
+		foreach ( array_merge( $names, Store::stored_range_options() ) as $name ) {
 			delete_option( $name );
 		}
 		$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery

@@ -30,6 +30,12 @@ class OptionsTest extends TestCase {
 		$this->assertSame( 'crawlward_db_version', Options::DB_VERSION );
 	}
 
+	public function test_registry_option_names() {
+		$this->assertSame( 'crawlward_matcher', Options::MATCHER );
+		$this->assertSame( 'crawlward_registry_index', Options::REGISTRY_INDEX );
+		$this->assertSame( 'crawlward_ranges_', Options::RANGES_PREFIX );
+	}
+
 	public function test_policy_default_equals_shared_balanced() {
 		$presets  = json_decode( file_get_contents( self::schemas_dir() . '/presets.json' ), true );
 		$expected = $presets['balanced'];
@@ -77,6 +83,7 @@ class OptionsTest extends TestCase {
 				'version'   => null,
 				'etag'      => null,
 				'last_sync' => null,
+				'source'    => null,
 			),
 			$d[ Options::REGISTRY_META ]['value']
 		);

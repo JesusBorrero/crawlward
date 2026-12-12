@@ -17,6 +17,7 @@ use Crawlward\Lifecycle\Activator;
 use Crawlward\Lifecycle\Deactivator;
 use Crawlward\Lifecycle\Uninstaller;
 use Crawlward\Options;
+use Crawlward\Registry\Store;
 use WP_UnitTestCase;
 
 class LifecycleTest extends WP_UnitTestCase {
@@ -153,9 +154,30 @@ class LifecycleTest extends WP_UnitTestCase {
 		Activator::activate( false );
 		$this->assertSame( 1, (int) get_option( Options::DB_VERSION ) );
 		foreach ( Options::defaults() as $name => $default ) {
+			if ( Options::REGISTRY_META === $name ) {
+				continue; // Filled in by the registry install; see test_activation_installs_registry.
+			}
 			$this->assertSame( $default['value'], get_option( $name ), $name );
 		}
 		$this->assertSame( 'balanced', get_option( Options::POLICY )['preset'] );
+	}
+
+	public function test_activation_installs_registry() {
+		Activator::activate( false );
+		$matcher = get_option( Options::MATCHER );
+		$this->assertIsArray( $matcher );
+		$this->assertSame( $matcher['registry_version'], get_option( Options::REGISTRY_META )['version'] );
+		$this->assertSame( 'bundled', get_option( Options::REGISTRY_META )['source'] );
+		$this->assertIsArray( get_option( Options::RANGES_PREFIX . 'googlebot' ) );
+	}
+
+	public function test_reactivation_does_not_downgrade_registry() {
+		Activator::activate( false );
+		$registry            = Store::bundled( CRAWLWARD_DIR . 'data/registry.snapshot.json' );
+		$registry['version'] = '2099.01.01-test';
+		Store::install( $registry, 'downloaded' );
+		Activator::activate( false );
+		$this->assertSame( '2099.01.01-test', get_option( Options::MATCHER )['registry_version'] );
 	}
 
 	public function test_reactivation_keeps_rows_and_options() {

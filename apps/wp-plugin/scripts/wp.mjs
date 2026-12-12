@@ -25,6 +25,7 @@ function uninstallCheck() {
   const tables = () => wpCli(["db", "query", `"SHOW TABLES LIKE '%crawlward%'"`, "--skip-column-names"]).out.split(/\r?\n/).filter((l) => l.includes("crawlward"));
   if (wpCli(["plugin", "activate", SLUG]).code !== 0) return fail("activate");
   if (tables().length !== 4) return fail(`expected 4 tables after activation, found: ${tables().join(", ") || "none"}`);
+  if (wpCli(["option", "get", "crawlward_matcher", "--format=json"]).code !== 0) return fail("registry not installed on activation");
   wpCli(["transient", "set", "crawlward_probe", "1", "3600"]);
   if (wpCli(["plugin", "deactivate", SLUG]).code !== 0) return fail("deactivate");
   if (wpCli(["plugin", "uninstall", SLUG, "--skip-delete"]).code !== 0) return fail("uninstall");
