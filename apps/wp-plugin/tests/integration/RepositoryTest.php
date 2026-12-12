@@ -211,6 +211,25 @@ class RepositoryTest extends WP_UnitTestCase {
 		$this->assertSame( array( 'google', 'openai' ), Repository::verified_operators_since( 9, $this->now ) );
 	}
 
+	public function test_last_verified_by_operator() {
+		$this->event_days_ago( 1, array( 'operator_id' => 'google' ) );
+		$this->insert_event(
+			array(
+				'operator_id' => 'google',
+				'ts'          => gmdate( 'Y-m-d H:i:s', $this->now - 7200 ),
+			)
+		);
+		$this->event_days_ago( 8, array( 'operator_id' => 'openai' ) );
+		$this->insert_event(
+			array(
+				'operator_id'  => 'perplexity',
+				'verification' => 2,
+				'ts'           => gmdate( 'Y-m-d H:i:s', $this->now - 3600 ),
+			)
+		);
+		$this->assertSame( array( 'google' => $this->now - 7200 ), Repository::last_verified_by_operator( 7, $this->now ) );
+	}
+
 	public function test_proxy_share() {
 		$this->assertSame(
 			array(

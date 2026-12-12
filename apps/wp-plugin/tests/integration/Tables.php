@@ -53,4 +53,15 @@ trait Tables {
 		global $wpdb;
 		return $wpdb->get_results( 'SELECT * FROM ' . $this->table( 'events' ) . ' ORDER BY id', ARRAY_A );
 	}
+
+	/** A second MySQL connection, for holding locks the code under test must see. */
+	protected static function second_connection() {
+		$host = DB_HOST;
+		$port = 3306;
+		if ( preg_match( '/^(.+):(\d+)$/', $host, $m ) ) {
+			$host = $m[1];
+			$port = (int) $m[2];
+		}
+		return new \mysqli( $host, DB_USER, DB_PASSWORD, DB_NAME, $port );
+	}
 }

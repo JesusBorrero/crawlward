@@ -141,6 +141,30 @@ class Repository {
 	}
 
 	/**
+	 * Per operator, the Unix time of its latest verified event in the last $days days (spoof gate, D1).
+	 *
+	 * @param int $days Window.
+	 * @param int $now  Unix time.
+	 * @return array<string,int>
+	 */
+	public static function last_verified_by_operator( $days, $now ) {
+		global $wpdb;
+		$t    = self::tables();
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT operator_id, MAX(ts) AS last_ts FROM {$t['events']} WHERE verification = 1 AND ts >= %s GROUP BY operator_id ORDER BY operator_id",
+				self::since( $days, $now )
+			),
+			ARRAY_A
+		);
+		$out  = array();
+		foreach ( (array) $rows as $row ) {
+			$out[ (string) $row['operator_id'] ] = (int) strtotime( $row['last_ts'] . ' UTC' );
+		}
+		return $out;
+	}
+
+	/**
 	 * Events in the last $days days, and how many came through an unrecognised proxy.
 	 *
 	 * @param int $days Window.

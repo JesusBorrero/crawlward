@@ -16,6 +16,7 @@ use Crawlward\Lifecycle\Activator;
 use Crawlward\Lifecycle\Deactivator;
 use Crawlward\Logging\Logger;
 use Crawlward\Policy\Robots;
+use Crawlward\Policy\SpoofGate;
 use Crawlward\Registry\Store;
 
 defined( 'ABSPATH' ) || exit;
@@ -42,6 +43,7 @@ class Plugin {
 		);
 		add_action( 'admin_init', array( __CLASS__, 'admin_init' ) );
 		add_action( 'crawlward_rollup', array( Rollup::class, 'hook' ) );
+		add_action( 'crawlward_rollup', array( SpoofGate::class, 'hook' ), 20 );
 		add_action( 'crawlward_retention', array( Retention::class, 'hook' ) );
 		add_action( 'upgrader_process_complete', array( __CLASS__, 'upgrader_process_complete' ), 10, 2 );
 		add_filter( 'robots_txt', array( Robots::class, 'filter' ), 100 );
@@ -70,12 +72,13 @@ class Plugin {
 	}
 
 	/**
-	 * Keeps registry data current after updates that bypass the upgrader (FTP, upload) and makes sure the
-	 * rollup and retention jobs are scheduled.
+	 * Keeps registry data current after updates that bypass the upgrader (FTP, upload), makes sure the
+	 * rollup and retention jobs are scheduled and that the autoloaded spoof gate option exists.
 	 */
 	public static function admin_init() {
 		FailSafe::run( array( Store::class, 'ensure_current' ) );
 		FailSafe::run( array( Scheduler::class, 'ensure' ) );
+		FailSafe::run( array( SpoofGate::class, 'ensure_option' ) );
 	}
 
 	/**

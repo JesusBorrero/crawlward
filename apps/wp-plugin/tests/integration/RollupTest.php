@@ -269,14 +269,4 @@ class RollupTest extends WP_UnitTestCase {
 		$this->assertTrue( Rollup::run( $this->now ) );
 		$this->assertCount( 1, $this->rows( 'daily_bot', 'day' ) );
 	}
-
-	private static function second_connection() {
-		$host = DB_HOST;
-		$port = 3306;
-		if ( preg_match( '/^(.+):(\d+)$/', $host, $m ) ) {
-			$host = $m[1];
-			$port = (int) $m[2];
-		}
-		return new \mysqli( $host, DB_USER, DB_PASSWORD, DB_NAME, $port );
-	}
 }
