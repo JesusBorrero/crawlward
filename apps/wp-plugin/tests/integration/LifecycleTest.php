@@ -77,6 +77,16 @@ class LifecycleTest extends WP_UnitTestCase {
 		$this->assertSame( array(), dbDelta( array_values( Schema::create_statements( $wpdb->prefix, $wpdb->get_charset_collate() ) ) ) );
 	}
 
+	public function test_migration_2_adds_behind_proxy() {
+		global $wpdb;
+		Activator::activate( false );
+		$wpdb->query( 'ALTER TABLE ' . $this->table( 'events' ) . ' DROP COLUMN behind_proxy' );
+		update_option( Options::DB_VERSION, 1 );
+		Migrator::maybe_upgrade();
+		$this->assertSame( 'behind_proxy', $wpdb->get_var( 'SHOW COLUMNS FROM ' . $this->table( 'events' ) . " LIKE 'behind_proxy'" ) );
+		$this->assertSame( 2, (int) get_option( Options::DB_VERSION ) );
+	}
+
 	public function test_failed_migration_is_not_recorded() {
 		$drop_events = function ( $queries ) {
 			global $wpdb;
@@ -95,7 +105,7 @@ class LifecycleTest extends WP_UnitTestCase {
 		$this->assertSame( 0, (int) get_option( Options::DB_VERSION, 0 ) );
 		Migrator::maybe_upgrade();
 		$this->assertTrue( $this->table_exists( 'events' ) );
-		$this->assertSame( 1, (int) get_option( Options::DB_VERSION ) );
+		$this->assertSame( CRAWLWARD_DB_VERSION, (int) get_option( Options::DB_VERSION ) );
 	}
 
 	public function test_activation_reports_failed_table_creation() {
@@ -152,7 +162,7 @@ class LifecycleTest extends WP_UnitTestCase {
 
 	public function test_activation_adds_defaults_and_db_version() {
 		Activator::activate( false );
-		$this->assertSame( 1, (int) get_option( Options::DB_VERSION ) );
+		$this->assertSame( CRAWLWARD_DB_VERSION, (int) get_option( Options::DB_VERSION ) );
 		foreach ( Options::defaults() as $name => $default ) {
 			if ( Options::REGISTRY_META === $name ) {
 				continue; // Filled in by the registry install; see test_activation_installs_registry.
@@ -208,7 +218,7 @@ class LifecycleTest extends WP_UnitTestCase {
 		update_option( Options::DB_VERSION, 0 );
 		Migrator::maybe_upgrade();
 		$this->assertTrue( $this->table_exists( 'daily_page' ) );
-		$this->assertSame( 1, (int) get_option( Options::DB_VERSION ) );
+		$this->assertSame( CRAWLWARD_DB_VERSION, (int) get_option( Options::DB_VERSION ) );
 	}
 
 	public function test_deactivation_clears_cron() {

@@ -33,6 +33,7 @@ class Schema {
 			'path varchar(512) NOT NULL',
 			'status smallint(5) unsigned NOT NULL DEFAULT 0',
 			'ip_trunc varbinary(16) NULL',
+			'behind_proxy tinyint(1) unsigned NOT NULL DEFAULT 0',
 			'PRIMARY KEY  (id)',
 			'KEY ts (ts)',
 			'KEY bot_ts (bot_id,ts)',

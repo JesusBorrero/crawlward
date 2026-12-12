@@ -11,6 +11,7 @@ use Crawlward\Db\Migrator;
 use Crawlward\Detection\Classifier;
 use Crawlward\Lifecycle\Activator;
 use Crawlward\Lifecycle\Deactivator;
+use Crawlward\Logging\Logger;
 use Crawlward\Registry\Store;
 
 defined( 'ABSPATH' ) || exit;
@@ -56,6 +57,9 @@ class Plugin {
 				}
 			)
 		);
+		if ( null !== Request::classification() ) {
+			add_action( 'shutdown', array( Logger::class, 'shutdown' ) );
+		}
 	}
 
 	/**

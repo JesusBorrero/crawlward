@@ -33,11 +33,13 @@ class Migrator {
 	 * @return array<int,callable> Each takes ( string $prefix, string $charset_collate ).
 	 */
 	public static function migrations() {
+		$delta = function ( $prefix, $charset_collate ) {
+			require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+			dbDelta( array_values( Schema::create_statements( $prefix, $charset_collate ) ) );
+		};
 		return array(
-			1 => function ( $prefix, $charset_collate ) {
-				require_once ABSPATH . 'wp-admin/includes/upgrade.php';
-				dbDelta( array_values( Schema::create_statements( $prefix, $charset_collate ) ) );
-			},
+			1 => $delta,
+			2 => $delta, // events.behind_proxy (T05).
 		);
 	}
 

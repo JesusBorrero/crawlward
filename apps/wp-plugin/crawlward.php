@@ -18,7 +18,7 @@ defined( 'ABSPATH' ) || exit;
 define( 'CRAWLWARD_VERSION', '0.1.0' );
 define( 'CRAWLWARD_FILE', __FILE__ );
 define( 'CRAWLWARD_DIR', __DIR__ . '/' );
-define( 'CRAWLWARD_DB_VERSION', 1 );
+define( 'CRAWLWARD_DB_VERSION', 2 );
 
 require_once CRAWLWARD_DIR . 'includes/Autoloader.php';
 \Crawlward\Autoloader::register( CRAWLWARD_DIR . 'includes' );

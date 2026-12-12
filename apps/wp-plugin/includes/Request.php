@@ -8,6 +8,7 @@
 namespace Crawlward;
 
 use Crawlward\Detection\Classification;
+use Crawlward\Logging\Logger;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -15,6 +16,16 @@ defined( 'ABSPATH' ) || exit;
  * Static holder, set once at plugin load.
  */
 class Request {
+
+	const ALLOWED = 0;
+	const BLOCKED = 1;
+
+	/**
+	 * Enforcement decision for the current request (T06 sets BLOCKED).
+	 *
+	 * @var int
+	 */
+	private static $action = self::ALLOWED;
 
 	/**
 	 * Classification of the current request; null when it is not a registry bot.
@@ -42,9 +53,29 @@ class Request {
 	}
 
 	/**
+	 * Records the enforcement decision.
+	 *
+	 * @param int $action self::ALLOWED or self::BLOCKED.
+	 */
+	public static function set_action( $action ) {
+		self::$action = self::BLOCKED === (int) $action ? self::BLOCKED : self::ALLOWED;
+	}
+
+	/**
+	 * Enforcement decision.
+	 *
+	 * @return int
+	 */
+	public static function action() {
+		return self::$action;
+	}
+
+	/**
 	 * Clears the state (tests).
 	 */
 	public static function reset() {
 		self::$classification = null;
+		self::$action         = self::ALLOWED;
+		Logger::reset();
 	}
 }
