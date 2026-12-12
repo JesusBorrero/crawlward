@@ -1,0 +1,238 @@
+<?php
+/**
+ * Read queries for the dashboard, enforcement gate, ratio and weekly email.
+ *
+ * @package Crawlward
+ */
+
+namespace Crawlward\Data;
+
+use Crawlward\Db\Schema;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Days are site-local `Y-m-d`, ranges inclusive. Results are plain arrays with integers cast.
+ * phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table names come from Schema.
+ */
+class Repository {
+
+	const COUNTS = array( 'verified', 'unverifiable', 'spoofed', 'blocked' );
+
+	/**
+	 * Hits per bot from daily_bot, most hits first (hits = verified + unverifiable + spoofed).
+	 *
+	 * @param string $from First day.
+	 * @param string $to   Last day.
+	 * @return array[]
+	 */
+	public static function bot_totals( $from, $to ) {
+		global $wpdb;
+		$t = self::tables();
+		return self::ints(
+			$wpdb->get_results(
+				$wpdb->prepare(
+					"SELECT bot_id, MAX(operator_id) AS operator_id, MAX(category) AS category, SUM(verified) AS verified,
+						SUM(unverifiable) AS unverifiable, SUM(spoofed) AS spoofed, SUM(blocked) AS blocked
+					FROM {$t['daily_bot']} WHERE day BETWEEN %s AND %s
+					GROUP BY bot_id ORDER BY SUM(verified + unverifiable + spoofed) DESC, bot_id",
+					$from,
+					$to
+				),
+				ARRAY_A
+			)
+		);
+	}
+
+	/**
+	 * Hits per operator from daily_bot, most hits first.
+	 *
+	 * @param string $from First day.
+	 * @param string $to   Last day.
+	 * @return array[]
+	 */
+	public static function operator_totals( $from, $to ) {
+		global $wpdb;
+		$t = self::tables();
+		return self::ints(
+			$wpdb->get_results(
+				$wpdb->prepare(
+					"SELECT operator_id, SUM(verified) AS verified, SUM(unverifiable) AS unverifiable, SUM(spoofed) AS spoofed,
+						SUM(blocked) AS blocked
+					FROM {$t['daily_bot']} WHERE day BETWEEN %s AND %s
+					GROUP BY operator_id ORDER BY SUM(verified + unverifiable + spoofed) DESC, operator_id",
+					$from,
+					$to
+				),
+				ARRAY_A
+			)
+		);
+	}
+
+	/**
+	 * One row per day with data for a bot, oldest first.
+	 *
+	 * @param string $bot_id Bot.
+	 * @param string $from   First day.
+	 * @param string $to     Last day.
+	 * @return array[]
+	 */
+	public static function bot_series( $bot_id, $from, $to ) {
+		global $wpdb;
+		$t = self::tables();
+		return self::ints(
+			$wpdb->get_results(
+				$wpdb->prepare(
+					"SELECT day, verified, unverifiable, spoofed, blocked FROM {$t['daily_bot']}
+					WHERE bot_id = %s AND day BETWEEN %s AND %s ORDER BY day",
+					$bot_id,
+					$from,
+					$to
+				),
+				ARRAY_A
+			)
+		);
+	}
+
+	/**
+	 * Most-crawled delivered pages. Approximate over several days: each day keeps only its top 500.
+	 *
+	 * @param string      $from     First day.
+	 * @param string      $to       Last day.
+	 * @param int         $limit    Rows.
+	 * @param string|null $category Only this category.
+	 * @return array[] `path`, `crawls`.
+	 */
+	public static function top_pages( $from, $to, $limit, $category = null ) {
+		global $wpdb;
+		$t      = self::tables();
+		$filter = null === $category ? '' : $wpdb->prepare( ' AND category = %s', $category );
+		return self::ints(
+			$wpdb->get_results(
+				$wpdb->prepare(
+					"SELECT MAX(path) AS path, SUM(crawls) AS crawls FROM {$t['daily_page']}
+					WHERE day BETWEEN %s AND %s{$filter}
+					GROUP BY path_hash ORDER BY SUM(crawls) DESC, MAX(path) LIMIT %d",
+					$from,
+					$to,
+					(int) $limit
+				),
+				ARRAY_A
+			)
+		);
+	}
+
+	/**
+	 * Operators with at least one verified event in the last $days days (exact, from events).
+	 *
+	 * @param int $days Window.
+	 * @param int $now  Unix time.
+	 * @return string[]
+	 */
+	public static function verified_operators_since( $days, $now ) {
+		global $wpdb;
+		$t = self::tables();
+		return $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT DISTINCT operator_id FROM {$t['events']} WHERE verification = 1 AND ts >= %s ORDER BY operator_id",
+				self::since( $days, $now )
+			)
+		);
+	}
+
+	/**
+	 * Events in the last $days days, and how many came through an unrecognised proxy.
+	 *
+	 * @param int $days Window.
+	 * @param int $now  Unix time.
+	 * @return array{total: int, behind_proxy: int}
+	 */
+	public static function proxy_share( $days, $now ) {
+		global $wpdb;
+		$t   = self::tables();
+		$row = $wpdb->get_row(
+			$wpdb->prepare( "SELECT COUNT(*) AS total, SUM(behind_proxy) AS behind_proxy FROM {$t['events']} WHERE ts >= %s", self::since( $days, $now ) ),
+			ARRAY_A
+		);
+		return array(
+			'total'        => (int) ( isset( $row['total'] ) ? $row['total'] : 0 ),
+			'behind_proxy' => (int) ( isset( $row['behind_proxy'] ) ? $row['behind_proxy'] : 0 ),
+		);
+	}
+
+	/**
+	 * Bots whose first day in daily_bot falls within the range.
+	 *
+	 * @param string $from First day.
+	 * @param string $to   Last day.
+	 * @return string[]
+	 */
+	public static function first_seen_bots( $from, $to ) {
+		global $wpdb;
+		$t = self::tables();
+		return $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT bot_id FROM {$t['daily_bot']} GROUP BY bot_id HAVING MIN(day) BETWEEN %s AND %s ORDER BY bot_id",
+				$from,
+				$to
+			)
+		);
+	}
+
+	/**
+	 * First and last day present in daily_bot.
+	 *
+	 * @return array{first: ?string, last: ?string}
+	 */
+	public static function days_with_data() {
+		global $wpdb;
+		$t   = self::tables();
+		$row = $wpdb->get_row( "SELECT MIN(day) AS first, MAX(day) AS last FROM {$t['daily_bot']}", ARRAY_A );
+		return array(
+			'first' => isset( $row['first'] ) ? $row['first'] : null,
+			'last'  => isset( $row['last'] ) ? $row['last'] : null,
+		);
+	}
+
+	/**
+	 * Table names.
+	 *
+	 * @return array<string,string>
+	 */
+	private static function tables() {
+		global $wpdb;
+		return Schema::table_names( $wpdb->prefix );
+	}
+
+	/**
+	 * UTC start of a trailing window.
+	 *
+	 * @param int $days Window.
+	 * @param int $now  Unix time.
+	 * @return string
+	 */
+	private static function since( $days, $now ) {
+		return gmdate( 'Y-m-d H:i:s', (int) $now - (int) $days * DAY_IN_SECONDS );
+	}
+
+	/**
+	 * Casts count columns to int.
+	 *
+	 * @param array[]|null $rows Query rows.
+	 * @return array[]
+	 */
+	private static function ints( $rows ) {
+		if ( ! is_array( $rows ) ) {
+			return array();
+		}
+		foreach ( $rows as &$row ) {
+			foreach ( array_merge( self::COUNTS, array( 'crawls' ) ) as $key ) {
+				if ( isset( $row[ $key ] ) ) {
+					$row[ $key ] = (int) $row[ $key ];
+				}
+			}
+		}
+		unset( $row );
+		return $rows;
+	}
+}

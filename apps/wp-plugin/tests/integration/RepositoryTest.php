@@ -1,0 +1,258 @@
+<?php
+/**
+ * Read queries over daily tables and recent events.
+ *
+ * @package Crawlward
+ */
+
+namespace Crawlward\Tests\Integration;
+
+use Crawlward\Data\Repository;
+use WP_UnitTestCase;
+
+class RepositoryTest extends WP_UnitTestCase {
+
+	use Tables;
+
+	private $now;
+
+	public function set_up() {
+		parent::set_up();
+		$this->tables_set_up();
+		$this->now = strtotime( '2026-12-12 18:00:00 UTC' );
+	}
+
+	public function tear_down() {
+		$this->tables_tear_down();
+		parent::tear_down();
+	}
+
+	private function bot( $day, $bot, $operator, $v, $u = 0, $s = 0, $b = 0 ) {
+		global $wpdb;
+		$wpdb->insert(
+			$this->table( 'daily_bot' ),
+			array(
+				'day'          => $day,
+				'bot_id'       => $bot,
+				'operator_id'  => $operator,
+				'category'     => 'training',
+				'verified'     => $v,
+				'unverifiable' => $u,
+				'spoofed'      => $s,
+				'blocked'      => $b,
+			)
+		);
+	}
+
+	private function page( $day, $path, $category, $crawls ) {
+		global $wpdb;
+		$wpdb->insert(
+			$this->table( 'daily_page' ),
+			array(
+				'day'       => $day,
+				'path_hash' => md5( $path, true ),
+				'path'      => $path,
+				'category'  => $category,
+				'crawls'    => $crawls,
+			)
+		);
+	}
+
+	private function seed_bots() {
+		$this->bot( '2026-12-01', 'gptbot', 'openai', 100 );
+		$this->bot( '2026-12-10', 'gptbot', 'openai', 2, 1, 0, 1 );
+		$this->bot( '2026-12-11', 'gptbot', 'openai', 1, 0, 1, 0 );
+		$this->bot( '2026-12-11', 'googlebot', 'google', 6 );
+		$this->bot( '2026-12-11', 'oai-searchbot', 'openai', 4 );
+	}
+
+	private function event_days_ago( $days, array $overrides ) {
+		$this->insert_event( array_merge( array( 'ts' => gmdate( 'Y-m-d H:i:s', $this->now - $days * DAY_IN_SECONDS ) ), $overrides ) );
+	}
+
+	public function test_bot_totals() {
+		$this->seed_bots();
+		$this->assertSame(
+			array(
+				array(
+					'bot_id'       => 'googlebot',
+					'operator_id'  => 'google',
+					'category'     => 'training',
+					'verified'     => 6,
+					'unverifiable' => 0,
+					'spoofed'      => 0,
+					'blocked'      => 0,
+				),
+				array(
+					'bot_id'       => 'gptbot',
+					'operator_id'  => 'openai',
+					'category'     => 'training',
+					'verified'     => 3,
+					'unverifiable' => 1,
+					'spoofed'      => 1,
+					'blocked'      => 1,
+				),
+				array(
+					'bot_id'       => 'oai-searchbot',
+					'operator_id'  => 'openai',
+					'category'     => 'training',
+					'verified'     => 4,
+					'unverifiable' => 0,
+					'spoofed'      => 0,
+					'blocked'      => 0,
+				),
+			),
+			Repository::bot_totals( '2026-12-10', '2026-12-11' )
+		);
+		$this->assertSame( array(), Repository::bot_totals( '2026-11-01', '2026-11-30' ) );
+	}
+
+	public function test_operator_totals() {
+		$this->seed_bots();
+		$this->assertSame(
+			array(
+				array(
+					'operator_id'  => 'openai',
+					'verified'     => 7,
+					'unverifiable' => 1,
+					'spoofed'      => 1,
+					'blocked'      => 1,
+				),
+				array(
+					'operator_id'  => 'google',
+					'verified'     => 6,
+					'unverifiable' => 0,
+					'spoofed'      => 0,
+					'blocked'      => 0,
+				),
+			),
+			Repository::operator_totals( '2026-12-10', '2026-12-11' )
+		);
+	}
+
+	public function test_bot_series() {
+		$this->seed_bots();
+		$this->assertSame(
+			array(
+				array(
+					'day'          => '2026-12-10',
+					'verified'     => 2,
+					'unverifiable' => 1,
+					'spoofed'      => 0,
+					'blocked'      => 1,
+				),
+				array(
+					'day'          => '2026-12-11',
+					'verified'     => 1,
+					'unverifiable' => 0,
+					'spoofed'      => 1,
+					'blocked'      => 0,
+				),
+			),
+			Repository::bot_series( 'gptbot', '2026-12-10', '2026-12-12' )
+		);
+		$this->assertSame( array(), Repository::bot_series( 'nobody', '2026-12-10', '2026-12-12' ) );
+	}
+
+	public function test_top_pages() {
+		$this->page( '2026-12-10', '/a', 'training', 3 );
+		$this->page( '2026-12-11', '/a', 'training', 2 );
+		$this->page( '2026-12-11', '/a', 'ai_search', 4 );
+		$this->page( '2026-12-11', '/b', 'training', 1 );
+		$this->page( '2026-12-01', '/c', 'training', 50 );
+		$a9 = array(
+			'path'   => '/a',
+			'crawls' => 9,
+		);
+		$b1 = array(
+			'path'   => '/b',
+			'crawls' => 1,
+		);
+		$this->assertSame( array( $a9, $b1 ), Repository::top_pages( '2026-12-10', '2026-12-11', 10 ) );
+		$this->assertSame( array( $a9 ), Repository::top_pages( '2026-12-10', '2026-12-11', 1 ) );
+		$this->assertSame(
+			array(
+				array(
+					'path'   => '/a',
+					'crawls' => 5,
+				),
+				$b1,
+			),
+			Repository::top_pages( '2026-12-10', '2026-12-11', 10, 'training' )
+		);
+		$this->assertSame( array(), Repository::top_pages( '2026-11-01', '2026-11-02', 10 ) );
+	}
+
+	public function test_verified_operators_since() {
+		$this->event_days_ago( 2, array( 'operator_id' => 'openai' ) );
+		$this->event_days_ago(
+			8,
+			array(
+				'operator_id' => 'google',
+				'bot_id'      => 'googlebot',
+			)
+		);
+		$this->event_days_ago(
+			1,
+			array(
+				'operator_id'  => 'anthropic',
+				'bot_id'       => 'claudebot',
+				'verification' => 2,
+			)
+		);
+		$this->event_days_ago(
+			3,
+			array(
+				'operator_id' => 'openai',
+				'bot_id'      => 'oai-searchbot',
+			)
+		);
+		$this->assertSame( array( 'openai' ), Repository::verified_operators_since( 7, $this->now ) );
+		$this->assertSame( array( 'google', 'openai' ), Repository::verified_operators_since( 9, $this->now ) );
+	}
+
+	public function test_proxy_share() {
+		$this->assertSame(
+			array(
+				'total'        => 0,
+				'behind_proxy' => 0,
+			),
+			Repository::proxy_share( 7, $this->now )
+		);
+		$this->event_days_ago( 1, array( 'behind_proxy' => 1 ) );
+		$this->event_days_ago( 2, array() );
+		$this->event_days_ago( 3, array() );
+		$this->event_days_ago( 8, array( 'behind_proxy' => 1 ) );
+		$this->assertSame(
+			array(
+				'total'        => 3,
+				'behind_proxy' => 1,
+			),
+			Repository::proxy_share( 7, $this->now )
+		);
+	}
+
+	public function test_first_seen_bots() {
+		$this->seed_bots();
+		$this->assertSame( array( 'googlebot', 'oai-searchbot' ), Repository::first_seen_bots( '2026-12-10', '2026-12-11' ) );
+		$this->assertSame( array(), Repository::first_seen_bots( '2026-12-12', '2026-12-12' ) );
+	}
+
+	public function test_days_with_data() {
+		$this->assertSame(
+			array(
+				'first' => null,
+				'last'  => null,
+			),
+			Repository::days_with_data()
+		);
+		$this->seed_bots();
+		$this->assertSame(
+			array(
+				'first' => '2026-12-01',
+				'last'  => '2026-12-11',
+			),
+			Repository::days_with_data()
+		);
+	}
+}
