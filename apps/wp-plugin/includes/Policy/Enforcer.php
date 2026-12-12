@@ -88,11 +88,12 @@ class Enforcer {
 		if ( '/robots.txt' === $parts[0] ) {
 			return true;
 		}
-		if ( ! isset( $parts[1] ) ) {
+		// ?robots=1 is WordPress's own robots.txt query, honoured only by the front controller (REST answers first).
+		if ( ! isset( $parts[1] ) || ! in_array( $parts[0], array( '/', '/index.php' ), true ) ) {
 			return false;
 		}
 		parse_str( $parts[1], $query );
-		return isset( $query['robots'] ) && '1' === $query['robots'];
+		return isset( $query['robots'] ) && '1' === $query['robots'] && ! isset( $query['rest_route'] );
 	}
 
 	/**

@@ -184,6 +184,13 @@ class EnforcerTest extends WP_UnitTestCase {
 		}
 	}
 
+	public function test_robots_query_only_exempt_on_front_controller() {
+		foreach ( array( '/wp-json/wp/v2/posts?robots=1', '/?rest_route=/wp/v2/posts&robots=1', '/wp-admin/admin-ajax.php?action=x&robots=1', '/xmlrpc.php?robots=1', '/hello/?robots=1' ) as $uri ) {
+			$this->visit( self::GPTBOT, self::real_ip( 'gptbot' ), $uri );
+			$this->assert_blocked( $uri );
+		}
+	}
+
 	public function test_responder_failure_not_logged_blocked() {
 		Request::reset();
 		$this->record( false );
