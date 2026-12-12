@@ -190,6 +190,54 @@ class RegistryStoreTest extends WP_UnitTestCase {
 		$this->assertContains( self::autoload_of( Options::MATCHER ), array( 'yes', 'on', 'auto-on' ) );
 	}
 
+	/** Simulates data installed by pre-T06 code: no matcher format, index without names/robots tokens. */
+	private static function downgrade_to_format_1() {
+		$matcher = get_option( Options::MATCHER );
+		unset( $matcher['format'] );
+		update_option( Options::MATCHER, $matcher, true );
+		$index = get_option( Options::REGISTRY_INDEX );
+		foreach ( $index['bots'] as $id => $bot ) {
+			unset( $index['bots'][ $id ]['robots'], $index['bots'][ $id ]['name'] );
+		}
+		update_option( Options::REGISTRY_INDEX, $index, false );
+	}
+
+	public function test_ensure_current_reinstalls_old_format() {
+		Store::install( self::snapshot() );
+		self::downgrade_to_format_1();
+		Store::ensure_current();
+		$this->assertSame( 2, get_option( Options::MATCHER )['format'] );
+		$this->assertSame( array( 'GPTBot' ), get_option( Options::REGISTRY_INDEX )['bots']['gptbot']['robots'] );
+	}
+
+	public function test_ensure_current_keeps_current_format() {
+		Store::install( self::snapshot() );
+		update_option( Options::REGISTRY_INDEX, array( 'sentinel' => true ), false );
+		Store::ensure_current();
+		$this->assertSame( array( 'sentinel' => true ), get_option( Options::REGISTRY_INDEX ) );
+	}
+
+	public function test_failed_transient_still_blocks_format_reinstall() {
+		Store::install( self::snapshot() );
+		self::downgrade_to_format_1();
+		set_transient( Store::FAILED_TRANSIENT, 'failed', HOUR_IN_SECONDS );
+		Store::ensure_current();
+		$this->assertArrayNotHasKey( 'format', get_option( Options::MATCHER ) );
+	}
+
+	public function test_on_upgrade_reinstalls_old_format() {
+		Store::install( self::snapshot() );
+		self::downgrade_to_format_1();
+		Store::on_upgrade(
+			null,
+			array(
+				'type'    => 'plugin',
+				'plugins' => array( plugin_basename( CRAWLWARD_FILE ) ),
+			)
+		);
+		$this->assertSame( 2, get_option( Options::MATCHER )['format'] );
+	}
+
 	public function test_ensure_current_installs_when_matcher_missing() {
 		Store::ensure_current();
 		$this->assertSame( self::snapshot()['version'], get_option( Options::MATCHER )['registry_version'] );

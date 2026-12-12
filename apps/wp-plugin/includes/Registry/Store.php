@@ -79,7 +79,8 @@ class Store {
 	}
 
 	/**
-	 * Installs the bundled snapshot when nothing is installed or the bundle is newer. Never throws.
+	 * Installs the bundled snapshot when nothing is installed, the stored data has an older format, or the bundle is
+	 * newer. Never throws.
 	 *
 	 * @param string|null $path Snapshot path (defaults to the bundled one; the parameter exists for tests).
 	 * @return bool Whether it installed.
@@ -90,7 +91,7 @@ class Store {
 			$registry = self::bundled( $path );
 			$matcher  = get_option( Options::MATCHER );
 			$version  = isset( $registry['version'] ) && is_string( $registry['version'] ) ? $registry['version'] : '';
-			if ( is_array( $matcher ) && ! Compiler::is_newer( $version, isset( $matcher['registry_version'] ) ? $matcher['registry_version'] : null ) ) {
+			if ( is_array( $matcher ) && self::current_format( $matcher ) && ! Compiler::is_newer( $version, isset( $matcher['registry_version'] ) ? $matcher['registry_version'] : null ) ) {
 				delete_transient( self::FAILED_TRANSIENT );
 				return false;
 			}
@@ -115,7 +116,7 @@ class Store {
 			self::install_bundled_if_newer();
 			return;
 		}
-		if ( isset( $matcher['plugin_version'] ) && CRAWLWARD_VERSION === $matcher['plugin_version'] ) {
+		if ( self::current_format( $matcher ) && isset( $matcher['plugin_version'] ) && CRAWLWARD_VERSION === $matcher['plugin_version'] ) {
 			return;
 		}
 		self::install_bundled_if_newer();
@@ -142,6 +143,16 @@ class Store {
 		if ( in_array( plugin_basename( CRAWLWARD_FILE ), (array) $extra['plugins'], true ) ) {
 			self::install_bundled_if_newer();
 		}
+	}
+
+	/**
+	 * Whether a stored matcher was written in the current option format (absent = format 1).
+	 *
+	 * @param array $matcher Stored matcher.
+	 * @return bool
+	 */
+	private static function current_format( array $matcher ) {
+		return ( isset( $matcher['format'] ) ? (int) $matcher['format'] : 1 ) === Compiler::FORMAT;
 	}
 
 	/**

@@ -51,6 +51,32 @@ class CompilerTest extends TestCase {
 		}
 	}
 
+	public function test_index_has_name_and_robots() {
+		$out = Compiler::compile( self::snapshot(), '9.9.9' );
+		$this->assertSame( 2, Compiler::FORMAT );
+		$this->assertSame( Compiler::FORMAT, $out['matcher']['format'] );
+		$this->assertSame( 'Google-Extended', $out['index']['bots']['google-extended']['name'] );
+		$this->assertSame( array( 'Google-Extended' ), $out['index']['bots']['google-extended']['robots'] );
+		$this->assertSame( array( 'Google-CloudVertexBot', 'CloudVertexBot' ), $out['index']['bots']['google-cloudvertexbot']['robots'] );
+		$this->assertSame( 'GPTBot', $out['index']['bots']['gptbot']['name'] );
+	}
+
+	public function test_index_name_and_robots_fallbacks() {
+		$out = Compiler::compile(
+			self::registry(
+				array(
+					array(
+						'id'            => 'odd-bot',
+						'robots_tokens' => array( 'OddBot', array( 'x' ), 7 ),
+					),
+				)
+			),
+			'9.9.9'
+		);
+		$this->assertSame( 'odd-bot', $out['index']['bots']['odd-bot']['name'] );
+		$this->assertSame( array( 'OddBot' ), $out['index']['bots']['odd-bot']['robots'] );
+	}
+
 	public function test_ranges_normalised_and_bogus_dropped() {
 		$out = Compiler::compile(
 			self::registry(

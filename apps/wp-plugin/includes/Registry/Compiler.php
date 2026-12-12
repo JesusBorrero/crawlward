@@ -17,6 +17,9 @@ defined( 'ABSPATH' ) || exit;
  */
 class Compiler {
 
+	/** Layout of the stored options; a stored matcher with another (or no) format is rebuilt from the bundle. */
+	const FORMAT = 2;
+
 	/**
 	 * Compiles a registry.
 	 *
@@ -43,9 +46,11 @@ class Compiler {
 				$ranges[ $bot['id'] ] = $cidrs;
 			}
 			$bots[ $bot['id'] ] = array(
+				'name'       => isset( $bot['name'] ) && is_string( $bot['name'] ) && '' !== $bot['name'] ? $bot['name'] : $bot['id'],
 				'operator'   => isset( $bot['operator'] ) ? (string) $bot['operator'] : 'unknown',
 				'category'   => isset( $bot['category'] ) ? (string) $bot['category'] : 'ai_other',
 				'has_ranges' => array() !== $cidrs,
+				'robots'     => self::strings( isset( $bot['robots_tokens'] ) ? $bot['robots_tokens'] : array() ),
 			);
 		}
 		$matcher = Matcher::compile( $registry['bots'] );
@@ -55,6 +60,7 @@ class Compiler {
 				'regex'            => $matcher['regex'],
 				'registry_version' => $registry['version'],
 				'plugin_version'   => (string) $plugin_version,
+				'format'           => self::FORMAT,
 			),
 			'index'   => array(
 				'version'    => $registry['version'],
@@ -64,6 +70,22 @@ class Compiler {
 			),
 			'ranges'  => $ranges,
 		);
+	}
+
+	/**
+	 * The non-empty strings of a list.
+	 *
+	 * @param mixed $values Candidate list.
+	 * @return string[]
+	 */
+	private static function strings( $values ) {
+		$out = array();
+		foreach ( is_array( $values ) ? $values : array() as $value ) {
+			if ( is_string( $value ) && '' !== $value ) {
+				$out[] = $value;
+			}
+		}
+		return $out;
 	}
 
 	/**
