@@ -15,6 +15,7 @@ use Crawlward\Detection\Classifier;
 use Crawlward\Lifecycle\Activator;
 use Crawlward\Lifecycle\Deactivator;
 use Crawlward\Logging\Logger;
+use Crawlward\Policy\Robots;
 use Crawlward\Registry\Store;
 
 defined( 'ABSPATH' ) || exit;
@@ -43,6 +44,7 @@ class Plugin {
 		add_action( 'crawlward_rollup', array( Rollup::class, 'hook' ) );
 		add_action( 'crawlward_retention', array( Retention::class, 'hook' ) );
 		add_action( 'upgrader_process_complete', array( __CLASS__, 'upgrader_process_complete' ), 10, 2 );
+		add_filter( 'robots_txt', array( Robots::class, 'filter' ), 100 );
 	}
 
 	/**
