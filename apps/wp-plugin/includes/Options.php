@@ -7,6 +7,8 @@
 
 namespace Crawlward;
 
+use Crawlward\Policy\Policy;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -23,6 +25,7 @@ class Options {
 	const REGISTRY_INDEX    = 'crawlward_registry_index';
 	const RANGES_PREFIX     = 'crawlward_ranges_';
 	const ROLLUP_LAST_DAY   = 'crawlward_rollup_last_day';
+	const SPOOF_GATE        = 'crawlward_spoof_gate';
 
 	/**
 	 * Every option this plugin adds on activation, with its default value and autoload flag.
@@ -52,6 +55,10 @@ class Options {
 				'value'    => array(),
 				'autoload' => false,
 			),
+			self::SPOOF_GATE        => array(
+				'value'    => array(),
+				'autoload' => true,
+			),
 		);
 	}
 
@@ -77,27 +84,23 @@ class Options {
 	}
 
 	/**
+	 * Whether blocking is switched on. Accepts the strings WP-CLI writes ('true', '1', 'on', 'yes').
+	 *
+	 * @param array $settings Settings (see settings()).
+	 * @return bool
+	 */
+	public static function enforcing( array $settings ) {
+		$value = isset( $settings['enforce'] ) ? $settings['enforce'] : false;
+		return is_scalar( $value ) && true === filter_var( $value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE );
+	}
+
+	/**
 	 * Balanced preset, identical to PRESETS.balanced in @crawlward/shared (checked by OptionsTest).
 	 *
 	 * @return array
 	 */
 	private static function balanced_policy() {
-		return array(
-			'schema_version'  => 1,
-			'preset'          => 'balanced',
-			'customized'      => false,
-			'categories'      => array(
-				'training'   => 'block',
-				'ai_search'  => 'allow',
-				'user_fetch' => 'allow',
-				'seo_search' => 'allow',
-				'ai_other'   => 'allow',
-				'scraper'    => 'block',
-			),
-			'overrides'       => array(),
-			'block_spoofed'   => true,
-			'allow_seo_block' => false,
-		);
+		return Policy::preset( 'balanced' );
 	}
 
 	/**
@@ -112,6 +115,7 @@ class Options {
 			'trusted_header' => null,
 			'usage_ping'     => false,
 			'llms_txt'       => false,
+			'enforce'        => false,
 		);
 	}
 }

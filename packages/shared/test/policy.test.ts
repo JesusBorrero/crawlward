@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { PRESETS, PolicySchema, policyFromPreset } from "../src/policy.js";
 
@@ -89,5 +91,19 @@ describe("PolicySchema strictness", () => {
     const p = policyFromPreset("open") as unknown as { categories: Record<string, string> };
     p.categories.marketing = "allow";
     expect(PolicySchema.safeParse(p).success).toBe(false);
+  });
+});
+
+describe("shared policy cases (also read by the PHP unit tests)", () => {
+  const cases = JSON.parse(
+    readFileSync(fileURLToPath(new URL("./fixtures/policy-cases.json", import.meta.url)), "utf8"),
+  ) as { valid: { name: string; policy: unknown }[]; invalid: { name: string; policy: unknown }[] };
+
+  it.each(cases.valid)("accepts $name", ({ policy }) => {
+    expect(PolicySchema.safeParse(policy).success).toBe(true);
+  });
+
+  it.each(cases.invalid)("rejects $name", ({ policy }) => {
+    expect(PolicySchema.safeParse(policy).success).toBe(false);
   });
 });

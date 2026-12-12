@@ -1,0 +1,310 @@
+{
+  "valid": [
+    {
+      "name": "open",
+      "policy": {
+        "schema_version": 1,
+        "preset": "open",
+        "customized": false,
+        "categories": {
+          "training": "allow",
+          "ai_search": "allow",
+          "user_fetch": "allow",
+          "seo_search": "allow",
+          "ai_other": "allow",
+          "scraper": "allow"
+        },
+        "overrides": {},
+        "block_spoofed": false,
+        "allow_seo_block": false
+      }
+    },
+    {
+      "name": "balanced",
+      "policy": {
+        "schema_version": 1,
+        "preset": "balanced",
+        "customized": false,
+        "categories": {
+          "training": "block",
+          "ai_search": "allow",
+          "user_fetch": "allow",
+          "seo_search": "allow",
+          "ai_other": "allow",
+          "scraper": "block"
+        },
+        "overrides": {},
+        "block_spoofed": true,
+        "allow_seo_block": false
+      }
+    },
+    {
+      "name": "strict",
+      "policy": {
+        "schema_version": 1,
+        "preset": "strict",
+        "customized": false,
+        "categories": {
+          "training": "block",
+          "ai_search": "block",
+          "user_fetch": "block",
+          "seo_search": "allow",
+          "ai_other": "block",
+          "scraper": "block"
+        },
+        "overrides": {},
+        "block_spoofed": true,
+        "allow_seo_block": false
+      }
+    },
+    {
+      "name": "customized balanced with charge override",
+      "policy": {
+        "schema_version": 1,
+        "preset": "balanced",
+        "customized": true,
+        "categories": {
+          "training": "block",
+          "ai_search": "allow",
+          "user_fetch": "allow",
+          "seo_search": "allow",
+          "ai_other": "allow",
+          "scraper": "block"
+        },
+        "overrides": {
+          "gptbot": "charge",
+          "oai-searchbot": "allow"
+        },
+        "block_spoofed": true,
+        "allow_seo_block": false
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "missing category",
+      "policy": {
+        "schema_version": 1,
+        "preset": "open",
+        "customized": false,
+        "categories": {
+          "training": "allow",
+          "ai_search": "allow",
+          "user_fetch": "allow",
+          "seo_search": "allow",
+          "ai_other": "allow"
+        },
+        "overrides": {},
+        "block_spoofed": false,
+        "allow_seo_block": false
+      }
+    },
+    {
+      "name": "extra category",
+      "policy": {
+        "schema_version": 1,
+        "preset": "open",
+        "customized": false,
+        "categories": {
+          "training": "allow",
+          "ai_search": "allow",
+          "user_fetch": "allow",
+          "seo_search": "allow",
+          "ai_other": "allow",
+          "scraper": "allow",
+          "foo": "allow"
+        },
+        "overrides": {},
+        "block_spoofed": false,
+        "allow_seo_block": false
+      }
+    },
+    {
+      "name": "unknown action",
+      "policy": {
+        "schema_version": 1,
+        "preset": "open",
+        "customized": false,
+        "categories": {
+          "training": "maybe",
+          "ai_search": "allow",
+          "user_fetch": "allow",
+          "seo_search": "allow",
+          "ai_other": "allow",
+          "scraper": "allow"
+        },
+        "overrides": {},
+        "block_spoofed": false,
+        "allow_seo_block": false
+      }
+    },
+    {
+      "name": "override key not a slug",
+      "policy": {
+        "schema_version": 1,
+        "preset": "open",
+        "customized": false,
+        "categories": {
+          "training": "allow",
+          "ai_search": "allow",
+          "user_fetch": "allow",
+          "seo_search": "allow",
+          "ai_other": "allow",
+          "scraper": "allow"
+        },
+        "overrides": {
+          "GPT Bot": "block"
+        },
+        "block_spoofed": false,
+        "allow_seo_block": false
+      }
+    },
+    {
+      "name": "override unknown action",
+      "policy": {
+        "schema_version": 1,
+        "preset": "open",
+        "customized": false,
+        "categories": {
+          "training": "allow",
+          "ai_search": "allow",
+          "user_fetch": "allow",
+          "seo_search": "allow",
+          "ai_other": "allow",
+          "scraper": "allow"
+        },
+        "overrides": {
+          "gptbot": "deny"
+        },
+        "block_spoofed": false,
+        "allow_seo_block": false
+      }
+    },
+    {
+      "name": "preset custom",
+      "policy": {
+        "schema_version": 1,
+        "preset": "custom",
+        "customized": false,
+        "categories": {
+          "training": "allow",
+          "ai_search": "allow",
+          "user_fetch": "allow",
+          "seo_search": "allow",
+          "ai_other": "allow",
+          "scraper": "allow"
+        },
+        "overrides": {},
+        "block_spoofed": false,
+        "allow_seo_block": false
+      }
+    },
+    {
+      "name": "missing customized",
+      "policy": {
+        "schema_version": 1,
+        "preset": "open",
+        "categories": {
+          "training": "allow",
+          "ai_search": "allow",
+          "user_fetch": "allow",
+          "seo_search": "allow",
+          "ai_other": "allow",
+          "scraper": "allow"
+        },
+        "overrides": {},
+        "block_spoofed": false,
+        "allow_seo_block": false
+      }
+    },
+    {
+      "name": "schema_version 2",
+      "policy": {
+        "schema_version": 2,
+        "preset": "open",
+        "customized": false,
+        "categories": {
+          "training": "allow",
+          "ai_search": "allow",
+          "user_fetch": "allow",
+          "seo_search": "allow",
+          "ai_other": "allow",
+          "scraper": "allow"
+        },
+        "overrides": {},
+        "block_spoofed": false,
+        "allow_seo_block": false
+      }
+    },
+    {
+      "name": "extra top-level key",
+      "policy": {
+        "schema_version": 1,
+        "preset": "open",
+        "customized": false,
+        "categories": {
+          "training": "allow",
+          "ai_search": "allow",
+          "user_fetch": "allow",
+          "seo_search": "allow",
+          "ai_other": "allow",
+          "scraper": "allow"
+        },
+        "overrides": {},
+        "block_spoofed": false,
+        "allow_seo_block": false,
+        "extra": true
+      }
+    },
+    {
+      "name": "block_spoofed not boolean",
+      "policy": {
+        "schema_version": 1,
+        "preset": "open",
+        "customized": false,
+        "categories": {
+          "training": "allow",
+          "ai_search": "allow",
+          "user_fetch": "allow",
+          "seo_search": "allow",
+          "ai_other": "allow",
+          "scraper": "allow"
+        },
+        "overrides": {},
+        "block_spoofed": "yes",
+        "allow_seo_block": false
+      }
+    },
+    {
+      "name": "allow_seo_block not boolean",
+      "policy": {
+        "schema_version": 1,
+        "preset": "open",
+        "customized": false,
+        "categories": {
+          "training": "allow",
+          "ai_search": "allow",
+          "user_fetch": "allow",
+          "seo_search": "allow",
+          "ai_other": "allow",
+          "scraper": "allow"
+        },
+        "overrides": {},
+        "block_spoofed": false,
+        "allow_seo_block": 1
+      }
+    },
+    {
+      "name": "categories not an object",
+      "policy": {
+        "schema_version": 1,
+        "preset": "open",
+        "customized": false,
+        "categories": "allow",
+        "overrides": {},
+        "block_spoofed": false,
+        "allow_seo_block": false
+      }
+    }
+  ]
+}

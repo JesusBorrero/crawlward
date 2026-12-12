@@ -24,7 +24,7 @@ class OptionsTest extends TestCase {
 
 	public function test_option_names() {
 		$this->assertSame(
-			array( 'crawlward_policy', 'crawlward_settings', 'crawlward_registry_meta', 'crawlward_cache_integration' ),
+			array( 'crawlward_policy', 'crawlward_settings', 'crawlward_registry_meta', 'crawlward_cache_integration', 'crawlward_spoof_gate' ),
 			array_keys( Options::defaults() )
 		);
 		$this->assertSame( 'crawlward_db_version', Options::DB_VERSION );
@@ -64,6 +64,9 @@ class OptionsTest extends TestCase {
 		$this->assertTrue( $d[ Options::SETTINGS ]['autoload'] );
 		$this->assertFalse( $d[ Options::REGISTRY_META ]['autoload'] );
 		$this->assertFalse( $d[ Options::CACHE_INTEGRATION ]['autoload'] );
+		$this->assertTrue( $d[ Options::SPOOF_GATE ]['autoload'] );
+		$this->assertSame( array(), $d[ Options::SPOOF_GATE ]['value'] );
+		$this->assertSame( 'crawlward_spoof_gate', Options::SPOOF_GATE );
 	}
 
 	public function test_settings_and_meta_defaults() {
@@ -75,6 +78,7 @@ class OptionsTest extends TestCase {
 				'trusted_header' => null,
 				'usage_ping'     => false,
 				'llms_txt'       => false,
+				'enforce'        => false,
 			),
 			$d[ Options::SETTINGS ]['value']
 		);
@@ -104,5 +108,15 @@ class OptionsTest extends TestCase {
 		$this->assertSame( 7, $merged['retention_days'] );
 		$this->assertFalse( $merged['usage_ping'] );
 		$this->assertSame( 1, $merged['future_key'] );
+	}
+
+	public function test_enforce_reads_cli_strings() {
+		foreach ( array( true, 1, '1', 'true', 'on', 'yes' ) as $on ) {
+			$this->assertTrue( Options::enforcing( array( 'enforce' => $on ) ), var_export( $on, true ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_var_export
+		}
+		foreach ( array( false, 0, '0', 'false', '', 'maybe', null, array( 1 ) ) as $off ) {
+			$this->assertFalse( Options::enforcing( array( 'enforce' => $off ) ), var_export( $off, true ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_var_export
+		}
+		$this->assertFalse( Options::enforcing( array() ) );
 	}
 }
