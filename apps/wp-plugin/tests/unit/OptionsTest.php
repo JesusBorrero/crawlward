@@ -119,4 +119,15 @@ class OptionsTest extends TestCase {
 		}
 		$this->assertFalse( Options::enforcing( array() ) );
 	}
+
+	public function test_flag_reads_cli_strings() {
+		foreach ( array( true, 1, '1', 'true', 'on', 'yes' ) as $on ) {
+			$this->assertTrue( Options::flag( array( 'llms_txt' => $on ), 'llms_txt' ), var_export( $on, true ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_var_export
+		}
+		foreach ( array( false, 0, '0', 'false', '', 'maybe', null, array() ) as $off ) {
+			$this->assertFalse( Options::flag( array( 'llms_txt' => $off ), 'llms_txt' ), var_export( $off, true ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_var_export
+		}
+		$this->assertFalse( Options::flag( array(), 'llms_txt' ) );
+		$this->assertFalse( Options::flag( array( 'enforce' => true ), 'llms_txt' ) );
+	}
 }

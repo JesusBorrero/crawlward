@@ -90,7 +90,18 @@ class Options {
 	 * @return bool
 	 */
 	public static function enforcing( array $settings ) {
-		$value = isset( $settings['enforce'] ) ? $settings['enforce'] : false;
+		return self::flag( $settings, 'enforce' );
+	}
+
+	/**
+	 * Whether a boolean setting is on. Accepts the strings WP-CLI writes ('true', '1', 'on', 'yes').
+	 *
+	 * @param array  $settings Settings (see settings()).
+	 * @param string $key      Setting name.
+	 * @return bool
+	 */
+	public static function flag( array $settings, $key ) {
+		$value = isset( $settings[ $key ] ) ? $settings[ $key ] : false;
 		return is_scalar( $value ) && true === filter_var( $value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE );
 	}
 
