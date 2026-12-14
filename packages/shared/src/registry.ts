@@ -18,15 +18,23 @@ const CidrSchema = z
  * Non-empty, no leading/trailing whitespace, no control characters (robots.txt lines must not be injectable); internal
  * spaces allowed. A pattern (not a transform) so it survives into JSON Schema. Mirrored by the plugin's PHP Validator.
  */
+/** Unicode whitespace beyond ASCII that JavaScript's \s matches; checked in a refine so the JSON Schema stays PCRE-safe. */
+const UNICODE_EDGE_SPACE = /^[\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000\uFEFF]|[\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000\uFEFF]$/;
 const TokenSchema = z
   .string()
   .regex(
     // eslint-disable-next-line no-control-regex -- matching control characters is the point
-    /^[^\s\x00-\x1F\x7F](?:[^\x00-\x1F\x7F]*[^\s\x00-\x1F\x7F])?$/,
+    /^[^\t\n\x0B\f\r \x00-\x1F\x7F](?:[^\x00-\x1F\x7F]*[^\t\n\x0B\f\r \x00-\x1F\x7F])?$/,
     "must be non-empty, without surrounding whitespace or control characters",
-  );
-/** http(s) only: these links may be shown in the admin. */
-const HttpUrlSchema = z.url({ protocol: /^https?$/ });
+  )
+  .refine((t) => !UNICODE_EDGE_SPACE.test(t), "must not start or end with whitespace");
+/**
+ * http(s) link with an ASCII host and printable-ASCII rest (these links may be shown in the admin). One pattern, shared
+ * verbatim with the plugin's PHP Validator, so both sides accept exactly the same links.
+ */
+const HttpUrlSchema = z
+  .string()
+  .regex(/^https?:\/\/[A-Za-z0-9][A-Za-z0-9.-]*(?::\d{1,5})?(?:[/?#][!-~]*)?$/, "must be an http(s) URL");
 
 export const OperatorSchema = z.strictObject({
   id: SlugSchema,
@@ -62,7 +70,7 @@ function duplicates(ids: string[]): string[] {
 export const RegistrySchema = z
   .strictObject({
     schema_version: z.literal(1),
-    version: z.string().regex(/^\d{4}\.\d{2}\.\d{2}/, "must start with YYYY.MM.DD"),
+    version: z.string().regex(/^\d{4}\.\d{2}\.\d{2}[!-~]*$/, "must be YYYY.MM.DD followed by printable ASCII"),
     generated_at: z.iso.datetime(),
     operators: z.array(OperatorSchema),
     bots: z.array(BotSchema),

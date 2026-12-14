@@ -177,7 +177,7 @@ class Sync {
 		if ( ! is_array( $probes ) || array() === $probes ) {
 			return 'probe list unreadable';
 		}
-		return Guard::check( $registry, Guard::seo_ids( $bundled ), $probes );
+		return Guard::check( $registry, Guard::seo_ids( $bundled ), $probes, Guard::seo_robots_tokens( $bundled ) );
 	}
 
 	/**

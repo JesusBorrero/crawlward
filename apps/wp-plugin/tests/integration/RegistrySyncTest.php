@@ -183,6 +183,13 @@ class RegistrySyncTest extends WP_UnitTestCase {
 		$this->assert_failed_unchanged( 'Rejected by safety check:' );
 	}
 
+	public function test_wildcard_robots_name_rejected() {
+		$r                               = self::registry();
+		$r['bots'][0]['robots_tokens'][] = '*';
+		$this->serve( $r );
+		$this->assert_failed_unchanged( 'Rejected by safety check: wildcard' );
+	}
+
 	public function test_older_is_not_error() {
 		$before = self::matcher_raw();
 		$this->serve( self::registry( '2000.01.01' ) );

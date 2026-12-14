@@ -19,7 +19,22 @@ class Validator {
 
 	const MAX_ERRORS = 20;
 
-	const SLUG = '/^[a-z0-9]+(?:-[a-z0-9]+)*$/';
+	const SLUG = '/^[a-z0-9]+(?:-[a-z0-9]+)*$/D';
+
+	/**
+	 * Token: non-empty, no surrounding whitespace, no control characters. Same pattern as TokenSchema in @crawlward/shared;
+	 * "D": "$" must not accept a final newline.
+	 */
+	const TOKEN = '/^[^\t\n\x0B\f\r \x00-\x1F\x7F](?:[^\x00-\x1F\x7F]*[^\t\n\x0B\f\r \x00-\x1F\x7F])?$/D';
+
+	/** The Unicode whitespace JavaScript's \s also matches, refused at either end (TokenSchema's refine). */
+	const UNICODE_EDGE_SPACE = '/^[\x{00A0}\x{1680}\x{2000}-\x{200A}\x{2028}\x{2029}\x{202F}\x{205F}\x{3000}\x{FEFF}]|[\x{00A0}\x{1680}\x{2000}-\x{200A}\x{2028}\x{2029}\x{202F}\x{205F}\x{3000}\x{FEFF}]$/Du';
+
+	/** Version: date prefix, then printable ASCII only. Same pattern as RegistrySchema.version. */
+	const VERSION = '/^\\d{4}\\.\\d{2}\\.\\d{2}[!-~]*$/D';
+
+	/** http(s) link: ASCII host, optional port, printable-ASCII rest. Same pattern as HttpUrlSchema. */
+	const HTTP_URL = '#^https?://[A-Za-z0-9][A-Za-z0-9.-]*(?::\\d{1,5})?(?:[/?\\#][!-~]*)?$#D';
 
 	/**
 	 * Collected problems of the current run.
@@ -54,7 +69,7 @@ class Validator {
 	 * @return bool
 	 */
 	public static function is_token( $value ) {
-		return is_string( $value ) && 1 === preg_match( '/^[^\s\x00-\x1F\x7F](?:[^\x00-\x1F\x7F]*[^\s\x00-\x1F\x7F])?$/', $value );
+		return is_string( $value ) && 1 === preg_match( self::TOKEN, $value ) && 0 === preg_match( self::UNICODE_EDGE_SPACE, $value );
 	}
 
 	/**
@@ -68,7 +83,7 @@ class Validator {
 			return false;
 		}
 		list( $addr, $bits ) = explode( '/', $value );
-		if ( 1 !== preg_match( '/^(0|[1-9]\d{0,2})$/', $bits ) ) {
+		if ( 1 !== preg_match( '/^(0|[1-9]\d{0,2})$/D', $bits ) ) {
 			return false;
 		}
 		$n = (int) $bits;
@@ -93,7 +108,7 @@ class Validator {
 			return false;
 		}
 		foreach ( $parts as $part ) {
-			if ( 1 !== preg_match( '/^(0|[1-9]\d{0,2})$/', $part ) || (int) $part > 255 ) {
+			if ( 1 !== preg_match( '/^(0|[1-9]\d{0,2})$/D', $part ) || (int) $part > 255 ) {
 				return false;
 			}
 		}
@@ -107,7 +122,7 @@ class Validator {
 	 * @return bool
 	 */
 	private static function is_ipv6( $addr ) {
-		if ( 1 !== preg_match( '/^[0-9a-fA-F:]+$/', $addr ) ) {
+		if ( 1 !== preg_match( '/^[0-9a-fA-F:]+$/D', $addr ) ) {
 			return false;
 		}
 		$halves = explode( '::', $addr );
@@ -121,7 +136,7 @@ class Validator {
 			}
 		}
 		foreach ( $groups as $group ) {
-			if ( 1 !== preg_match( '/^[0-9a-fA-F]{1,4}$/', $group ) ) {
+			if ( 1 !== preg_match( '/^[0-9a-fA-F]{1,4}$/D', $group ) ) {
 				return false;
 			}
 		}
@@ -256,9 +271,9 @@ class Validator {
 			'version',
 			'registry',
 			function ( $v ) {
-				return is_string( $v ) && 1 === preg_match( '/^\d{4}\.\d{2}\.\d{2}/', $v );
+				return is_string( $v ) && 1 === preg_match( self::VERSION, $v );
 			},
-			'must start with YYYY.MM.DD'
+			'must be YYYY.MM.DD followed by printable ASCII'
 		);
 		self::field( $r, 'generated_at', 'registry', array( __CLASS__, 'is_datetime' ), 'must be an ISO 8601 UTC datetime' );
 
@@ -388,7 +403,7 @@ class Validator {
 	 * @return bool
 	 */
 	public static function is_http_url( $v ) {
-		return is_string( $v ) && 1 === preg_match( '#^https?://[^\s/?\#]+#i', $v ) && false !== filter_var( $v, FILTER_VALIDATE_URL );
+		return is_string( $v ) && 1 === preg_match( self::HTTP_URL, $v );
 	}
 
 	/**
@@ -398,7 +413,7 @@ class Validator {
 	 * @return bool
 	 */
 	public static function is_datetime( $v ) {
-		if ( ! is_string( $v ) || 1 !== preg_match( '/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(\.\d+)?Z$/', $v, $m ) ) {
+		if ( ! is_string( $v ) || 1 !== preg_match( '/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(\.\d+)?Z$/D', $v, $m ) ) {
 			return false;
 		}
 		return checkdate( (int) $m[2], (int) $m[3], (int) $m[1] ) && (int) $m[4] < 24 && (int) $m[5] < 60 && (int) $m[6] < 60;

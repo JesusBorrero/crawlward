@@ -15,7 +15,8 @@ class RegistryGuardTest extends TestCase {
 	}
 
 	private static function check( array $registry ) {
-		return Guard::check( $registry, Guard::seo_ids( CompilerTest::snapshot() ), self::probes() );
+		$bundled = CompilerTest::snapshot();
+		return Guard::check( $registry, Guard::seo_ids( $bundled ), self::probes(), Guard::seo_robots_tokens( $bundled ) );
 	}
 
 	private static function bot_index( array $registry, $id ) {
@@ -137,5 +138,45 @@ class RegistryGuardTest extends TestCase {
 			$r['bots'][ self::bot_index( $r, 'gptbot' ) ]['ip_ranges'][] = $cidr;
 		}
 		return $r;
+	}
+	public function test_seo_robots_tokens() {
+		$this->assertSame( array( 'applebot', 'bingbot', 'duckduckbot', 'googlebot' ), Guard::seo_robots_tokens( CompilerTest::snapshot() ) );
+	}
+
+	public function test_wildcard_robots_token_rejected() {
+		foreach ( array( '*', 'GPT*' ) as $token ) {
+			$r = CompilerTest::snapshot();
+			$r['bots'][ self::bot_index( $r, 'gptbot' ) ]['robots_tokens'][] = $token;
+			$this->assertStringContainsString( $token, (string) self::check( $r ), $token );
+		}
+	}
+
+	public function test_seo_robots_token_on_other_category_rejected() {
+		$r                                = CompilerTest::snapshot();
+		$g                                = self::bot_index( $r, 'googlebot' );
+		$r['bots'][ $g ]['robots_tokens'] = array( 'Googlebot-Web' );
+		$r['bots'][]                      = array_merge(
+			$r['bots'][ $g ],
+			array(
+				'id'            => 'zzz',
+				'category'      => 'training',
+				'robots_tokens' => array( 'googlebot' ),
+				'ua_tokens'     => array(),
+			)
+		);
+		$this->assertStringContainsString( 'googlebot', (string) self::check( $r ) );
+	}
+
+	public function test_seo_robots_token_shared_by_seo_bots_accepted() {
+		$r           = CompilerTest::snapshot();
+		$g           = self::bot_index( $r, 'googlebot' );
+		$r['bots'][] = array_merge(
+			$r['bots'][ $g ],
+			array(
+				'id'        => 'googlebot-news',
+				'ua_tokens' => array(),
+			)
+		);
+		$this->assertNull( self::check( $r ) );
 	}
 }

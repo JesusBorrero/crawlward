@@ -155,6 +155,85 @@
           ]
         }
       }
+    },
+    {
+      "name": "urls with port, query, fragment, escapes",
+      "registry": {
+        "schema_version": 1,
+        "version": "2026.12.14-abcdef12",
+        "generated_at": "2026-12-14T10:00:00.000Z",
+        "operators": [
+          {
+            "id": "openai",
+            "name": "OpenAI",
+            "url": "https://openai.com:8443/a/b?x=1#y",
+            "referral_domains": [
+              "chatgpt.com"
+            ],
+            "utm_sources": [
+              "chatgpt.com"
+            ]
+          },
+          {
+            "id": "xai",
+            "name": "xAI",
+            "referral_domains": [],
+            "utm_sources": []
+          }
+        ],
+        "bots": [
+          {
+            "id": "gptbot",
+            "name": "GPTBot",
+            "operator": "openai",
+            "category": "training",
+            "robots_tokens": [
+              "GPTBot"
+            ],
+            "ua_tokens": [
+              "GPTBot"
+            ],
+            "ip_ranges": [
+              "20.15.240.64/28",
+              "2a06:98c0::/29"
+            ],
+            "respects_robots": true,
+            "docs_url": "http://platform.openai.com/docs/bots%20x"
+          },
+          {
+            "id": "chatgpt-user",
+            "name": "ChatGPT-User",
+            "operator": "openai",
+            "category": "user_fetch",
+            "robots_tokens": [
+              "ChatGPT-User"
+            ],
+            "ua_tokens": [
+              "ChatGPT-User"
+            ],
+            "ip_ranges": [],
+            "respects_robots": null
+          },
+          {
+            "id": "grok-bot",
+            "name": "Grok Bot",
+            "operator": "xai",
+            "category": "ai_other",
+            "robots_tokens": [
+              "Grok Bot"
+            ],
+            "ua_tokens": [],
+            "ip_ranges": [],
+            "respects_robots": false
+          }
+        ],
+        "trusted_proxies": {
+          "cloudflare": [
+            "173.245.48.0/20",
+            "2400:cb00::/32"
+          ]
+        }
+      }
     }
   ],
   "invalid": [
@@ -2545,6 +2624,874 @@
             "respects_robots": false
           }
         ]
+      }
+    },
+    {
+      "name": "token with trailing newline",
+      "registry": {
+        "schema_version": 1,
+        "version": "2026.12.14-abcdef12",
+        "generated_at": "2026-12-14T10:00:00.000Z",
+        "operators": [
+          {
+            "id": "openai",
+            "name": "OpenAI",
+            "url": "https://openai.com",
+            "referral_domains": [
+              "chatgpt.com"
+            ],
+            "utm_sources": [
+              "chatgpt.com"
+            ]
+          },
+          {
+            "id": "xai",
+            "name": "xAI",
+            "referral_domains": [],
+            "utm_sources": []
+          }
+        ],
+        "bots": [
+          {
+            "id": "gptbot",
+            "name": "GPTBot",
+            "operator": "openai",
+            "category": "training",
+            "robots_tokens": [
+              "GPTBot\n"
+            ],
+            "ua_tokens": [
+              "GPTBot"
+            ],
+            "ip_ranges": [
+              "20.15.240.64/28",
+              "2a06:98c0::/29"
+            ],
+            "respects_robots": true,
+            "docs_url": "https://platform.openai.com/docs/bots"
+          },
+          {
+            "id": "chatgpt-user",
+            "name": "ChatGPT-User",
+            "operator": "openai",
+            "category": "user_fetch",
+            "robots_tokens": [
+              "ChatGPT-User"
+            ],
+            "ua_tokens": [
+              "ChatGPT-User"
+            ],
+            "ip_ranges": [],
+            "respects_robots": null
+          },
+          {
+            "id": "grok-bot",
+            "name": "Grok Bot",
+            "operator": "xai",
+            "category": "ai_other",
+            "robots_tokens": [
+              "Grok Bot"
+            ],
+            "ua_tokens": [],
+            "ip_ranges": [],
+            "respects_robots": false
+          }
+        ],
+        "trusted_proxies": {
+          "cloudflare": [
+            "173.245.48.0/20",
+            "2400:cb00::/32"
+          ]
+        }
+      }
+    },
+    {
+      "name": "bot id with trailing newline",
+      "registry": {
+        "schema_version": 1,
+        "version": "2026.12.14-abcdef12",
+        "generated_at": "2026-12-14T10:00:00.000Z",
+        "operators": [
+          {
+            "id": "openai",
+            "name": "OpenAI",
+            "url": "https://openai.com",
+            "referral_domains": [
+              "chatgpt.com"
+            ],
+            "utm_sources": [
+              "chatgpt.com"
+            ]
+          },
+          {
+            "id": "xai",
+            "name": "xAI",
+            "referral_domains": [],
+            "utm_sources": []
+          }
+        ],
+        "bots": [
+          {
+            "id": "gptbot\n",
+            "name": "GPTBot",
+            "operator": "openai",
+            "category": "training",
+            "robots_tokens": [
+              "GPTBot"
+            ],
+            "ua_tokens": [
+              "GPTBot"
+            ],
+            "ip_ranges": [
+              "20.15.240.64/28",
+              "2a06:98c0::/29"
+            ],
+            "respects_robots": true,
+            "docs_url": "https://platform.openai.com/docs/bots"
+          },
+          {
+            "id": "chatgpt-user",
+            "name": "ChatGPT-User",
+            "operator": "openai",
+            "category": "user_fetch",
+            "robots_tokens": [
+              "ChatGPT-User"
+            ],
+            "ua_tokens": [
+              "ChatGPT-User"
+            ],
+            "ip_ranges": [],
+            "respects_robots": null
+          },
+          {
+            "id": "grok-bot",
+            "name": "Grok Bot",
+            "operator": "xai",
+            "category": "ai_other",
+            "robots_tokens": [
+              "Grok Bot"
+            ],
+            "ua_tokens": [],
+            "ip_ranges": [],
+            "respects_robots": false
+          }
+        ],
+        "trusted_proxies": {
+          "cloudflare": [
+            "173.245.48.0/20",
+            "2400:cb00::/32"
+          ]
+        }
+      }
+    },
+    {
+      "name": "operator id with trailing newline",
+      "registry": {
+        "schema_version": 1,
+        "version": "2026.12.14-abcdef12",
+        "generated_at": "2026-12-14T10:00:00.000Z",
+        "operators": [
+          {
+            "id": "openai",
+            "name": "OpenAI",
+            "url": "https://openai.com",
+            "referral_domains": [
+              "chatgpt.com"
+            ],
+            "utm_sources": [
+              "chatgpt.com"
+            ]
+          },
+          {
+            "id": "xai\n",
+            "name": "xAI",
+            "referral_domains": [],
+            "utm_sources": []
+          }
+        ],
+        "bots": [
+          {
+            "id": "gptbot",
+            "name": "GPTBot",
+            "operator": "openai",
+            "category": "training",
+            "robots_tokens": [
+              "GPTBot"
+            ],
+            "ua_tokens": [
+              "GPTBot"
+            ],
+            "ip_ranges": [
+              "20.15.240.64/28",
+              "2a06:98c0::/29"
+            ],
+            "respects_robots": true,
+            "docs_url": "https://platform.openai.com/docs/bots"
+          },
+          {
+            "id": "chatgpt-user",
+            "name": "ChatGPT-User",
+            "operator": "openai",
+            "category": "user_fetch",
+            "robots_tokens": [
+              "ChatGPT-User"
+            ],
+            "ua_tokens": [
+              "ChatGPT-User"
+            ],
+            "ip_ranges": [],
+            "respects_robots": null
+          },
+          {
+            "id": "grok-bot",
+            "name": "Grok Bot",
+            "operator": "xai\n",
+            "category": "ai_other",
+            "robots_tokens": [
+              "Grok Bot"
+            ],
+            "ua_tokens": [],
+            "ip_ranges": [],
+            "respects_robots": false
+          }
+        ],
+        "trusted_proxies": {
+          "cloudflare": [
+            "173.245.48.0/20",
+            "2400:cb00::/32"
+          ]
+        }
+      }
+    },
+    {
+      "name": "cidr with trailing newline",
+      "registry": {
+        "schema_version": 1,
+        "version": "2026.12.14-abcdef12",
+        "generated_at": "2026-12-14T10:00:00.000Z",
+        "operators": [
+          {
+            "id": "openai",
+            "name": "OpenAI",
+            "url": "https://openai.com",
+            "referral_domains": [
+              "chatgpt.com"
+            ],
+            "utm_sources": [
+              "chatgpt.com"
+            ]
+          },
+          {
+            "id": "xai",
+            "name": "xAI",
+            "referral_domains": [],
+            "utm_sources": []
+          }
+        ],
+        "bots": [
+          {
+            "id": "gptbot",
+            "name": "GPTBot",
+            "operator": "openai",
+            "category": "training",
+            "robots_tokens": [
+              "GPTBot"
+            ],
+            "ua_tokens": [
+              "GPTBot"
+            ],
+            "ip_ranges": [
+              "1.2.3.0/24\n"
+            ],
+            "respects_robots": true,
+            "docs_url": "https://platform.openai.com/docs/bots"
+          },
+          {
+            "id": "chatgpt-user",
+            "name": "ChatGPT-User",
+            "operator": "openai",
+            "category": "user_fetch",
+            "robots_tokens": [
+              "ChatGPT-User"
+            ],
+            "ua_tokens": [
+              "ChatGPT-User"
+            ],
+            "ip_ranges": [],
+            "respects_robots": null
+          },
+          {
+            "id": "grok-bot",
+            "name": "Grok Bot",
+            "operator": "xai",
+            "category": "ai_other",
+            "robots_tokens": [
+              "Grok Bot"
+            ],
+            "ua_tokens": [],
+            "ip_ranges": [],
+            "respects_robots": false
+          }
+        ],
+        "trusted_proxies": {
+          "cloudflare": [
+            "173.245.48.0/20",
+            "2400:cb00::/32"
+          ]
+        }
+      }
+    },
+    {
+      "name": "version with trailing newline",
+      "registry": {
+        "schema_version": 1,
+        "version": "2026.12.14\n",
+        "generated_at": "2026-12-14T10:00:00.000Z",
+        "operators": [
+          {
+            "id": "openai",
+            "name": "OpenAI",
+            "url": "https://openai.com",
+            "referral_domains": [
+              "chatgpt.com"
+            ],
+            "utm_sources": [
+              "chatgpt.com"
+            ]
+          },
+          {
+            "id": "xai",
+            "name": "xAI",
+            "referral_domains": [],
+            "utm_sources": []
+          }
+        ],
+        "bots": [
+          {
+            "id": "gptbot",
+            "name": "GPTBot",
+            "operator": "openai",
+            "category": "training",
+            "robots_tokens": [
+              "GPTBot"
+            ],
+            "ua_tokens": [
+              "GPTBot"
+            ],
+            "ip_ranges": [
+              "20.15.240.64/28",
+              "2a06:98c0::/29"
+            ],
+            "respects_robots": true,
+            "docs_url": "https://platform.openai.com/docs/bots"
+          },
+          {
+            "id": "chatgpt-user",
+            "name": "ChatGPT-User",
+            "operator": "openai",
+            "category": "user_fetch",
+            "robots_tokens": [
+              "ChatGPT-User"
+            ],
+            "ua_tokens": [
+              "ChatGPT-User"
+            ],
+            "ip_ranges": [],
+            "respects_robots": null
+          },
+          {
+            "id": "grok-bot",
+            "name": "Grok Bot",
+            "operator": "xai",
+            "category": "ai_other",
+            "robots_tokens": [
+              "Grok Bot"
+            ],
+            "ua_tokens": [],
+            "ip_ranges": [],
+            "respects_robots": false
+          }
+        ],
+        "trusted_proxies": {
+          "cloudflare": [
+            "173.245.48.0/20",
+            "2400:cb00::/32"
+          ]
+        }
+      }
+    },
+    {
+      "name": "generated_at with trailing newline",
+      "registry": {
+        "schema_version": 1,
+        "version": "2026.12.14-abcdef12",
+        "generated_at": "2026-12-14T10:00:00.000Z\n",
+        "operators": [
+          {
+            "id": "openai",
+            "name": "OpenAI",
+            "url": "https://openai.com",
+            "referral_domains": [
+              "chatgpt.com"
+            ],
+            "utm_sources": [
+              "chatgpt.com"
+            ]
+          },
+          {
+            "id": "xai",
+            "name": "xAI",
+            "referral_domains": [],
+            "utm_sources": []
+          }
+        ],
+        "bots": [
+          {
+            "id": "gptbot",
+            "name": "GPTBot",
+            "operator": "openai",
+            "category": "training",
+            "robots_tokens": [
+              "GPTBot"
+            ],
+            "ua_tokens": [
+              "GPTBot"
+            ],
+            "ip_ranges": [
+              "20.15.240.64/28",
+              "2a06:98c0::/29"
+            ],
+            "respects_robots": true,
+            "docs_url": "https://platform.openai.com/docs/bots"
+          },
+          {
+            "id": "chatgpt-user",
+            "name": "ChatGPT-User",
+            "operator": "openai",
+            "category": "user_fetch",
+            "robots_tokens": [
+              "ChatGPT-User"
+            ],
+            "ua_tokens": [
+              "ChatGPT-User"
+            ],
+            "ip_ranges": [],
+            "respects_robots": null
+          },
+          {
+            "id": "grok-bot",
+            "name": "Grok Bot",
+            "operator": "xai",
+            "category": "ai_other",
+            "robots_tokens": [
+              "Grok Bot"
+            ],
+            "ua_tokens": [],
+            "ip_ranges": [],
+            "respects_robots": false
+          }
+        ],
+        "trusted_proxies": {
+          "cloudflare": [
+            "173.245.48.0/20",
+            "2400:cb00::/32"
+          ]
+        }
+      }
+    },
+    {
+      "name": "token with leading no-break space",
+      "registry": {
+        "schema_version": 1,
+        "version": "2026.12.14-abcdef12",
+        "generated_at": "2026-12-14T10:00:00.000Z",
+        "operators": [
+          {
+            "id": "openai",
+            "name": "OpenAI",
+            "url": "https://openai.com",
+            "referral_domains": [
+              "chatgpt.com"
+            ],
+            "utm_sources": [
+              "chatgpt.com"
+            ]
+          },
+          {
+            "id": "xai",
+            "name": "xAI",
+            "referral_domains": [],
+            "utm_sources": []
+          }
+        ],
+        "bots": [
+          {
+            "id": "gptbot",
+            "name": "GPTBot",
+            "operator": "openai",
+            "category": "training",
+            "robots_tokens": [
+              "GPTBot"
+            ],
+            "ua_tokens": [
+              " GPTBot"
+            ],
+            "ip_ranges": [
+              "20.15.240.64/28",
+              "2a06:98c0::/29"
+            ],
+            "respects_robots": true,
+            "docs_url": "https://platform.openai.com/docs/bots"
+          },
+          {
+            "id": "chatgpt-user",
+            "name": "ChatGPT-User",
+            "operator": "openai",
+            "category": "user_fetch",
+            "robots_tokens": [
+              "ChatGPT-User"
+            ],
+            "ua_tokens": [
+              "ChatGPT-User"
+            ],
+            "ip_ranges": [],
+            "respects_robots": null
+          },
+          {
+            "id": "grok-bot",
+            "name": "Grok Bot",
+            "operator": "xai",
+            "category": "ai_other",
+            "robots_tokens": [
+              "Grok Bot"
+            ],
+            "ua_tokens": [],
+            "ip_ranges": [],
+            "respects_robots": false
+          }
+        ],
+        "trusted_proxies": {
+          "cloudflare": [
+            "173.245.48.0/20",
+            "2400:cb00::/32"
+          ]
+        }
+      }
+    },
+    {
+      "name": "docs_url with space",
+      "registry": {
+        "schema_version": 1,
+        "version": "2026.12.14-abcdef12",
+        "generated_at": "2026-12-14T10:00:00.000Z",
+        "operators": [
+          {
+            "id": "openai",
+            "name": "OpenAI",
+            "url": "https://openai.com",
+            "referral_domains": [
+              "chatgpt.com"
+            ],
+            "utm_sources": [
+              "chatgpt.com"
+            ]
+          },
+          {
+            "id": "xai",
+            "name": "xAI",
+            "referral_domains": [],
+            "utm_sources": []
+          }
+        ],
+        "bots": [
+          {
+            "id": "gptbot",
+            "name": "GPTBot",
+            "operator": "openai",
+            "category": "training",
+            "robots_tokens": [
+              "GPTBot"
+            ],
+            "ua_tokens": [
+              "GPTBot"
+            ],
+            "ip_ranges": [
+              "20.15.240.64/28",
+              "2a06:98c0::/29"
+            ],
+            "respects_robots": true,
+            "docs_url": "https://example.com/a b"
+          },
+          {
+            "id": "chatgpt-user",
+            "name": "ChatGPT-User",
+            "operator": "openai",
+            "category": "user_fetch",
+            "robots_tokens": [
+              "ChatGPT-User"
+            ],
+            "ua_tokens": [
+              "ChatGPT-User"
+            ],
+            "ip_ranges": [],
+            "respects_robots": null
+          },
+          {
+            "id": "grok-bot",
+            "name": "Grok Bot",
+            "operator": "xai",
+            "category": "ai_other",
+            "robots_tokens": [
+              "Grok Bot"
+            ],
+            "ua_tokens": [],
+            "ip_ranges": [],
+            "respects_robots": false
+          }
+        ],
+        "trusted_proxies": {
+          "cloudflare": [
+            "173.245.48.0/20",
+            "2400:cb00::/32"
+          ]
+        }
+      }
+    },
+    {
+      "name": "docs_url non-ascii path",
+      "registry": {
+        "schema_version": 1,
+        "version": "2026.12.14-abcdef12",
+        "generated_at": "2026-12-14T10:00:00.000Z",
+        "operators": [
+          {
+            "id": "openai",
+            "name": "OpenAI",
+            "url": "https://openai.com",
+            "referral_domains": [
+              "chatgpt.com"
+            ],
+            "utm_sources": [
+              "chatgpt.com"
+            ]
+          },
+          {
+            "id": "xai",
+            "name": "xAI",
+            "referral_domains": [],
+            "utm_sources": []
+          }
+        ],
+        "bots": [
+          {
+            "id": "gptbot",
+            "name": "GPTBot",
+            "operator": "openai",
+            "category": "training",
+            "robots_tokens": [
+              "GPTBot"
+            ],
+            "ua_tokens": [
+              "GPTBot"
+            ],
+            "ip_ranges": [
+              "20.15.240.64/28",
+              "2a06:98c0::/29"
+            ],
+            "respects_robots": true,
+            "docs_url": "https://example.com/ü"
+          },
+          {
+            "id": "chatgpt-user",
+            "name": "ChatGPT-User",
+            "operator": "openai",
+            "category": "user_fetch",
+            "robots_tokens": [
+              "ChatGPT-User"
+            ],
+            "ua_tokens": [
+              "ChatGPT-User"
+            ],
+            "ip_ranges": [],
+            "respects_robots": null
+          },
+          {
+            "id": "grok-bot",
+            "name": "Grok Bot",
+            "operator": "xai",
+            "category": "ai_other",
+            "robots_tokens": [
+              "Grok Bot"
+            ],
+            "ua_tokens": [],
+            "ip_ranges": [],
+            "respects_robots": false
+          }
+        ],
+        "trusted_proxies": {
+          "cloudflare": [
+            "173.245.48.0/20",
+            "2400:cb00::/32"
+          ]
+        }
+      }
+    },
+    {
+      "name": "operator url underscore host",
+      "registry": {
+        "schema_version": 1,
+        "version": "2026.12.14-abcdef12",
+        "generated_at": "2026-12-14T10:00:00.000Z",
+        "operators": [
+          {
+            "id": "openai",
+            "name": "OpenAI",
+            "url": "https://a_b.com",
+            "referral_domains": [
+              "chatgpt.com"
+            ],
+            "utm_sources": [
+              "chatgpt.com"
+            ]
+          },
+          {
+            "id": "xai",
+            "name": "xAI",
+            "referral_domains": [],
+            "utm_sources": []
+          }
+        ],
+        "bots": [
+          {
+            "id": "gptbot",
+            "name": "GPTBot",
+            "operator": "openai",
+            "category": "training",
+            "robots_tokens": [
+              "GPTBot"
+            ],
+            "ua_tokens": [
+              "GPTBot"
+            ],
+            "ip_ranges": [
+              "20.15.240.64/28",
+              "2a06:98c0::/29"
+            ],
+            "respects_robots": true,
+            "docs_url": "https://platform.openai.com/docs/bots"
+          },
+          {
+            "id": "chatgpt-user",
+            "name": "ChatGPT-User",
+            "operator": "openai",
+            "category": "user_fetch",
+            "robots_tokens": [
+              "ChatGPT-User"
+            ],
+            "ua_tokens": [
+              "ChatGPT-User"
+            ],
+            "ip_ranges": [],
+            "respects_robots": null
+          },
+          {
+            "id": "grok-bot",
+            "name": "Grok Bot",
+            "operator": "xai",
+            "category": "ai_other",
+            "robots_tokens": [
+              "Grok Bot"
+            ],
+            "ua_tokens": [],
+            "ip_ranges": [],
+            "respects_robots": false
+          }
+        ],
+        "trusted_proxies": {
+          "cloudflare": [
+            "173.245.48.0/20",
+            "2400:cb00::/32"
+          ]
+        }
+      }
+    },
+    {
+      "name": "operator url non-ascii host",
+      "registry": {
+        "schema_version": 1,
+        "version": "2026.12.14-abcdef12",
+        "generated_at": "2026-12-14T10:00:00.000Z",
+        "operators": [
+          {
+            "id": "openai",
+            "name": "OpenAI",
+            "url": "https://ünï.com",
+            "referral_domains": [
+              "chatgpt.com"
+            ],
+            "utm_sources": [
+              "chatgpt.com"
+            ]
+          },
+          {
+            "id": "xai",
+            "name": "xAI",
+            "referral_domains": [],
+            "utm_sources": []
+          }
+        ],
+        "bots": [
+          {
+            "id": "gptbot",
+            "name": "GPTBot",
+            "operator": "openai",
+            "category": "training",
+            "robots_tokens": [
+              "GPTBot"
+            ],
+            "ua_tokens": [
+              "GPTBot"
+            ],
+            "ip_ranges": [
+              "20.15.240.64/28",
+              "2a06:98c0::/29"
+            ],
+            "respects_robots": true,
+            "docs_url": "https://platform.openai.com/docs/bots"
+          },
+          {
+            "id": "chatgpt-user",
+            "name": "ChatGPT-User",
+            "operator": "openai",
+            "category": "user_fetch",
+            "robots_tokens": [
+              "ChatGPT-User"
+            ],
+            "ua_tokens": [
+              "ChatGPT-User"
+            ],
+            "ip_ranges": [],
+            "respects_robots": null
+          },
+          {
+            "id": "grok-bot",
+            "name": "Grok Bot",
+            "operator": "xai",
+            "category": "ai_other",
+            "robots_tokens": [
+              "Grok Bot"
+            ],
+            "ua_tokens": [],
+            "ip_ranges": [],
+            "respects_robots": false
+          }
+        ],
+        "trusted_proxies": {
+          "cloudflare": [
+            "173.245.48.0/20",
+            "2400:cb00::/32"
+          ]
+        }
       }
     },
     {
