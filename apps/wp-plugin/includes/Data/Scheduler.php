@@ -1,6 +1,6 @@
 <?php
 /**
- * Schedules the rollup and retention jobs.
+ * Schedules the rollup, retention and registry sync jobs.
  *
  * @package Crawlward
  */
@@ -15,9 +15,13 @@ defined( 'ABSPATH' ) || exit;
 class Scheduler {
 
 	const SCHEDULES = array(
-		'crawlward_rollup'    => 'hourly',
-		'crawlward_retention' => 'daily',
+		'crawlward_rollup'        => 'hourly',
+		'crawlward_retention'     => 'daily',
+		'crawlward_registry_sync' => 'daily',
 	);
+
+	/** Seconds over which a job's first run is spread at random, so sites don't all fetch at once. */
+	const JITTER = array( 'crawlward_registry_sync' => 86400 );
 
 	/**
 	 * Schedules each job that is not scheduled yet.
@@ -25,7 +29,8 @@ class Scheduler {
 	public static function ensure() {
 		foreach ( self::SCHEDULES as $hook => $recurrence ) {
 			if ( false === wp_next_scheduled( $hook ) ) {
-				wp_schedule_event( time(), $recurrence, $hook );
+				$jitter = isset( self::JITTER[ $hook ] ) ? wp_rand( 0, self::JITTER[ $hook ] ) : 0;
+				wp_schedule_event( time() + $jitter, $recurrence, $hook );
 			}
 		}
 	}

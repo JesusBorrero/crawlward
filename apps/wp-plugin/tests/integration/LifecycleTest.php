@@ -265,6 +265,7 @@ class LifecycleTest extends WP_UnitTestCase {
 	public function test_uninstall_removes_everything() {
 		Activator::activate( false );
 		set_transient( 'crawlward_probe', 1, 3600 );
+		add_option( 'crawlward_registry_sync_lock', time(), '', false );
 		Uninstaller::run();
 		foreach ( Schema::TABLES as $short ) {
 			$this->assertFalse( $this->table_exists( $short ), $short );

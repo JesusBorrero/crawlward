@@ -22,6 +22,7 @@ use Crawlward\Policy\Enforcer;
 use Crawlward\Policy\Robots;
 use Crawlward\Policy\SpoofGate;
 use Crawlward\Registry\Store;
+use Crawlward\Registry\Sync;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -49,6 +50,7 @@ class Plugin {
 		add_action( 'crawlward_rollup', array( Rollup::class, 'hook' ) );
 		add_action( 'crawlward_rollup', array( SpoofGate::class, 'hook' ), 20 );
 		add_action( 'crawlward_retention', array( Retention::class, 'hook' ) );
+		add_action( Sync::HOOK, array( Sync::class, 'hook' ) );
 		add_action( 'upgrader_process_complete', array( __CLASS__, 'upgrader_process_complete' ), 10, 2 );
 		add_filter( 'robots_txt', array( Robots::class, 'filter' ), 100 );
 		add_action( Check::HOOK, array( Check::class, 'hook' ) );
