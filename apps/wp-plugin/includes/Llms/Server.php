@@ -19,6 +19,11 @@ defined( 'ABSPATH' ) || exit;
 class Server {
 
 	/**
+	 * Late, so login walls and private-site plugins on template_redirect run first.
+	 */
+	const SERVE_PRIORITY = 1000;
+
+	/**
 	 * Sends the response: fn( int $status, array $headers, string $body ): bool (false = could not send). Null = default.
 	 *
 	 * @var callable|null
@@ -33,14 +38,28 @@ class Server {
 	public static $terminator = null;
 
 	/**
-	 * Hooks the fallback in, only for the /llms.txt path; priority 1 runs before redirect_canonical's 404 guessing.
+	 * Hooks the fallback in, only for the /llms.txt path.
 	 *
 	 * @param array $server $_SERVER-shaped array.
 	 */
 	public static function register( array $server ) {
 		if ( self::matches( $server ) ) {
-			add_action( 'template_redirect', array( __CLASS__, 'maybe_serve' ), 1 );
+			add_action( 'template_redirect', array( __CLASS__, 'prepare' ), 1 );
+			add_action( 'template_redirect', array( __CLASS__, 'maybe_serve' ), self::SERVE_PRIORITY );
 		}
+	}
+
+	/**
+	 * With the switch on, stops redirect_canonical (priority 10) from redirecting /llms.txt to a similarly named post.
+	 */
+	public static function prepare() {
+		FailSafe::run(
+			function () {
+				if ( Options::flag( Options::settings(), 'llms_txt' ) ) {
+					remove_action( 'template_redirect', 'redirect_canonical' );
+				}
+			}
+		);
 	}
 
 	/**

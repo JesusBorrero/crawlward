@@ -143,8 +143,29 @@ class LlmsServerTest extends WP_UnitTestCase {
 		remove_all_actions( 'template_redirect' );
 		Server::register( array( 'REQUEST_URI' => '/about/' ) );
 		$this->assertFalse( has_action( 'template_redirect', array( Server::class, 'maybe_serve' ) ) );
+		$this->assertFalse( has_action( 'template_redirect', array( Server::class, 'prepare' ) ) );
 		Server::register( array( 'REQUEST_URI' => '/llms.txt' ) );
-		$this->assertSame( 1, has_action( 'template_redirect', array( Server::class, 'maybe_serve' ) ) );
+		$this->assertSame( Server::SERVE_PRIORITY, has_action( 'template_redirect', array( Server::class, 'maybe_serve' ) ) );
+		$this->assertSame( 1, has_action( 'template_redirect', array( Server::class, 'prepare' ) ) );
+	}
+
+	public function test_access_walls_run_first_and_canonical_guessing_is_off() {
+		$this->publish();
+		$this->go_to( '/llms.txt' );
+		remove_all_actions( 'template_redirect' );
+		add_action( 'template_redirect', 'redirect_canonical' );
+		$walled = null;
+		add_action(
+			'template_redirect',
+			function () use ( &$walled ) {
+				$walled = null === $this->response; // A login wall at the default priority sees the request before we answer.
+			}
+		);
+		Server::register( array( 'REQUEST_URI' => '/llms.txt' ) );
+		do_action( 'template_redirect' );
+		$this->assertTrue( $walled );
+		$this->assertFalse( has_action( 'template_redirect', 'redirect_canonical' ) );
+		$this->assertSame( 200, $this->response['status'] );
 	}
 
 	public function test_boot_wires_flush_hooks() {

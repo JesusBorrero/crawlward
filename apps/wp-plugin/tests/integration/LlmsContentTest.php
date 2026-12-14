@@ -282,6 +282,31 @@ class LlmsContentTest extends WP_UnitTestCase {
 		$this->assertNotFalse( get_transient( Content::CACHE ) );
 	}
 
+	public function test_seo_settings_and_plugin_changes_flush() {
+		$this->post( 'alpha' );
+		Content::register_flush_hooks();
+		$changes = array(
+			function () {
+				update_option( 'wpseo_titles', array( 'noindex-post' => true ) );
+			},
+			function () {
+				update_option( 'rank-math-options-titles', array( 'pt_post_custom_robots' => 'on' ) );
+			},
+			function () {
+				do_action( 'activated_plugin', 'wordpress-seo/wp-seo.php', false );
+			},
+			function () {
+				do_action( 'deactivated_plugin', 'wordpress-seo/wp-seo.php', false );
+			},
+		);
+		foreach ( $changes as $i => $change ) {
+			Content::get();
+			$this->assertNotFalse( get_transient( Content::CACHE ), "primed $i" );
+			$change();
+			$this->assertFalse( get_transient( Content::CACHE ), "flushed $i" );
+		}
+	}
+
 	public function test_empty_site_caches_empty_string() {
 		$this->assertSame( '', Content::get() );
 		$this->assertSame( '', get_transient( Content::CACHE ) );

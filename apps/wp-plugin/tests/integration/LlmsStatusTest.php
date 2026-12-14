@@ -39,6 +39,15 @@ class LlmsStatusTest extends WP_UnitTestCase {
 		$this->assertSame( 'discouraged', Status::mode() );
 	}
 
+	public function test_private_site_values_are_discouraged() {
+		foreach ( array( '-1', '-2', '' ) as $value ) {
+			update_option( 'blog_public', $value );
+			$this->assertSame( 'discouraged', Status::mode(), var_export( $value, true ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_var_export
+		}
+		update_option( 'blog_public', '1' );
+		$this->assertSame( 'virtual', Status::mode() );
+	}
+
 	public function test_not_root() {
 		add_filter(
 			'pre_option_home',

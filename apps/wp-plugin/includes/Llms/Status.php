@@ -31,12 +31,12 @@ class Status {
 	}
 
 	/**
-	 * First that applies: discouraged, physical, not_root, plain_permalinks, else virtual (we can serve).
+	 * First that applies: discouraged (anything but a public site), physical, not_root, plain_permalinks, else virtual (we can serve).
 	 *
 	 * @return string
 	 */
 	public static function mode() {
-		if ( '0' === (string) get_option( 'blog_public' ) ) {
+		if ( '1' !== (string) get_option( 'blog_public' ) ) { // '0' Reading setting; negative values: private-site plugins.
 			return 'discouraged';
 		}
 		require_once ABSPATH . 'wp-admin/includes/file.php';

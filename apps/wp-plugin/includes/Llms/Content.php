@@ -137,7 +137,7 @@ class Content {
 	 * Hooks that change what the file would say. They do work only when something is written.
 	 */
 	public static function register_flush_hooks() {
-		$hooks = array( 'transition_post_status', 'save_post', 'deleted_post', 'trashed_post', 'update_option_blogname', 'update_option_blogdescription', 'update_option_blog_public', 'update_option_permalink_structure' );
+		$hooks = array( 'transition_post_status', 'save_post', 'deleted_post', 'trashed_post', 'update_option_blogname', 'update_option_blogdescription', 'update_option_blog_public', 'update_option_permalink_structure', 'update_option_wpseo_titles', 'add_option_wpseo_titles', 'update_option_rank-math-options-titles', 'add_option_rank-math-options-titles', 'activated_plugin', 'deactivated_plugin' );
 		foreach ( $hooks as $hook ) {
 			add_action( $hook, array( __CLASS__, 'flush' ), 10, 0 );
 		}
