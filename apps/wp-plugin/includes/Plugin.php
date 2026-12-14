@@ -14,6 +14,7 @@ use Crawlward\Db\Migrator;
 use Crawlward\Detection\Classifier;
 use Crawlward\Lifecycle\Activator;
 use Crawlward\Lifecycle\Deactivator;
+use Crawlward\Llms\Check;
 use Crawlward\Llms\Content;
 use Crawlward\Llms\Server;
 use Crawlward\Logging\Logger;
@@ -50,6 +51,8 @@ class Plugin {
 		add_action( 'crawlward_retention', array( Retention::class, 'hook' ) );
 		add_action( 'upgrader_process_complete', array( __CLASS__, 'upgrader_process_complete' ), 10, 2 );
 		add_filter( 'robots_txt', array( Robots::class, 'filter' ), 100 );
+		add_action( Check::HOOK, array( Check::class, 'hook' ) );
+		add_action( 'update_option_' . Options::SETTINGS, array( Check::class, 'on_settings_update' ), 10, 2 );
 		Server::register( $_SERVER );
 		Content::register_flush_hooks();
 	}

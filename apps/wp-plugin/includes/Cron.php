@@ -14,5 +14,5 @@ defined( 'ABSPATH' ) || exit;
  */
 class Cron {
 
-	const HOOKS = array( 'crawlward_rollup', 'crawlward_retention', 'crawlward_registry_sync', 'crawlward_weekly_email', 'crawlward_selftest' );
+	const HOOKS = array( 'crawlward_rollup', 'crawlward_retention', 'crawlward_registry_sync', 'crawlward_weekly_email', 'crawlward_selftest', 'crawlward_llms_check' );
 }

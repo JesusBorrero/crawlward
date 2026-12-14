@@ -26,7 +26,7 @@ class Status {
 			'enabled'   => Options::flag( Options::settings(), 'llms_txt' ),
 			'mode'      => self::mode(),
 			'conflicts' => self::conflicts(),
-			'check'     => null,
+			'check'     => self::check(),
 		);
 	}
 
@@ -93,5 +93,15 @@ class Status {
 			$found[] = 'website_llms_txt';
 		}
 		return $found;
+	}
+
+	/**
+	 * Last stored live check, or null.
+	 *
+	 * @return array|null
+	 */
+	private static function check() {
+		$check = get_option( Check::OPTION, null );
+		return is_array( $check ) ? $check : null;
 	}
 }

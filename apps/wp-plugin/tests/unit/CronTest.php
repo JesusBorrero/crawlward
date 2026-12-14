@@ -12,7 +12,7 @@ class CronTest extends TestCase {
 
 	public function test_hooks() {
 		$this->assertSame(
-			array( 'crawlward_rollup', 'crawlward_retention', 'crawlward_registry_sync', 'crawlward_weekly_email', 'crawlward_selftest' ),
+			array( 'crawlward_rollup', 'crawlward_retention', 'crawlward_registry_sync', 'crawlward_weekly_email', 'crawlward_selftest', 'crawlward_llms_check' ),
 			Cron::HOOKS
 		);
 	}

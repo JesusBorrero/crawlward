@@ -16,6 +16,8 @@ use Crawlward\Db\Schema;
 use Crawlward\Lifecycle\Activator;
 use Crawlward\Lifecycle\Deactivator;
 use Crawlward\Lifecycle\Uninstaller;
+use Crawlward\Llms\Check;
+use Crawlward\Llms\Content;
 use Crawlward\Options;
 use Crawlward\Registry\Store;
 use WP_UnitTestCase;
@@ -154,6 +156,7 @@ class LifecycleTest extends WP_UnitTestCase {
 		$site = self::factory()->blog->create();
 		switch_to_blog( $site );
 		Activator::activate( false );
+		update_option( Check::OPTION, array( 'result' => 'ours' ), false );
 		$sub_events = Schema::table_names( $wpdb->prefix )['events'];
 		restore_current_blog();
 		Activator::activate( false );
@@ -162,6 +165,7 @@ class LifecycleTest extends WP_UnitTestCase {
 		switch_to_blog( $site );
 		$this->assertFalse( get_option( Options::POLICY ) );
 		$this->assertFalse( get_option( Options::SPOOF_GATE ) );
+		$this->assertFalse( get_option( Check::OPTION ) );
 		restore_current_blog();
 		wp_delete_site( $site ); // DDL committed the site row; remove it so later tests see one site.
 	}
@@ -281,6 +285,22 @@ class LifecycleTest extends WP_UnitTestCase {
 		$this->assertNotFalse( get_option( Options::SPOOF_GATE ) );
 		Uninstaller::run();
 		$this->assertFalse( get_option( Options::SPOOF_GATE ) );
+	}
+
+	public function test_uninstall_removes_llms_check_and_cache() {
+		Activator::activate( false );
+		update_option( Check::OPTION, array( 'result' => 'ours' ), false );
+		set_transient( Content::CACHE, "# Site\n", DAY_IN_SECONDS );
+		Uninstaller::run();
+		$this->assertFalse( get_option( Check::OPTION ) );
+		$this->assertFalse( get_transient( Content::CACHE ) );
+	}
+
+	public function test_deactivation_clears_llms_check_event() {
+		Activator::activate( false );
+		wp_schedule_single_event( time() + 5, Check::HOOK );
+		Deactivator::deactivate();
+		$this->assertFalse( wp_next_scheduled( Check::HOOK ) );
 	}
 
 	public function test_uninstall_is_idempotent() {
