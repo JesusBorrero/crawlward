@@ -19,6 +19,9 @@ define( 'CRAWLWARD_VERSION', '0.1.0' );
 define( 'CRAWLWARD_FILE', __FILE__ );
 define( 'CRAWLWARD_DIR', __DIR__ . '/' );
 define( 'CRAWLWARD_DB_VERSION', 2 );
+if ( ! defined( 'CRAWLWARD_REGISTRY_URL' ) ) {
+	define( 'CRAWLWARD_REGISTRY_URL', 'https://registry.crawlward.com/registry.json' ); // Override in wp-config.php for staging.
+}
 
 require_once CRAWLWARD_DIR . 'includes/Autoloader.php';
 \Crawlward\Autoloader::register( CRAWLWARD_DIR . 'includes' );

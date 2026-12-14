@@ -44,10 +44,12 @@ class Options {
 			),
 			self::REGISTRY_META     => array(
 				'value'    => array(
-					'version'   => null,
-					'etag'      => null,
-					'last_sync' => null,
-					'source'    => null,
+					'version'      => null,
+					'etag'         => null,
+					'last_sync'    => null,
+					'source'       => null,
+					'last_attempt' => null,
+					'last_error'   => null,
 				),
 				'autoload' => false,
 			),
@@ -127,6 +129,7 @@ class Options {
 			'usage_ping'     => false,
 			'llms_txt'       => false,
 			'enforce'        => false,
+			'registry_sync'  => true,
 		);
 	}
 }

@@ -79,15 +79,18 @@ class OptionsTest extends TestCase {
 				'usage_ping'     => false,
 				'llms_txt'       => false,
 				'enforce'        => false,
+				'registry_sync'  => true,
 			),
 			$d[ Options::SETTINGS ]['value']
 		);
 		$this->assertSame(
 			array(
-				'version'   => null,
-				'etag'      => null,
-				'last_sync' => null,
-				'source'    => null,
+				'version'      => null,
+				'etag'         => null,
+				'last_sync'    => null,
+				'source'       => null,
+				'last_attempt' => null,
+				'last_error'   => null,
 			),
 			$d[ Options::REGISTRY_META ]['value']
 		);
