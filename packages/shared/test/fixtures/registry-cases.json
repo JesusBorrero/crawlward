@@ -2548,7 +2548,7 @@
       }
     },
     {
-      "name": "bots not a list",
+      "name": "bots keyed by id instead of a list",
       "registry": {
         "schema_version": 1,
         "version": "2026.12.14-abcdef12",
@@ -2572,7 +2572,26 @@
             "utm_sources": []
           }
         ],
-        "bots": {},
+        "bots": {
+          "a": {
+            "id": "gptbot",
+            "name": "GPTBot",
+            "operator": "openai",
+            "category": "training",
+            "robots_tokens": [
+              "GPTBot"
+            ],
+            "ua_tokens": [
+              "GPTBot"
+            ],
+            "ip_ranges": [
+              "20.15.240.64/28",
+              "2a06:98c0::/29"
+            ],
+            "respects_robots": true,
+            "docs_url": "https://platform.openai.com/docs/bots"
+          }
+        },
         "trusted_proxies": {
           "cloudflare": [
             "173.245.48.0/20",
