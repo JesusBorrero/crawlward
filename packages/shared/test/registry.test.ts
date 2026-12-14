@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { CATEGORIES, RegistrySchema } from "../src/registry.js";
 import { validRegistry } from "./fixtures.js";
 
@@ -101,5 +103,19 @@ describe("RegistrySchema strictness and fidelity", () => {
   it("returns input unchanged (no transforms)", () => {
     const input = validRegistry();
     expect(RegistrySchema.parse(input)).toEqual(input);
+  });
+});
+
+describe("shared registry cases (also checked by the plugin's PHP Validator)", () => {
+  const cases = JSON.parse(
+    readFileSync(fileURLToPath(new URL("./fixtures/registry-cases.json", import.meta.url)), "utf8"),
+  ) as { valid: { name: string; registry: unknown }[]; invalid: { name: string; registry: unknown }[] };
+
+  it.each(cases.valid.map((c) => [c.name, c.registry]))("accepts %s", (_name, registry) => {
+    expect(issues(registry)).toEqual([]);
+  });
+
+  it.each(cases.invalid.map((c) => [c.name, c.registry]))("rejects %s", (_name, registry) => {
+    expect(issues(registry).length).toBeGreaterThan(0);
   });
 });

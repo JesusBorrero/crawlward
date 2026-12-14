@@ -14,13 +14,24 @@ const CidrSchema = z
     description:
       "IPv4 or IPv6 CIDR. The pattern checks shape only; octet ranges and prefix length are validated by the TypeScript schema.",
   });
-/** Non-empty, no leading/trailing whitespace. A pattern (not a transform) so it survives into JSON Schema. */
-const TokenSchema = z.string().regex(/^\S(?:.*\S)?$/, "must be non-empty with no surrounding whitespace");
+/**
+ * Non-empty, no leading/trailing whitespace, no control characters (robots.txt lines must not be injectable); internal
+ * spaces allowed. A pattern (not a transform) so it survives into JSON Schema. Mirrored by the plugin's PHP Validator.
+ */
+const TokenSchema = z
+  .string()
+  .regex(
+    // eslint-disable-next-line no-control-regex -- matching control characters is the point
+    /^[^\s\x00-\x1F\x7F](?:[^\x00-\x1F\x7F]*[^\s\x00-\x1F\x7F])?$/,
+    "must be non-empty, without surrounding whitespace or control characters",
+  );
+/** http(s) only: these links may be shown in the admin. */
+const HttpUrlSchema = z.url({ protocol: /^https?$/ });
 
 export const OperatorSchema = z.strictObject({
   id: SlugSchema,
   name: z.string().min(1),
-  url: z.url().optional(),
+  url: HttpUrlSchema.optional(),
   referral_domains: z.array(z.string().min(1)),
   utm_sources: z.array(z.string().min(1)),
 });
@@ -37,7 +48,7 @@ export const BotSchema = z.strictObject({
   ua_tokens: z.array(TokenSchema),
   ip_ranges: z.array(CidrSchema),
   respects_robots: z.boolean().nullable(),
-  docs_url: z.url().optional(),
+  docs_url: HttpUrlSchema.optional(),
 });
 export type Bot = z.infer<typeof BotSchema>;
 
@@ -51,7 +62,7 @@ function duplicates(ids: string[]): string[] {
 export const RegistrySchema = z
   .strictObject({
     schema_version: z.literal(1),
-    version: z.string().min(1),
+    version: z.string().regex(/^\d{4}\.\d{2}\.\d{2}/, "must start with YYYY.MM.DD"),
     generated_at: z.iso.datetime(),
     operators: z.array(OperatorSchema),
     bots: z.array(BotSchema),
