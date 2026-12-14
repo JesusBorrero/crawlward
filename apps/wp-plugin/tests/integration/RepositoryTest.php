@@ -183,6 +183,21 @@ class RepositoryTest extends WP_UnitTestCase {
 		$this->assertSame( array(), Repository::top_pages( '2026-11-01', '2026-11-02', 10 ) );
 	}
 
+	public function test_top_pages_excludes_category() {
+		$this->page( '2026-12-11', '/a', 'ai_search', 4 );
+		$this->page( '2026-12-11', '/a', 'seo_search', 7 );
+		$this->page( '2026-12-11', '/g', 'seo_search', 90 );
+		$this->assertSame(
+			array(
+				array(
+					'path'   => '/a',
+					'crawls' => 4,
+				),
+			),
+			Repository::top_pages( '2026-12-10', '2026-12-11', 10, null, 'seo_search' )
+		);
+	}
+
 	public function test_verified_operators_since() {
 		$this->event_days_ago( 2, array( 'operator_id' => 'openai' ) );
 		$this->event_days_ago(

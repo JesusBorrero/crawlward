@@ -100,13 +100,17 @@ class Repository {
 	 * @param string      $from     First day.
 	 * @param string      $to       Last day.
 	 * @param int         $limit    Rows.
-	 * @param string|null $category Only this category.
+	 * @param string|null $category         Only this category.
+	 * @param string|null $exclude_category Leave this category out.
 	 * @return array[] `path`, `crawls`.
 	 */
-	public static function top_pages( $from, $to, $limit, $category = null ) {
+	public static function top_pages( $from, $to, $limit, $category = null, $exclude_category = null ) {
 		global $wpdb;
 		$t      = self::tables();
 		$filter = null === $category ? '' : $wpdb->prepare( ' AND category = %s', $category );
+		if ( null !== $exclude_category ) {
+			$filter .= $wpdb->prepare( ' AND category <> %s', $exclude_category );
+		}
 		return self::ints(
 			$wpdb->get_results(
 				$wpdb->prepare(

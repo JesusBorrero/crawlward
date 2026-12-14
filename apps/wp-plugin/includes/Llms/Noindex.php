@@ -48,4 +48,28 @@ class Noindex {
 		}
 		return $active && $type_noindex;
 	}
+
+	/**
+	 * Whether Yoast SEO or Rank Math marks the post noindex (per-post setting, else the post type default).
+	 *
+	 * @param \WP_Post $post Post.
+	 * @return bool
+	 */
+	public static function is_noindex( \WP_Post $post ) {
+		$type   = $post->post_type;
+		$titles = get_option( 'wpseo_titles' );
+		$yoast  = self::yoast(
+			get_post_meta( $post->ID, '_yoast_wpseo_meta-robots-noindex', true ),
+			defined( 'WPSEO_VERSION' ),
+			is_array( $titles ) && ! empty( $titles[ 'noindex-' . $type ] )
+		);
+		if ( $yoast ) {
+			return true;
+		}
+		$rm      = get_option( 'rank-math-options-titles' );
+		$custom  = is_array( $rm ) && isset( $rm[ 'pt_' . $type . '_custom_robots' ] ) ? $rm[ 'pt_' . $type . '_custom_robots' ] : false;
+		$robots  = is_array( $rm ) && isset( $rm[ 'pt_' . $type . '_robots' ] ) ? $rm[ 'pt_' . $type . '_robots' ] : array();
+		$default = $custom && 'off' !== $custom && is_array( $robots ) && in_array( 'noindex', $robots, true );
+		return self::rank_math( get_post_meta( $post->ID, 'rank_math_robots', true ), class_exists( 'RankMath' ), $default );
+	}
 }
