@@ -20,6 +20,12 @@ defined( 'ABSPATH' ) || exit;
  */
 class Rollup {
 
+	/**
+	 * SQL condition for "the bot really got this page": allowed, not spoofed, 2xx. robots.txt is not a page, and bots
+	 * fetch it all the time. Both daily tables use it, so the ratio and the Pages screen count alike.
+	 */
+	const DELIVERED = "action = 0 AND verification <> 2 AND status BETWEEN 200 AND 299 AND path <> '/robots.txt'";
+
 	/** Rows kept per day in daily_page. */
 	const TOP_PAGES = 500;
 
@@ -101,8 +107,9 @@ class Rollup {
 	 */
 	public static function run_day( $day, \DateTimeZone $tz ) {
 		global $wpdb;
-		$tables = Schema::table_names( $wpdb->prefix );
-		$range  = Days::bounds( $day, $tz );
+		$tables    = Schema::table_names( $wpdb->prefix );
+		$range     = Days::bounds( $day, $tz );
+		$delivered = self::DELIVERED;
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table names come from Schema.
 		$wpdb->query( 'START TRANSACTION' );
 		try {
@@ -111,7 +118,7 @@ class Rollup {
 				$wpdb->prepare(
 					"SELECT bot_id, MAX(operator_id) AS operator_id, MAX(category) AS category,
 						SUM(verification = 1) AS verified, SUM(verification = 0) AS unverifiable,
-						SUM(verification = 2) AS spoofed, SUM(action = 1) AS blocked
+						SUM(verification = 2) AS spoofed, SUM(action = 1) AS blocked, SUM({$delivered}) AS delivered
 					FROM {$tables['events']} WHERE ts >= %s AND ts < %s GROUP BY bot_id",
 					$range['start'],
 					$range['end']
@@ -121,11 +128,11 @@ class Rollup {
 			self::check( is_array( $bots ) );
 			self::insert(
 				$tables['daily_bot'],
-				array( 'day', 'bot_id', 'operator_id', 'category', 'verified', 'unverifiable', 'spoofed', 'blocked' ),
-				array( '%s', '%s', '%s', '%s', '%d', '%d', '%d', '%d' ),
+				array( 'day', 'bot_id', 'operator_id', 'category', 'verified', 'unverifiable', 'spoofed', 'blocked', 'delivered' ),
+				array( '%s', '%s', '%s', '%s', '%d', '%d', '%d', '%d', '%d' ),
 				array_map(
 					function ( $r ) use ( $day ) {
-						return array( $day, $r['bot_id'], $r['operator_id'], $r['category'], (int) $r['verified'], (int) $r['unverifiable'], (int) $r['spoofed'], (int) $r['blocked'] );
+						return array( $day, $r['bot_id'], $r['operator_id'], $r['category'], (int) $r['verified'], (int) $r['unverifiable'], (int) $r['spoofed'], (int) $r['blocked'], (int) $r['delivered'] );
 					},
 					$bots
 				)
@@ -137,7 +144,7 @@ class Rollup {
 				$wpdb->prepare(
 					"SELECT MD5(path) AS hash, MAX(path) AS path, category, COUNT(*) AS crawls
 					FROM {$tables['events']}
-					WHERE ts >= %s AND ts < %s AND action = 0 AND verification <> 2 AND status BETWEEN 200 AND 299
+					WHERE ts >= %s AND ts < %s AND {$delivered}
 					GROUP BY MD5(path), category ORDER BY crawls DESC, hash, category LIMIT %d",
 					$range['start'],
 					$range['end'],

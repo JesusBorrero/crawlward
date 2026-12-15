@@ -27,7 +27,7 @@ class RepositoryTest extends WP_UnitTestCase {
 		parent::tear_down();
 	}
 
-	private function bot( $day, $bot, $operator, $v, $u = 0, $s = 0, $b = 0 ) {
+	private function bot( $day, $bot, $operator, $v, $u = 0, $s = 0, $b = 0, $d = 0 ) {
 		global $wpdb;
 		$wpdb->insert(
 			$this->table( 'daily_bot' ),
@@ -40,6 +40,7 @@ class RepositoryTest extends WP_UnitTestCase {
 				'unverifiable' => $u,
 				'spoofed'      => $s,
 				'blocked'      => $b,
+				'delivered'    => $d,
 			)
 		);
 	}
@@ -60,8 +61,8 @@ class RepositoryTest extends WP_UnitTestCase {
 
 	private function seed_bots() {
 		$this->bot( '2026-12-01', 'gptbot', 'openai', 100 );
-		$this->bot( '2026-12-10', 'gptbot', 'openai', 2, 1, 0, 1 );
-		$this->bot( '2026-12-11', 'gptbot', 'openai', 1, 0, 1, 0 );
+		$this->bot( '2026-12-10', 'gptbot', 'openai', 2, 1, 0, 1, 2 );
+		$this->bot( '2026-12-11', 'gptbot', 'openai', 1, 0, 1, 0, 1 );
 		$this->bot( '2026-12-11', 'googlebot', 'google', 6 );
 		$this->bot( '2026-12-11', 'oai-searchbot', 'openai', 4 );
 	}
@@ -82,6 +83,7 @@ class RepositoryTest extends WP_UnitTestCase {
 					'unverifiable' => 0,
 					'spoofed'      => 0,
 					'blocked'      => 0,
+					'delivered'    => 0,
 				),
 				array(
 					'bot_id'       => 'gptbot',
@@ -91,6 +93,7 @@ class RepositoryTest extends WP_UnitTestCase {
 					'unverifiable' => 1,
 					'spoofed'      => 1,
 					'blocked'      => 1,
+					'delivered'    => 3,
 				),
 				array(
 					'bot_id'       => 'oai-searchbot',
@@ -100,6 +103,7 @@ class RepositoryTest extends WP_UnitTestCase {
 					'unverifiable' => 0,
 					'spoofed'      => 0,
 					'blocked'      => 0,
+					'delivered'    => 0,
 				),
 			),
 			Repository::bot_totals( '2026-12-10', '2026-12-11' )
@@ -117,6 +121,7 @@ class RepositoryTest extends WP_UnitTestCase {
 					'unverifiable' => 1,
 					'spoofed'      => 1,
 					'blocked'      => 1,
+					'delivered'    => 3,
 				),
 				array(
 					'operator_id'  => 'google',
@@ -124,6 +129,7 @@ class RepositoryTest extends WP_UnitTestCase {
 					'unverifiable' => 0,
 					'spoofed'      => 0,
 					'blocked'      => 0,
+					'delivered'    => 0,
 				),
 			),
 			Repository::operator_totals( '2026-12-10', '2026-12-11' )
@@ -140,6 +146,7 @@ class RepositoryTest extends WP_UnitTestCase {
 					'unverifiable' => 1,
 					'spoofed'      => 0,
 					'blocked'      => 1,
+					'delivered'    => 2,
 				),
 				array(
 					'day'          => '2026-12-11',
@@ -147,6 +154,7 @@ class RepositoryTest extends WP_UnitTestCase {
 					'unverifiable' => 0,
 					'spoofed'      => 1,
 					'blocked'      => 0,
+					'delivered'    => 1,
 				),
 			),
 			Repository::bot_series( 'gptbot', '2026-12-10', '2026-12-12' )

@@ -40,6 +40,7 @@ class Migrator {
 		return array(
 			1 => $delta,
 			2 => $delta, // events.behind_proxy (T05).
+			3 => $delta, // daily_bot.delivered (T10).
 		);
 	}
 

@@ -83,6 +83,7 @@ class RollupTest extends WP_UnitTestCase {
 				'unverifiable' => '1',
 				'spoofed'      => '2',
 				'blocked'      => '1',
+				'delivered'    => '4',
 			),
 			$this->bot_row( '2026-12-12', 'gptbot' )
 		);
@@ -104,6 +105,47 @@ class RollupTest extends WP_UnitTestCase {
 		$this->assertSame( $bot, $this->rows( 'daily_bot', 'day, bot_id' ) );
 		$this->assertSame( $page, $this->rows( 'daily_page', 'day, path_hash, category' ) );
 		$this->assertCount( 2, $bot );
+	}
+
+	/** Eight visits, two of them pages the bot really got. */
+	private function mixed_visits() {
+		$ts = array( 'ts' => '2026-12-12 10:00:00' );
+		foreach (
+			array(
+				array( 'path' => '/a' ),
+				array(
+					'path'   => '/b',
+					'status' => 204,
+				),
+				array( 'action' => 1 ),
+				array( 'verification' => 2 ),
+				array( 'status' => 404 ),
+				array( 'status' => 301 ),
+				array( 'status' => 0 ),
+				array( 'path' => '/robots.txt' ),
+			) as $visit
+		) {
+			$this->insert_event( $ts + $visit );
+		}
+	}
+
+	public function test_delivered_counts_only_read_pages() {
+		$this->mixed_visits();
+		Rollup::run( $this->now );
+		$row = $this->bot_row( '2026-12-12', 'gptbot' );
+		$this->assertSame( '2', $row['delivered'] );
+		$this->assertSame( 8, $row['verified'] + $row['unverifiable'] + $row['spoofed'] );
+	}
+
+	public function test_delivered_matches_daily_page() {
+		global $wpdb;
+		$this->mixed_visits();
+		Rollup::run( $this->now );
+		$this->assertSame( array( '/a', '/b' ), $wpdb->get_col( 'SELECT path FROM ' . $this->table( 'daily_page' ) . ' ORDER BY path' ) );
+		$this->assertSame(
+			$wpdb->get_var( 'SELECT SUM(crawls) FROM ' . $this->table( 'daily_page' ) ),
+			$wpdb->get_var( 'SELECT SUM(delivered) FROM ' . $this->table( 'daily_bot' ) )
+		);
 	}
 
 	public function test_daily_page_only_delivered() {

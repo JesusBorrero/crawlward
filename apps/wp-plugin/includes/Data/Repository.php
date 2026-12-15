@@ -17,7 +17,7 @@ defined( 'ABSPATH' ) || exit;
  */
 class Repository {
 
-	const COUNTS = array( 'verified', 'unverifiable', 'spoofed', 'blocked' );
+	const COUNTS = array( 'verified', 'unverifiable', 'spoofed', 'blocked', 'delivered' );
 
 	/**
 	 * Hits per bot from daily_bot, most hits first (hits = verified + unverifiable + spoofed).
@@ -33,7 +33,8 @@ class Repository {
 			$wpdb->get_results(
 				$wpdb->prepare(
 					"SELECT bot_id, MAX(operator_id) AS operator_id, MAX(category) AS category, SUM(verified) AS verified,
-						SUM(unverifiable) AS unverifiable, SUM(spoofed) AS spoofed, SUM(blocked) AS blocked
+						SUM(unverifiable) AS unverifiable, SUM(spoofed) AS spoofed, SUM(blocked) AS blocked,
+						SUM(delivered) AS delivered
 					FROM {$t['daily_bot']} WHERE day BETWEEN %s AND %s
 					GROUP BY bot_id ORDER BY SUM(verified + unverifiable + spoofed) DESC, bot_id",
 					$from,
@@ -58,7 +59,7 @@ class Repository {
 			$wpdb->get_results(
 				$wpdb->prepare(
 					"SELECT operator_id, SUM(verified) AS verified, SUM(unverifiable) AS unverifiable, SUM(spoofed) AS spoofed,
-						SUM(blocked) AS blocked
+						SUM(blocked) AS blocked, SUM(delivered) AS delivered
 					FROM {$t['daily_bot']} WHERE day BETWEEN %s AND %s
 					GROUP BY operator_id ORDER BY SUM(verified + unverifiable + spoofed) DESC, operator_id",
 					$from,
@@ -83,7 +84,7 @@ class Repository {
 		return self::ints(
 			$wpdb->get_results(
 				$wpdb->prepare(
-					"SELECT day, verified, unverifiable, spoofed, blocked FROM {$t['daily_bot']}
+					"SELECT day, verified, unverifiable, spoofed, blocked, delivered FROM {$t['daily_bot']}
 					WHERE bot_id = %s AND day BETWEEN %s AND %s ORDER BY day",
 					$bot_id,
 					$from,
