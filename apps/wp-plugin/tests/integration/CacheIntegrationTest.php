@@ -263,14 +263,22 @@ class CacheIntegrationTest extends WP_UnitTestCase {
 		$this->assertContains( 'GPTBot', $this->one->tokens );
 	}
 
-	/** Deleted and installed again: its list starts empty, which is not the user removing our entries. */
-	public function test_reinstalled_cache_plugin_is_configured_again() {
+	/** Reinstalled or "restore defaults": nothing of ours is left, which is not the user removing single entries. */
+	public function test_reset_cache_plugin_is_configured_again() {
 		$this->skip_on_multisite();
 		self::flip( true );
-		$this->one->tokens = array();
-		do_action( 'activated_plugin', 'one/one.php', false );
-		do_action( SelfTest::ONCE_HOOK );
-		$this->assertSame( self::tokens(), $this->one->tokens );
+		$this->one->tokens = array( 'MyBot' );
+		Integration::reconcile();
+		$this->assertSame( array_merge( array( 'MyBot' ), self::tokens() ), $this->one->tokens );
+	}
+
+	public function test_tokens_the_plugin_cannot_hold_are_left_out() {
+		$this->skip_on_multisite();
+		$this->one->refuses = array( 'GPTBot' );
+		self::flip( true );
+		$this->assertNotContains( 'GPTBot', $this->one->tokens );
+		$this->assertContains( 'ClaudeBot', $this->one->tokens );
+		$this->assertContains( 'GPTBot', $this->two->tokens );
 	}
 
 	public function test_plugin_changes_schedule_selftest() {

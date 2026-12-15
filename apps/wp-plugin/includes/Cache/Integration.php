@@ -21,7 +21,13 @@ class Integration {
 	const SETTING = 'cache_autoconfig';
 
 	/** Adapter classes. */
-	const DEFAULTS = array();
+	const DEFAULTS = array(
+		Adapter\WpRocket::class,
+		Adapter\LiteSpeed::class,
+		Adapter\W3TotalCache::class,
+		Adapter\WpSuperCache::class,
+		Adapter\WpFastestCache::class,
+	);
 
 	/** Actions cache plugins fire when their settings are saved. */
 	const SETTINGS_HOOKS = array( 'update_option_wp_rocket_settings', 'w3tc_config_save', 'litespeed_update_confs', 'update_option_WpFastestCache', 'update_option_WpFastestCacheExclude' );
@@ -32,7 +38,6 @@ class Integration {
 		'applied'        => null,
 		'error'          => null,
 		'pending_revert' => false,
-		'reinstalled'    => false,
 	);
 
 	/**
@@ -55,12 +60,13 @@ class Integration {
 	public static function register() {
 		add_action( 'update_option_' . Options::SETTINGS, array( __CLASS__, 'on_settings_update' ), 10, 2 );
 		add_action( 'crawlward_registry_installed', array( __CLASS__, 'hook' ), 10, 0 );
-		add_action( 'activated_plugin', array( __CLASS__, 'on_activated_plugin' ) );
+		add_action( 'activated_plugin', array( __CLASS__, 'on_plugin_change' ) );
 		add_action( 'deactivated_plugin', array( __CLASS__, 'on_plugin_change' ) );
 		add_action( 'upgrader_process_complete', array( __CLASS__, 'on_upgrade' ), 10, 2 );
 		foreach ( self::SETTINGS_HOOKS as $hook ) {
 			add_action( $hook, array( __CLASS__, 'on_cache_settings' ), 10, 0 );
 		}
+		add_filter( 'rocket_cache_reject_ua', array( Adapter\WpRocket::class, 'filter' ) );
 		// Before every self-test, so it measures the current configuration.
 		add_action( SelfTest::HOOK, array( __CLASS__, 'hook' ), 5, 0 );
 		add_action( SelfTest::ONCE_HOOK, array( __CLASS__, 'hook' ), 5, 0 );
@@ -221,26 +227,8 @@ class Integration {
 	}
 
 	/**
-	 * A cache plugin was activated. It is only fully loaded on the next request, so the work waits for the scheduled run.
-	 *
-	 * @param string $plugin Plugin basename.
-	 */
-	public static function on_activated_plugin( $plugin ) {
-		FailSafe::run(
-			function () use ( $plugin ) {
-				foreach ( self::adapters() as $adapter ) {
-					$record = $adapter->basename() === $plugin ? self::record( $adapter->id() ) : null;
-					if ( null !== $record ) {
-						self::save( $adapter->id(), array_merge( $record, array( 'reinstalled' => true ) ) );
-					}
-				}
-			}
-		);
-		self::on_plugin_change( $plugin );
-	}
-
-	/**
-	 * Re-tests when the plugin that changed is a cache plugin.
+	 * Reconfigures and re-tests when the plugin that changed is a cache plugin. An activated plugin is only fully loaded
+	 * on the next request, so the work waits for the scheduled run.
 	 *
 	 * @param string $plugin Plugin basename.
 	 */
@@ -299,12 +287,14 @@ class Integration {
 		if ( null !== $problem ) {
 			throw new AdapterError( $problem ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- recorded by guarded(), never printed.
 		}
+		$wanted   = array_values( array_filter( $wanted, array( $adapter, 'accepts' ) ) );
 		$current  = $adapter->current();
 		$recorded = $record['added'];
 		$declined = $record['declined'];
 		if ( null !== $record['error'] ) {
 			$recorded = array_values( array_intersect( $recorded, $current ) ); // Never written, not removed by the user.
-		} elseif ( $record['reinstalled'] && array() === array_intersect( $recorded, $current ) ) {
+		} elseif ( array() !== $recorded && array() === array_intersect( $recorded, $current ) ) {
+			// Reinstalled or reset to its defaults, not single entries removed by the user.
 			$recorded = array();
 			$declined = array();
 		}

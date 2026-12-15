@@ -30,6 +30,9 @@ class FakeAdapter implements Adapter {
 	/** @var bool Whether a failing write() still changed the list. */
 	public $fails_after_write = false;
 
+	/** @var string[] Tokens the plugin cannot hold. */
+	public $refuses = array();
+
 	/** @var int */
 	public $writes = 0;
 
@@ -56,6 +59,10 @@ class FakeAdapter implements Adapter {
 
 	public function problem() {
 		return $this->problem;
+	}
+
+	public function accepts( $token ) {
+		return ! in_array( $token, $this->refuses, true );
 	}
 
 	public function current() {

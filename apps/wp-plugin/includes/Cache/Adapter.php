@@ -51,6 +51,14 @@ interface Adapter {
 	public function problem();
 
 	/**
+	 * Whether the plugin can hold this token safely.
+	 *
+	 * @param string $token Plain token.
+	 * @return bool
+	 */
+	public function accepts( $token );
+
+	/**
 	 * Tokens in the list now, the user's and ours, unescaped.
 	 *
 	 * @return string[]
