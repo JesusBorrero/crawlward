@@ -26,6 +26,8 @@ class Options {
 	const RANGES_PREFIX     = 'crawlward_ranges_';
 	const ROLLUP_LAST_DAY   = 'crawlward_rollup_last_day';
 	const SPOOF_GATE        = 'crawlward_spoof_gate';
+	const REFERRALS_SINCE   = 'crawlward_referrals_since';
+	const REFERRAL_CHECK    = 'crawlward_referral_check';
 
 	/**
 	 * Every option this plugin adds on activation, with its default value and autoload flag.
@@ -123,14 +125,15 @@ class Options {
 	 */
 	private static function default_settings() {
 		return array(
-			'retention_days'   => 30,
-			'email_enabled'    => false,
-			'trusted_header'   => null,
-			'usage_ping'       => false,
-			'llms_txt'         => false,
-			'enforce'          => false,
-			'registry_sync'    => true,
-			'cache_autoconfig' => false,
+			'retention_days'    => 30,
+			'email_enabled'     => false,
+			'trusted_header'    => null,
+			'usage_ping'        => false,
+			'llms_txt'          => false,
+			'enforce'           => false,
+			'registry_sync'     => true,
+			'cache_autoconfig'  => false,
+			'referral_tracking' => true,
 		);
 	}
 }

@@ -324,6 +324,15 @@ class LifecycleTest extends WP_UnitTestCase {
 		$this->assertFalse( wp_next_scheduled( Check::HOOK ) );
 	}
 
+	public function test_uninstall_removes_referral_data() {
+		Activator::activate( false );
+		update_option( Options::REFERRALS_SINCE, '2026-12-01', false );
+		update_option( Options::REFERRAL_CHECK, array( 'result' => 'ok' ), false );
+		Uninstaller::run();
+		$this->assertFalse( get_option( Options::REFERRALS_SINCE ) );
+		$this->assertFalse( get_option( Options::REFERRAL_CHECK ) );
+	}
+
 	public function test_uninstall_is_idempotent() {
 		Activator::activate( false );
 		Uninstaller::run();

@@ -224,6 +224,102 @@ class Repository {
 	}
 
 	/**
+	 * Visitors sent per operator, most first.
+	 *
+	 * @param string $from First day.
+	 * @param string $to   Last day.
+	 * @return array<string,int>
+	 */
+	public static function referral_totals( $from, $to ) {
+		global $wpdb;
+		$t    = self::tables();
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT operator_id, SUM(visits) AS visits FROM {$t['daily_referral']} WHERE day BETWEEN %s AND %s
+				GROUP BY operator_id ORDER BY SUM(visits) DESC, operator_id",
+				$from,
+				$to
+			),
+			ARRAY_A
+		);
+		return array_map( 'intval', array_column( (array) $rows, 'visits', 'operator_id' ) );
+	}
+
+	/**
+	 * Visitors sent by AI companies to given pages; pages without any are absent.
+	 *
+	 * @param string   $from  First day.
+	 * @param string   $to    Last day.
+	 * @param string[] $paths Stored paths (EventRow::path() form).
+	 * @return array<string,int>
+	 */
+	public static function page_visits( $from, $to, array $paths ) {
+		global $wpdb;
+		if ( array() === $paths ) {
+			return array();
+		}
+		$t      = self::tables();
+		$hashes = array_map( 'md5', $paths );
+		$in     = implode( ',', array_fill( 0, count( $hashes ), 'UNHEX(%s)' ) );
+		// phpcs:disable WordPress.DB.PreparedSQLPlaceholders -- one placeholder per path.
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT LOWER(HEX(path_hash)) AS hash, SUM(visits) AS visits FROM {$t['daily_referral']}
+				WHERE day BETWEEN %s AND %s AND path_hash IN ({$in}) GROUP BY path_hash",
+				array_merge( array( $from, $to ), $hashes )
+			),
+			ARRAY_A
+		);
+		// phpcs:enable WordPress.DB.PreparedSQLPlaceholders
+		$visits = array_column( (array) $rows, 'visits', 'hash' );
+		$out    = array();
+		foreach ( $paths as $path ) {
+			if ( isset( $visits[ md5( $path ) ] ) ) {
+				$out[ $path ] = (int) $visits[ md5( $path ) ];
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Pages with most visitors from AI companies. Leaves out the '' rows ("other pages", see Counter::MAX_ROWS).
+	 *
+	 * @param string $from  First day.
+	 * @param string $to    Last day.
+	 * @param int    $limit Rows.
+	 * @return array[] `path`, `visits`.
+	 */
+	public static function referred_pages( $from, $to, $limit ) {
+		global $wpdb;
+		$t = self::tables();
+		return self::ints(
+			$wpdb->get_results(
+				$wpdb->prepare(
+					"SELECT MAX(path) AS path, SUM(visits) AS visits FROM {$t['daily_referral']}
+					WHERE day BETWEEN %s AND %s AND path <> ''
+					GROUP BY path_hash ORDER BY SUM(visits) DESC, MAX(path) LIMIT %d",
+					$from,
+					$to,
+					(int) $limit
+				),
+				ARRAY_A
+			)
+		);
+	}
+
+	/**
+	 * First day from $from on with a visitor from an AI company.
+	 *
+	 * @param string $from First day to look at.
+	 * @return string|null
+	 */
+	public static function first_referral_day( $from ) {
+		global $wpdb;
+		$t = self::tables();
+		return $wpdb->get_var( $wpdb->prepare( "SELECT MIN(day) FROM {$t['daily_referral']} WHERE day >= %s AND visits > 0", $from ) );
+	}
+
+	/**
 	 * Table names.
 	 *
 	 * @return array<string,string>
@@ -255,7 +351,7 @@ class Repository {
 			return array();
 		}
 		foreach ( $rows as &$row ) {
-			foreach ( array_merge( self::COUNTS, array( 'crawls' ) ) as $key ) {
+			foreach ( array_merge( self::COUNTS, array( 'crawls', 'visits' ) ) as $key ) {
 				if ( isset( $row[ $key ] ) ) {
 					$row[ $key ] = (int) $row[ $key ];
 				}

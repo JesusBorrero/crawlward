@@ -297,4 +297,77 @@ class RepositoryTest extends WP_UnitTestCase {
 			Repository::days_with_data()
 		);
 	}
+
+	private function referral( $day, $operator, $path, $visits ) {
+		global $wpdb;
+		$wpdb->insert(
+			$this->table( 'daily_referral' ),
+			array(
+				'day'         => $day,
+				'operator_id' => $operator,
+				'path_hash'   => md5( $path, true ),
+				'path'        => $path,
+				'visits'      => $visits,
+			)
+		);
+	}
+
+	private function seed_referrals() {
+		$this->referral( '2026-12-01', 'openai', '/old', 9 );
+		$this->referral( '2026-12-10', 'openai', '/a', 2 );
+		$this->referral( '2026-12-11', 'openai', '/a', 1 );
+		$this->referral( '2026-12-11', 'perplexity', '/a', 1 );
+		$this->referral( '2026-12-11', 'openai', '/A', 5 );
+		$this->referral( '2026-12-11', 'openai', '', 20 );
+	}
+
+	public function test_referral_totals() {
+		$this->assertSame( array(), Repository::referral_totals( '2026-12-10', '2026-12-11' ) );
+		$this->seed_referrals();
+		$this->assertSame(
+			array(
+				'openai'     => 28,
+				'perplexity' => 1,
+			),
+			Repository::referral_totals( '2026-12-10', '2026-12-11' )
+		);
+	}
+
+	public function test_page_visits() {
+		$this->seed_referrals();
+		$this->assertSame(
+			array(
+				'/a' => 4,
+				'/A' => 5,
+			),
+			Repository::page_visits( '2026-12-10', '2026-12-11', array( '/a', '/A', '/none' ) )
+		);
+		$this->assertSame( array(), Repository::page_visits( '2026-12-10', '2026-12-11', array() ) );
+	}
+
+	public function test_referred_pages() {
+		$this->seed_referrals();
+		$this->assertSame(
+			array(
+				array(
+					'path'   => '/A',
+					'visits' => 5,
+				),
+				array(
+					'path'   => '/a',
+					'visits' => 4,
+				),
+			),
+			Repository::referred_pages( '2026-12-10', '2026-12-11', 10 )
+		);
+		$this->assertCount( 1, Repository::referred_pages( '2026-12-10', '2026-12-11', 1 ) );
+	}
+
+	public function test_first_referral_day() {
+		$this->assertNull( Repository::first_referral_day( '2026-12-01' ) );
+		$this->seed_referrals();
+		$this->assertSame( '2026-12-01', Repository::first_referral_day( '2026-12-01' ) );
+		$this->assertSame( '2026-12-10', Repository::first_referral_day( '2026-12-02' ) );
+		$this->assertNull( Repository::first_referral_day( '2026-12-12' ) );
+	}
 }

@@ -23,6 +23,7 @@ use Crawlward\Logging\Logger;
 use Crawlward\Policy\Enforcer;
 use Crawlward\Policy\Robots;
 use Crawlward\Policy\SpoofGate;
+use Crawlward\Referrals\Tracking;
 use Crawlward\Registry\Store;
 use Crawlward\Registry\Sync;
 
@@ -58,6 +59,7 @@ class Plugin {
 		add_action( Check::HOOK, array( Check::class, 'hook' ) );
 		add_action( 'update_option_' . Options::SETTINGS, array( Check::class, 'on_settings_update' ), 10, 2 );
 		Integration::register();
+		add_action( 'update_option_' . Options::SETTINGS, array( Tracking::class, 'on_settings_update' ), 10, 2 );
 		add_action( SelfTest::HOOK, array( SelfTest::class, 'hook' ) );
 		add_action( SelfTest::ONCE_HOOK, array( SelfTest::class, 'hook' ) );
 		Server::register( $_SERVER );
