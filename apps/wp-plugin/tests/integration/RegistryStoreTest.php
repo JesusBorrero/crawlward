@@ -206,8 +206,32 @@ class RegistryStoreTest extends WP_UnitTestCase {
 		Store::install( self::snapshot() );
 		self::downgrade_to_format_1();
 		Store::ensure_current();
-		$this->assertSame( 2, get_option( Options::MATCHER )['format'] );
+		$this->assertSame( 3, get_option( Options::MATCHER )['format'] );
 		$this->assertSame( array( 'GPTBot' ), get_option( Options::REGISTRY_INDEX )['bots']['gptbot']['robots'] );
+	}
+
+	public function test_format_2_matcher_rebuilt() {
+		Store::install( self::snapshot() );
+		$matcher           = get_option( Options::MATCHER );
+		$matcher['format'] = 2;
+		update_option( Options::MATCHER, $matcher, true );
+		$index = get_option( Options::REGISTRY_INDEX );
+		unset( $index['bots']['gptbot']['ua_tokens'] );
+		update_option( Options::REGISTRY_INDEX, $index, false );
+		Store::ensure_current();
+		$this->assertSame( array( 'GPTBot' ), get_option( Options::REGISTRY_INDEX )['bots']['gptbot']['ua_tokens'] );
+	}
+
+	public function test_install_fires_action() {
+		$seen = array();
+		add_action(
+			'crawlward_registry_installed',
+			function ( $index ) use ( &$seen ) {
+				$seen[] = array( $index, get_option( Options::REGISTRY_META )['version'] );
+			}
+		);
+		Store::install( self::snapshot() );
+		$this->assertSame( array( array( get_option( Options::REGISTRY_INDEX ), self::snapshot()['version'] ) ), $seen );
 	}
 
 	public function test_ensure_current_keeps_current_format() {
@@ -235,7 +259,7 @@ class RegistryStoreTest extends WP_UnitTestCase {
 				'plugins' => array( plugin_basename( CRAWLWARD_FILE ) ),
 			)
 		);
-		$this->assertSame( 2, get_option( Options::MATCHER )['format'] );
+		$this->assertSame( 3, get_option( Options::MATCHER )['format'] );
 	}
 
 	public function test_ensure_current_installs_when_matcher_missing() {

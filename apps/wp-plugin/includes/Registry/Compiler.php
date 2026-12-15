@@ -18,7 +18,7 @@ defined( 'ABSPATH' ) || exit;
 class Compiler {
 
 	/** Layout of the stored options; a stored matcher with another (or no) format is rebuilt from the bundle. */
-	const FORMAT = 2;
+	const FORMAT = 3;
 
 	/**
 	 * Compiles a registry.
@@ -51,6 +51,7 @@ class Compiler {
 				'category'   => isset( $bot['category'] ) ? (string) $bot['category'] : 'ai_other',
 				'has_ranges' => array() !== $cidrs,
 				'robots'     => self::strings( isset( $bot['robots_tokens'] ) ? $bot['robots_tokens'] : array() ),
+				'ua_tokens'  => self::strings( isset( $bot['ua_tokens'] ) ? $bot['ua_tokens'] : array() ), // Original spelling, for cache plugins (T09).
 			);
 		}
 		$matcher = Matcher::compile( $registry['bots'] );

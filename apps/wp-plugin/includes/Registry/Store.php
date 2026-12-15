@@ -53,6 +53,13 @@ class Store {
 			),
 			false
 		);
+
+		/**
+		 * Fires after registry data was installed.
+		 *
+		 * @param array $index The stored registry index.
+		 */
+		do_action( 'crawlward_registry_installed', $compiled['index'] );
 	}
 
 	/**
