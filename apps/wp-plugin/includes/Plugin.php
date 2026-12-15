@@ -7,6 +7,7 @@
 
 namespace Crawlward;
 
+use Crawlward\Cache\SelfTest;
 use Crawlward\Data\Retention;
 use Crawlward\Data\Rollup;
 use Crawlward\Data\Scheduler;
@@ -78,6 +79,14 @@ class Plugin {
 			)
 		);
 		if ( null !== Request::classification() ) {
+			if ( SelfTest::BOT_ID === Request::classification()->bot_id ) { // Our own visit: never blocked, never logged.
+				FailSafe::run(
+					function () use ( $server ) {
+						SelfTest::respond( $server );
+					}
+				);
+				return;
+			}
 			add_action( 'shutdown', array( Logger::class, 'shutdown' ) );
 			FailSafe::run(
 				function () use ( $server ) {

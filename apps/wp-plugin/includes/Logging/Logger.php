@@ -7,6 +7,7 @@
 
 namespace Crawlward\Logging;
 
+use Crawlward\Cache\SelfTest;
 use Crawlward\Db\Schema;
 use Crawlward\FailSafe;
 use Crawlward\Request;
@@ -33,13 +34,13 @@ class Logger {
 	}
 
 	/**
-	 * Inserts one row for the classified request. Skips cron requests and repeated calls.
+	 * Inserts one row for the classified request. Skips our own self-test, cron requests and repeated calls.
 	 *
 	 * @param int|null $status HTTP status served; null reads http_response_code().
 	 */
 	public static function on_shutdown( $status = null ) {
 		$classification = Request::classification();
-		if ( self::$written || null === $classification || wp_doing_cron() ) {
+		if ( self::$written || null === $classification || SelfTest::BOT_ID === $classification->bot_id || wp_doing_cron() ) {
 			return;
 		}
 		self::$written = true;

@@ -7,6 +7,7 @@
 
 namespace Crawlward\Policy;
 
+use Crawlward\Cache\SelfTest;
 use Crawlward\Options;
 use Crawlward\Request;
 
@@ -38,7 +39,7 @@ class Enforcer {
 	 */
 	public static function enforce( array $server ) {
 		$c = Request::classification();
-		if ( null === $c || ! Options::enforcing( Options::settings() ) || self::is_robots_request( $server ) ) {
+		if ( null === $c || SelfTest::BOT_ID === $c->bot_id || ! Options::enforcing( Options::settings() ) || self::is_robots_request( $server ) ) {
 			return;
 		}
 		$now      = isset( $server['REQUEST_TIME'] ) && is_numeric( $server['REQUEST_TIME'] ) ? (int) $server['REQUEST_TIME'] : time();
