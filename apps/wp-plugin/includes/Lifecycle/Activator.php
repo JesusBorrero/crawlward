@@ -7,6 +7,7 @@
 
 namespace Crawlward\Lifecycle;
 
+use Crawlward\Cache\SelfTest;
 use Crawlward\Data\Scheduler;
 use Crawlward\Db\Migrator;
 use Crawlward\Options;
@@ -48,5 +49,6 @@ class Activator {
 		delete_transient( Store::FAILED_TRANSIENT );
 		Store::install_bundled_if_newer();
 		Scheduler::ensure();
+		SelfTest::schedule_soon(); // So the Health screen has a result on its first visit.
 	}
 }

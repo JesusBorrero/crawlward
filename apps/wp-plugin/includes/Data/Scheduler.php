@@ -1,6 +1,6 @@
 <?php
 /**
- * Schedules the rollup, retention and registry sync jobs.
+ * Schedules the rollup, retention, registry sync and coverage self-test jobs.
  *
  * @package Crawlward
  */
@@ -18,10 +18,14 @@ class Scheduler {
 		'crawlward_rollup'        => 'hourly',
 		'crawlward_retention'     => 'daily',
 		'crawlward_registry_sync' => 'daily',
+		'crawlward_selftest'      => 'weekly',
 	);
 
 	/** Seconds over which a job's first run is spread at random, so sites don't all fetch at once. */
-	const JITTER = array( 'crawlward_registry_sync' => 86400 );
+	const JITTER = array(
+		'crawlward_registry_sync' => 86400,
+		'crawlward_selftest'      => 604800,
+	);
 
 	/**
 	 * Schedules each job that is not scheduled yet.

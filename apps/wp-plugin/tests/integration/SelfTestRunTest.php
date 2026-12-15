@@ -1,0 +1,217 @@
+<?php
+/**
+ * Running the coverage self-test.
+ *
+ * @package Crawlward
+ */
+
+namespace Crawlward\Tests\Integration;
+
+use Crawlward\Cache\SelfTest;
+use WP_Error;
+use WP_UnitTestCase;
+
+class SelfTestRunTest extends WP_UnitTestCase {
+
+	/** @var array[] Requests made (url, args). */
+	private $requests = array();
+
+	public function tear_down() {
+		wp_clear_scheduled_hook( SelfTest::ONCE_HOOK );
+		parent::tear_down();
+	}
+
+	/** Answers loopbacks with $answer( $n, $live ), where $live is what a site without any cache would send. */
+	private function site( callable $answer ) {
+		$this->requests = array();
+		add_filter(
+			'pre_http_request',
+			function ( $pre, $args, $url ) use ( $answer ) {
+				$echo             = SelfTest::echo_value( array( 'HTTP_X_CRAWLWARD_PROBE' => $args['headers'][ SelfTest::PROBE_HEADER ] ) );
+				$this->requests[] = array( $url, $args );
+				return $answer( count( $this->requests ), self::http( 200, null === $echo ? array() : array( 'x-crawlward' => $echo ) ) );
+			},
+			10,
+			3
+		);
+	}
+
+	private static function http( $code, array $headers = array() ) {
+		return array(
+			'headers'  => $headers,
+			'body'     => '',
+			'response' => array(
+				'code'    => $code,
+				'message' => '',
+			),
+			'cookies'  => array(),
+			'filename' => null,
+		);
+	}
+
+	private static function live() {
+		return function ( $n, $live ) {
+			return $live;
+		};
+	}
+
+	private static function verdicts( array $page ) {
+		return array_column( $page['results'], 'result' );
+	}
+
+	public function test_unknown_before_first_run() {
+		$this->assertSame( 'unknown', SelfTest::result()['result'] );
+		update_option( SelfTest::OPTION, 'garbage' );
+		$this->assertSame( 'unknown', SelfTest::result()['result'] );
+	}
+
+	public function test_ok() {
+		$post = self::factory()->post->create();
+		$this->site( self::live() );
+		$run = SelfTest::run( 1700000000 );
+		$this->assertSame( 'ok', $run['result'] );
+		$this->assertSame( 1700000000, $run['time'] );
+		$this->assertSame( array( home_url( '/' ), get_permalink( $post ) ), array_column( $run['pages'], 'url' ) );
+		$this->assertSame( array( 'ok', 'ok' ), self::verdicts( $run['pages'][0] ) );
+		$this->assertSame( array( 'ok', 'ok' ), self::verdicts( $run['pages'][1] ) );
+		$this->assertSame( array( home_url( '/' ), home_url( '/' ), get_permalink( $post ), get_permalink( $post ) ), array_column( $this->requests, 0 ) );
+		$this->assertSame( 'Crawlward-SelfTest/' . CRAWLWARD_VERSION, $this->requests[0][1]['user-agent'] );
+		$this->assertSame( $run, SelfTest::result() );
+		global $wpdb;
+		$this->assertContains( $wpdb->get_var( $wpdb->prepare( "SELECT autoload FROM {$wpdb->options} WHERE option_name = %s", SelfTest::OPTION ) ), array( 'no', 'off' ) );
+	}
+
+	public function test_cached_on_second_request() {
+		$first = null;
+		$this->site(
+			function ( $n, $live ) use ( &$first ) {
+				$first = 1 === $n ? $live : $first;
+				return $first; // A cache that stored the first answer, headers included.
+			}
+		);
+		$run = SelfTest::run();
+		$this->assertSame( 'cached', $run['result'] );
+		$this->assertSame( array( 'ok', 'cached' ), self::verdicts( $run['pages'][0] ) );
+	}
+
+	public function test_no_posts_home_only() {
+		$this->site( self::live() );
+		$this->assertCount( 1, SelfTest::run()['pages'] );
+		$this->assertCount( 2, $this->requests );
+	}
+
+	public function test_newest_public_post_used() {
+		self::factory()->post->create( array( 'post_date' => '2020-01-01 00:00:00' ) );
+		$newest = self::factory()->post->create( array( 'post_date' => '2021-01-01 00:00:00' ) );
+		self::factory()->post->create(
+			array(
+				'post_date'     => '2022-01-01 00:00:00',
+				'post_password' => 'x',
+			)
+		);
+		self::factory()->post->create( array( 'post_status' => 'draft' ) );
+		$this->site( self::live() );
+		$this->assertSame( get_permalink( $newest ), SelfTest::run()['pages'][1]['url'] );
+	}
+
+	public function test_error_and_redirect() {
+		$this->site(
+			function ( $n ) {
+				return 1 === $n ? new WP_Error( 'http_request_failed', 'refused' ) : self::http( 301 );
+			}
+		);
+		$run = SelfTest::run();
+		$this->assertSame( 'error', $run['result'] );
+		$this->assertSame(
+			array(
+				array(
+					'result' => 'error',
+					'reason' => 'unreachable',
+					'http'   => 0,
+				),
+				array(
+					'result' => 'error',
+					'reason' => 'redirect',
+					'http'   => 301,
+				),
+			),
+			$run['pages'][0]['results']
+		);
+	}
+
+	public function test_fresh_nonce_per_request_and_removed_after() {
+		self::factory()->post->create();
+		$this->site( self::live() );
+		SelfTest::run();
+		$nonces = array();
+		foreach ( $this->requests as $request ) {
+			$nonces[] = $request[1]['headers'][ SelfTest::PROBE_HEADER ];
+		}
+		$this->assertCount( 4, array_unique( $nonces ) );
+		$this->assertFalse( get_option( SelfTest::NONCE ) );
+		$this->assertFalse( get_transient( SelfTest::LOCK ) );
+	}
+
+	public function test_lock() {
+		set_transient( SelfTest::LOCK, 1, 120 );
+		$this->site( self::live() );
+		$this->assertSame( 'unknown', SelfTest::run()['result'] );
+		$this->assertSame( array(), $this->requests );
+	}
+
+	public function test_lock_released_when_a_run_throws() {
+		$this->site(
+			function () {
+				throw new \RuntimeException( 'boom' );
+			}
+		);
+		SelfTest::hook();
+		$this->assertFalse( get_transient( SelfTest::LOCK ) );
+		$this->assertFalse( get_option( SelfTest::NONCE ) );
+	}
+
+	public function test_cache_headers_kept_and_host_detected() {
+		$this->site(
+			function ( $n, $live ) {
+				$live['headers'] += array(
+					'cf-cache-status' => 'HIT',
+					'age'             => '12',
+					'x-cache'         => str_repeat( 'h', 300 ),
+					'set-cookie'      => 'secret',
+				);
+				return $live;
+			}
+		);
+		$run = SelfTest::run();
+		$this->assertSame(
+			array(
+				'age'             => '12',
+				'cf-cache-status' => 'HIT',
+				'x-cache'         => str_repeat( 'h', 100 ),
+			),
+			$run['pages'][0]['cache_headers']
+		);
+		$this->assertSame( array( 'cloudflare' ), $run['hosts'] );
+	}
+
+	public function test_schedule_soon_not_duplicated() {
+		SelfTest::schedule_soon();
+		$first = wp_next_scheduled( SelfTest::ONCE_HOOK );
+		$this->assertGreaterThanOrEqual( time() + 25, $first );
+		SelfTest::schedule_soon();
+		$this->assertSame( $first, wp_next_scheduled( SelfTest::ONCE_HOOK ) );
+		$n = 0;
+		foreach ( _get_cron_array() as $events ) {
+			$n += isset( $events[ SelfTest::ONCE_HOOK ] ) ? count( $events[ SelfTest::ONCE_HOOK ] ) : 0;
+		}
+		$this->assertSame( 1, $n );
+	}
+
+	public function test_both_cron_hooks_run_it() {
+		$this->site( self::live() );
+		do_action( SelfTest::HOOK );
+		$this->assertCount( 2, $this->requests );
+		do_action( SelfTest::ONCE_HOOK );
+		$this->assertCount( 4, $this->requests );
+	}
+}

@@ -56,6 +56,8 @@ class Plugin {
 		add_filter( 'robots_txt', array( Robots::class, 'filter' ), 100 );
 		add_action( Check::HOOK, array( Check::class, 'hook' ) );
 		add_action( 'update_option_' . Options::SETTINGS, array( Check::class, 'on_settings_update' ), 10, 2 );
+		add_action( SelfTest::HOOK, array( SelfTest::class, 'hook' ) );
+		add_action( SelfTest::ONCE_HOOK, array( SelfTest::class, 'hook' ) );
 		Server::register( $_SERVER );
 		Content::register_flush_hooks();
 	}

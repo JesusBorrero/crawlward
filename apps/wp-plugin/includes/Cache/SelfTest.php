@@ -7,6 +7,9 @@
 
 namespace Crawlward\Cache;
 
+use Crawlward\FailSafe;
+use Crawlward\Net\Loopback;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -21,6 +24,13 @@ class SelfTest {
 	const ONCE_HOOK    = 'crawlward_selftest_once';
 	const LOCK         = 'crawlward_selftest_lock';
 	const PROBE_HEADER = 'X-Crawlward-Probe';
+
+	/** Seconds a run may hold the lock, and a nonce stays valid. */
+	const LOCK_TTL  = 120;
+	const NONCE_TTL = 60;
+
+	/** Response headers worth keeping: they show which cache answered. */
+	const CACHE_HEADERS = array( 'age', 'cf-apo-via', 'cf-cache-status', 'x-cache', 'x-cache-group', 'x-cacheable', 'x-kinsta-cache', 'x-litespeed-cache', 'x-proxy-cache', 'x-varnish', 'x-wpe-request-id', 'wp-super-cache' );
 
 	/**
 	 * Tests only: receives the X-Crawlward value instead of header().
@@ -62,6 +72,139 @@ class SelfTest {
 			return null;
 		}
 		return 'selftest ' . $probe;
+	}
+
+	/**
+	 * Requests the home page and the newest post twice each and stores the outcome. Twice, because a cache may store
+	 * the first answer and only serve it to the second visit. Does nothing while another run is in progress.
+	 *
+	 * @param int|null $now Unix time.
+	 * @return array{result: string, time: ?int, pages: array[], hosts: string[]}
+	 */
+	public static function run( $now = null ) {
+		if ( false !== get_transient( self::LOCK ) ) {
+			return self::result();
+		}
+		set_transient( self::LOCK, 1, self::LOCK_TTL );
+		try {
+			$pages    = array();
+			$verdicts = array();
+			$headers  = array();
+			foreach ( self::urls() as $url ) {
+				$page     = self::test_page( $url );
+				$pages[]  = $page;
+				$verdicts = array_merge( $verdicts, array_column( $page['results'], 'result' ) );
+				$headers += $page['cache_headers'];
+			}
+			$run = array(
+				'result' => self::reduce( $verdicts ),
+				'time'   => null === $now ? time() : (int) $now,
+				'pages'  => $pages,
+				'hosts'  => Hosts::detect( Hosts::signals( $headers ) ),
+			);
+			update_option( self::OPTION, $run, false );
+			return $run;
+		} finally {
+			delete_option( self::NONCE );
+			delete_transient( self::LOCK );
+		}
+	}
+
+	/**
+	 * Last stored run; result "unknown" before the first one.
+	 *
+	 * @return array{result: string, time: ?int, pages: array[], hosts: string[]}
+	 */
+	public static function result() {
+		$stored = get_option( self::OPTION );
+		return array_merge(
+			array(
+				'result' => 'unknown',
+				'time'   => null,
+				'pages'  => array(),
+				'hosts'  => array(),
+			),
+			is_array( $stored ) ? $stored : array()
+		);
+	}
+
+	/**
+	 * Cron callback.
+	 */
+	public static function hook() {
+		FailSafe::run( array( __CLASS__, 'run' ) );
+	}
+
+	/**
+	 * Schedules one run in the background shortly, unless one is already waiting.
+	 */
+	public static function schedule_soon() {
+		if ( false === wp_next_scheduled( self::ONCE_HOOK ) ) {
+			wp_schedule_single_event( time() + 30, self::ONCE_HOOK );
+		}
+	}
+
+	/**
+	 * Pages to test: the home page and the newest published post anyone can read.
+	 *
+	 * @return string[]
+	 */
+	private static function urls() {
+		$urls  = array( home_url( '/' ) );
+		$posts = get_posts(
+			array(
+				'post_type'        => 'post',
+				'post_status'      => 'publish',
+				'numberposts'      => 1,
+				'orderby'          => 'date',
+				'order'            => 'DESC',
+				'has_password'     => false,
+				'suppress_filters' => false,
+			)
+		);
+		if ( array() !== $posts ) {
+			$urls[] = get_permalink( $posts[0] );
+		}
+		return $urls;
+	}
+
+	/**
+	 * Two visits to one page, each with its own nonce.
+	 *
+	 * @param string $url URL.
+	 * @return array{url: string, results: array[], cache_headers: array<string,string>}
+	 */
+	private static function test_page( $url ) {
+		$results = array();
+		$headers = array();
+		for ( $i = 0; $i < 2; $i++ ) {
+			$nonce = bin2hex( random_bytes( 16 ) );
+			update_option(
+				self::NONCE,
+				array(
+					'nonce'   => $nonce,
+					'expires' => time() + self::NONCE_TTL,
+				),
+				false
+			);
+			$response  = Loopback::get( $url, array( self::PROBE_HEADER => $nonce ), 'Crawlward-SelfTest/' . CRAWLWARD_VERSION );
+			$failed    = is_wp_error( $response );
+			$http      = $failed ? 0 : (int) wp_remote_retrieve_response_code( $response );
+			$echo      = $failed ? '' : wp_remote_retrieve_header( $response, 'x-crawlward' );
+			$results[] = self::judge( $http, is_string( $echo ) && '' !== $echo ? $echo : null, $nonce, $failed ) + array( 'http' => $http );
+			foreach ( $failed ? array() : self::CACHE_HEADERS as $name ) {
+				$value = wp_remote_retrieve_header( $response, $name );
+				if ( is_string( $value ) && '' !== $value ) {
+					$headers[ $name ] = substr( $value, 0, 100 );
+				}
+			}
+		}
+		ksort( $headers );
+		return array(
+			'url'           => $url,
+			'results'       => $results,
+			'cache_headers' => $headers,
+		);
 	}
 
 	/**

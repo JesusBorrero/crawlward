@@ -19,7 +19,7 @@ class SchedulerTest extends WP_UnitTestCase {
 
 	use Tables;
 
-	const HOOKS = array( 'crawlward_rollup', 'crawlward_retention', 'crawlward_registry_sync' );
+	const HOOKS = array( 'crawlward_rollup', 'crawlward_retention', 'crawlward_registry_sync', 'crawlward_selftest', 'crawlward_selftest_once' );
 
 	public function set_up() {
 		parent::set_up();
@@ -57,6 +57,9 @@ class SchedulerTest extends WP_UnitTestCase {
 		$next = wp_next_scheduled( 'crawlward_registry_sync' );
 		$this->assertGreaterThanOrEqual( $start, $next );
 		$this->assertLessThanOrEqual( time() + DAY_IN_SECONDS, $next );
+		$this->assertSame( 'weekly', wp_get_schedule( 'crawlward_selftest' ) );
+		$this->assertLessThanOrEqual( time() + WEEK_IN_SECONDS, wp_next_scheduled( 'crawlward_selftest' ) );
+		$this->assertSame( 1, self::count_scheduled( 'crawlward_selftest_once' ) );
 		Plugin::admin_init();
 		$this->assertSame( $next, wp_next_scheduled( 'crawlward_registry_sync' ) );
 		$this->assertSame( 1, self::count_scheduled( 'crawlward_registry_sync' ) );

@@ -10,6 +10,7 @@
 
 namespace Crawlward\Tests\Integration;
 
+use Crawlward\Cache\SelfTest;
 use Crawlward\Cron;
 use Crawlward\Db\Migrator;
 use Crawlward\Db\Schema;
@@ -168,6 +169,15 @@ class LifecycleTest extends WP_UnitTestCase {
 		$this->assertFalse( get_option( Check::OPTION ) );
 		restore_current_blog();
 		wp_delete_site( $site ); // DDL committed the site row; remove it so later tests see one site.
+	}
+
+	public function test_uninstall_removes_selftest_data() {
+		Activator::activate( false );
+		update_option( SelfTest::OPTION, array( 'result' => 'ok' ), false );
+		update_option( SelfTest::NONCE, array( 'nonce' => 'x' ), false );
+		Uninstaller::run();
+		$this->assertFalse( get_option( SelfTest::OPTION ) );
+		$this->assertFalse( get_option( SelfTest::NONCE ) );
 	}
 
 	public function test_activation_creates_tables() {
