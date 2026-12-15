@@ -24,6 +24,7 @@ use Crawlward\Policy\Enforcer;
 use Crawlward\Policy\Robots;
 use Crawlward\Policy\SpoofGate;
 use Crawlward\Referrals\Beacon;
+use Crawlward\Referrals\Check as ReferralCheck;
 use Crawlward\Referrals\Endpoint;
 use Crawlward\Referrals\Tracking;
 use Crawlward\Registry\Store;
@@ -66,6 +67,10 @@ class Plugin {
 		add_action( 'update_option_' . Options::SETTINGS, array( Tracking::class, 'on_settings_update' ), 10, 2 );
 		add_action( SelfTest::HOOK, array( SelfTest::class, 'hook' ) );
 		add_action( SelfTest::ONCE_HOOK, array( SelfTest::class, 'hook' ) );
+		add_action( SelfTest::HOOK, array( ReferralCheck::class, 'hook' ), 20 );
+		add_action( SelfTest::ONCE_HOOK, array( ReferralCheck::class, 'hook' ), 20 );
+		add_action( 'crawlward_retention', array( ReferralCheck::class, 'daily' ), 20 );
+		add_action( 'switch_theme', array( ReferralCheck::class, 'on_theme_switch' ) );
 		Server::register( $_SERVER );
 		Content::register_flush_hooks();
 	}

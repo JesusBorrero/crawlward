@@ -33,5 +33,12 @@ class LoopbackTest extends WP_UnitTestCase {
 		$this->assertSame( 'Agent/1', $seen[1]['user-agent'] );
 		Loopback::get( home_url( '/x' ) );
 		$this->assertStringStartsWith( 'WordPress/', $seen[1]['user-agent'] );
+		Loopback::post( home_url( '/y' ), array( 'a' => 'b' ) );
+		$this->assertSame( home_url( '/y' ), $seen[0] );
+		$this->assertSame( 'POST', $seen[1]['method'] );
+		$this->assertSame( array( 'a' => 'b' ), $seen[1]['body'] );
+		$this->assertSame( 5, $seen[1]['timeout'] );
+		$this->assertSame( 0, $seen[1]['redirection'] );
+		$this->assertFalse( $seen[1]['sslverify'] );
 	}
 }

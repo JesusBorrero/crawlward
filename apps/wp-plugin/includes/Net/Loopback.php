@@ -14,6 +14,12 @@ defined( 'ABSPATH' ) || exit;
  */
 class Loopback {
 
+	const ARGS = array(
+		'timeout'     => 5,
+		'redirection' => 0,
+		'sslverify'   => false,
+	);
+
 	/**
 	 * One GET. Redirects are not followed, and the certificate is not checked (the site talks to itself; many have self-signed ones).
 	 *
@@ -23,15 +29,21 @@ class Loopback {
 	 * @return array|\WP_Error
 	 */
 	public static function get( $url, array $headers = array(), $user_agent = null ) {
-		$args = array(
-			'timeout'     => 5,
-			'redirection' => 0,
-			'sslverify'   => false,
-			'headers'     => $headers,
-		);
+		$args = self::ARGS + array( 'headers' => $headers );
 		if ( null !== $user_agent ) {
 			$args['user-agent'] = $user_agent;
 		}
 		return wp_remote_get( $url, $args );
+	}
+
+	/**
+	 * One form POST, under the same rules.
+	 *
+	 * @param string $url  URL on this site.
+	 * @param array  $body Form fields.
+	 * @return array|\WP_Error
+	 */
+	public static function post( $url, array $body ) {
+		return wp_remote_post( $url, self::ARGS + array( 'body' => $body ) );
 	}
 }
