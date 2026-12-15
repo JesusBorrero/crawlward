@@ -9,6 +9,7 @@ namespace Crawlward\Registry;
 
 use Crawlward\Detection\Matcher;
 use Crawlward\Net\Cidr;
+use Crawlward\Referrals\Sources;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -18,7 +19,7 @@ defined( 'ABSPATH' ) || exit;
 class Compiler {
 
 	/** Layout of the stored options; a stored matcher with another (or no) format is rebuilt from the bundle. */
-	const FORMAT = 3;
+	const FORMAT = 4;
 
 	/**
 	 * Compiles a registry.
@@ -54,6 +55,13 @@ class Compiler {
 				'ua_tokens'  => self::strings( isset( $bot['ua_tokens'] ) ? $bot['ua_tokens'] : array() ), // Original spelling, for cache plugins (T09).
 			);
 		}
+		$operators = isset( $registry['operators'] ) && is_array( $registry['operators'] ) ? $registry['operators'] : array();
+		$names     = array();
+		foreach ( $operators as $operator ) {
+			if ( isset( $operator['id'], $operator['name'] ) && is_string( $operator['id'] ) && is_string( $operator['name'] ) ) {
+				$names[ $operator['id'] ] = array( 'name' => $operator['name'] );
+			}
+		}
 		$matcher = Matcher::compile( $registry['bots'] );
 		$proxies = isset( $registry['trusted_proxies']['cloudflare'] ) ? $registry['trusted_proxies']['cloudflare'] : array();
 		return array(
@@ -62,11 +70,13 @@ class Compiler {
 				'registry_version' => $registry['version'],
 				'plugin_version'   => (string) $plugin_version,
 				'format'           => self::FORMAT,
+				'sources'          => Sources::from_operators( $operators ), // Printed in the page beacon (T10).
 			),
 			'index'   => array(
 				'version'    => $registry['version'],
 				'tokens'     => $matcher['tokens'],
 				'bots'       => $bots,
+				'operators'  => $names,
 				'cloudflare' => self::normalize_all( $proxies ),
 			),
 			'ranges'  => $ranges,

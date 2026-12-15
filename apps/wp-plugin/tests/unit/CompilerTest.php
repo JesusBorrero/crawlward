@@ -51,9 +51,22 @@ class CompilerTest extends TestCase {
 		}
 	}
 
+	public function test_referral_sources_and_operator_names() {
+		$out = Compiler::compile( self::snapshot(), '9.9.9' );
+		$this->assertSame( 'openai', $out['matcher']['sources']['chatgpt.com'] );
+		$this->assertSame( array( 'name' => 'OpenAI' ), $out['index']['operators']['openai'] );
+		$this->assertCount( count( self::snapshot()['operators'] ), $out['index']['operators'] );
+	}
+
+	public function test_registry_without_operators_still_compiles() {
+		$out = Compiler::compile( self::registry( array() ), '9.9.9' );
+		$this->assertSame( array(), $out['matcher']['sources'] );
+		$this->assertSame( array(), $out['index']['operators'] );
+	}
+
 	public function test_index_has_name_and_robots() {
 		$out = Compiler::compile( self::snapshot(), '9.9.9' );
-		$this->assertSame( 3, Compiler::FORMAT );
+		$this->assertSame( 4, Compiler::FORMAT );
 		$this->assertSame( Compiler::FORMAT, $out['matcher']['format'] );
 		$this->assertSame( 'Google-Extended', $out['index']['bots']['google-extended']['name'] );
 		$this->assertSame( array( 'Google-Extended' ), $out['index']['bots']['google-extended']['robots'] );

@@ -9,6 +9,7 @@ namespace Crawlward\Tests\Integration;
 
 use Crawlward\Lifecycle\Uninstaller;
 use Crawlward\Options;
+use Crawlward\Referrals\Sources;
 use Crawlward\Plugin;
 use Crawlward\Registry\Store;
 use WP_UnitTestCase;
@@ -206,7 +207,7 @@ class RegistryStoreTest extends WP_UnitTestCase {
 		Store::install( self::snapshot() );
 		self::downgrade_to_format_1();
 		Store::ensure_current();
-		$this->assertSame( 3, get_option( Options::MATCHER )['format'] );
+		$this->assertSame( 4, get_option( Options::MATCHER )['format'] );
 		$this->assertSame( array( 'GPTBot' ), get_option( Options::REGISTRY_INDEX )['bots']['gptbot']['robots'] );
 	}
 
@@ -220,6 +221,17 @@ class RegistryStoreTest extends WP_UnitTestCase {
 		update_option( Options::REGISTRY_INDEX, $index, false );
 		Store::ensure_current();
 		$this->assertSame( array( 'GPTBot' ), get_option( Options::REGISTRY_INDEX )['bots']['gptbot']['ua_tokens'] );
+	}
+
+	public function test_format_3_matcher_rebuilt() {
+		Store::install_bundled_if_newer();
+		$matcher           = get_option( Options::MATCHER );
+		$matcher['format'] = 3;
+		unset( $matcher['sources'] );
+		update_option( Options::MATCHER, $matcher );
+		$this->assertSame( array(), Sources::all() );
+		Store::ensure_current();
+		$this->assertSame( 'openai', Sources::all()['chatgpt.com'] );
 	}
 
 	public function test_install_fires_action() {
@@ -259,7 +271,7 @@ class RegistryStoreTest extends WP_UnitTestCase {
 				'plugins' => array( plugin_basename( CRAWLWARD_FILE ) ),
 			)
 		);
-		$this->assertSame( 3, get_option( Options::MATCHER )['format'] );
+		$this->assertSame( 4, get_option( Options::MATCHER )['format'] );
 	}
 
 	public function test_ensure_current_installs_when_matcher_missing() {
