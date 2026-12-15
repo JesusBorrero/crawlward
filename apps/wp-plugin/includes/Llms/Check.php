@@ -8,6 +8,7 @@
 namespace Crawlward\Llms;
 
 use Crawlward\FailSafe;
+use Crawlward\Net\Loopback;
 use Crawlward\Options;
 
 defined( 'ABSPATH' ) || exit;
@@ -28,14 +29,7 @@ class Check {
 	 * @return array{result: string, http: int, time: int}
 	 */
 	public static function run( $now = null ) {
-		$response = wp_remote_get(
-			home_url( '/llms.txt' ),
-			array(
-				'timeout'     => 5,
-				'redirection' => 0,
-				'sslverify'   => false,
-			)
-		);
+		$response = Loopback::get( home_url( '/llms.txt' ) );
 		if ( is_wp_error( $response ) ) {
 			$result = 'error';
 			$http   = 0;
