@@ -4,6 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "test": "vitest run",
+    "lint": "eslint tests/js",
     "composer:install": "node scripts/php.mjs composer",
     "test:php": "node scripts/php.mjs unit",
     "lint:php": "node scripts/php.mjs lint",
