@@ -73,13 +73,14 @@ class OptionsTest extends TestCase {
 		$d = Options::defaults();
 		$this->assertSame(
 			array(
-				'retention_days' => 30,
-				'email_enabled'  => false,
-				'trusted_header' => null,
-				'usage_ping'     => false,
-				'llms_txt'       => false,
-				'enforce'        => false,
-				'registry_sync'  => true,
+				'retention_days'   => 30,
+				'email_enabled'    => false,
+				'trusted_header'   => null,
+				'usage_ping'       => false,
+				'llms_txt'         => false,
+				'enforce'          => false,
+				'registry_sync'    => true,
+				'cache_autoconfig' => false,
 			),
 			$d[ Options::SETTINGS ]['value']
 		);

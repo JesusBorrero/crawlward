@@ -43,11 +43,12 @@ interface Adapter {
 	public function active();
 
 	/**
-	 * Whether Crawlward can change the list (false = detection only).
+	 * Why excluding bots cannot work with this plugin as it is set up now (short English reason), or null when it can.
+	 * Only asked while active. Never stops an undo.
 	 *
-	 * @return bool
+	 * @return string|null
 	 */
-	public function supported();
+	public function problem();
 
 	/**
 	 * Tokens in the list now, the user's and ours, unescaped.

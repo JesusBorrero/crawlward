@@ -8,6 +8,7 @@
 
 namespace Crawlward\Lifecycle;
 
+use Crawlward\Cache\Integration;
 use Crawlward\Cache\SelfTest;
 use Crawlward\Db\Schema;
 use Crawlward\FailSafe;
@@ -24,9 +25,9 @@ defined( 'ABSPATH' ) || exit;
 class Uninstaller {
 
 	/**
-	 * Other modules' uninstall steps, run before tables are dropped (T09 adds its cache-plugin revert).
+	 * Other modules' uninstall steps, run before tables are dropped.
 	 */
-	const TASKS = array();
+	const TASKS = array( array( Integration::class, 'revert_all' ) );
 
 	/**
 	 * Cleans up every site that may have the plugin (on multisite it can be activated per site), each

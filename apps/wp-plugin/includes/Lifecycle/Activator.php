@@ -7,6 +7,7 @@
 
 namespace Crawlward\Lifecycle;
 
+use Crawlward\Cache\Integration;
 use Crawlward\Cache\SelfTest;
 use Crawlward\Data\Scheduler;
 use Crawlward\Db\Migrator;
@@ -49,6 +50,7 @@ class Activator {
 		delete_transient( Store::FAILED_TRANSIENT );
 		Store::install_bundled_if_newer();
 		Scheduler::ensure();
+		Integration::hook(); // Puts the cache exclusions back when the switch is still on.
 		SelfTest::schedule_soon(); // So the Health screen has a result on its first visit.
 	}
 }
