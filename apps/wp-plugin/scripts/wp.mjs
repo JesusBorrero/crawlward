@@ -1,4 +1,4 @@
-// WordPress integration checks in @wordpress/env. Usage: node scripts/wp.mjs integration
+// WordPress integration checks in @wordpress/env. Usage: node scripts/wp.mjs integration|cache
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -38,7 +38,75 @@ function uninstallCheck() {
   return 0;
 }
 
-function integration() {
+const BROWSER = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36";
+const GPTBOT = "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.2; +https://openai.com/gptbot)";
+const GOOGLEBOT = "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)";
+const WPSC = "wp-super-cache";
+const WPSC_VERSION = "3.1.7"; // the release includes/Cache/Adapter/WpSuperCache.php was checked against
+
+/** Real WP Super Cache on the development site: bots reach WordPress while the switch is on, and only then. */
+async function cacheE2e() {
+  const step = (...args) => {
+    const r = wpCli(["eval-file", `wp-content/plugins/${SLUG}/scripts/cache-e2e.php`, ...args]);
+    if (r.code !== 0) throw new Error(`step ${args[0]} failed`);
+    return JSON.parse(r.out.split(/\r?\n/).pop());
+  };
+  const check = (ok, msg) => {
+    if (!ok) throw new Error(msg);
+  };
+  let home;
+  let permalinks = "";
+  const visit = async (userAgent, { path = "", headers = {} } = {}) => {
+    // A new connection each time: the server closes idle ones between our WP-CLI calls.
+    const res = await fetch(home + path, { headers: { "user-agent": userAgent, connection: "close", ...headers }, redirect: "manual" });
+    await res.text();
+    check(res.status === 200, `HTTP ${res.status} for /${path} as ${userAgent}`);
+    return { cached: res.headers.has("x-wp-super-cache"), echo: res.headers.get("x-crawlward") };
+  };
+  const twice = async (...args) => [await visit(...args), await visit(...args)];
+  const none = (visits) => visits.every((v) => !v.cached);
+
+  try {
+    check(wpCli(["plugin", "install", WPSC, `--version=${WPSC_VERSION}`, "--force", "--activate"]).code === 0, "install WP Super Cache");
+    ({ home, permalinks } = step("setup"));
+    const untouched = step("config");
+    await twice(BROWSER);
+    check((await visit(BROWSER)).cached, "WP Super Cache does not cache: the check proves nothing");
+
+    let before = step("events");
+    check((await twice(GPTBOT)).every((v) => v.cached), "switch off: a bot should get the cached page");
+    check(step("events") === before, "switch off: cached visits cannot be logged");
+
+    check(step("on")?.added?.includes("GPTBot"), "switch on: WP Super Cache was not configured");
+    check(none(await twice(GPTBOT)), "switch on: GPTBot got a cached page");
+    check(step("events") === before + 2, "switch on: both GPTBot visits should be logged");
+    check((await visit(BROWSER)).cached, "switch on: visitors lost the cache");
+    check((await visit(GOOGLEBOT)).cached, "switch on: search engines should keep the cache");
+    const nonce = step("probe");
+    const probe = await visit("Crawlward-SelfTest/0", { headers: { "x-crawlward-probe": nonce } });
+    check(probe.echo === `selftest ${nonce}`, `switch on: self-test request got "${probe.echo}"`);
+
+    step("llms");
+    check(none(await twice(BROWSER, { path: "llms.txt" })), "llms.txt came from the cache");
+
+    step("off");
+    check(step("config") === untouched, "switch off: wp-cache-config.php is not as it was");
+    await visit(BROWSER);
+    before = step("events");
+    check((await twice(GPTBOT)).every((v) => v.cached) && step("events") === before, "switch off again: a bot should get the cached page");
+    console.log("cache e2e: ok");
+    return 0;
+  } catch (e) {
+    console.error(`cache e2e: FAILED — ${e.message}${e.cause ? ` (${e.cause.code ?? e.cause.message})` : ""}`);
+    return 1;
+  } finally {
+    const r = wpCli(["eval-file", `wp-content/plugins/${SLUG}/scripts/cache-e2e.php`, "cleanup", ...(permalinks ? [`"${permalinks}"`] : [])]);
+    if (r.code !== 0) console.error("cache e2e: cleanup failed");
+    wpCli(["plugin", "uninstall", WPSC, "--deactivate"]);
+  }
+}
+
+async function integration() {
   if (!existsSync(`${PLUGIN_DIR}vendor/autoload.php`)) {
     const c = run("node", ["scripts/php.mjs", "composer"]).code;
     if (c !== 0) return c;
@@ -51,13 +119,14 @@ function integration() {
   console.log("multisite pass:");
   code = wpEnv("run", "tests-cli", `--env-cwd=wp-content/plugins/${SLUG}`, "env", "WP_MULTISITE=1", ...phpunit);
   if (code.code !== 0) return code.code;
-  return uninstallCheck();
+  const uninstall = uninstallCheck();
+  return uninstall !== 0 ? uninstall : cacheE2e();
 }
 
-const tasks = { integration };
+const tasks = { integration, cache: cacheE2e };
 const task = tasks[process.argv[2]];
 if (!task) {
   console.error(`usage: node scripts/wp.mjs <${Object.keys(tasks).join("|")}>`);
   process.exit(1);
 }
-process.exit(task());
+process.exit(await task());

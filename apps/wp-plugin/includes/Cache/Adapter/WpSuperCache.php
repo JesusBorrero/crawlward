@@ -61,9 +61,17 @@ class WpSuperCache implements Adapter {
 		return true;
 	}
 
-	/** {@inheritDoc} */
+	/**
+	 * Read from the file, not from the variable: WP-CLI loads plugins inside a function, where it is not global.
+	 *
+	 * @return string[]
+	 */
 	public function current() {
-		return isset( $GLOBALS[ self::SETTING ] ) && is_array( $GLOBALS[ self::SETTING ] ) ? array_values( $GLOBALS[ self::SETTING ] ) : array();
+		if ( 1 !== preg_match( '/^ *\$' . self::SETTING . ' = array \((.*)\);\s*$/m', self::read(), $line ) ) {
+			return array();
+		}
+		preg_match_all( "/'([^']*)'/", $line[1], $tokens );
+		return $tokens[1];
 	}
 
 	/**
@@ -73,8 +81,8 @@ class WpSuperCache implements Adapter {
 	 * @throws AdapterError When wp-cache-config.php cannot be changed.
 	 */
 	public function write( array $tokens ) {
-		$file = isset( $GLOBALS['wp_cache_config_file'] ) ? $GLOBALS['wp_cache_config_file'] : '';
-		if ( ! is_string( $file ) || ! is_file( $file ) || ! is_writable( $file ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_is_writable
+		$file = self::file();
+		if ( ! is_file( $file ) || ! is_writable( $file ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_is_writable
 			throw new AdapterError( self::NOT_WRITABLE ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- recorded, never printed.
 		}
 		$addon   = CRAWLWARD_DIR . self::ADDON;
@@ -87,15 +95,27 @@ class WpSuperCache implements Adapter {
 		self::set( self::SETTING, array_values( $tokens ), $file );
 		self::set( 'wpsc_plugins', array() === $tokens ? $others : array_merge( $others, array( $addon ) ), $file );
 
-		$saved = (string) file_get_contents( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local file.
-		if ( ( array() !== $tokens ) !== ( false !== strpos( $saved, '$' . self::SETTING ) ) ) {
+		if ( array_values( $tokens ) !== $this->current() ) {
 			throw new AdapterError( self::NOT_WRITABLE ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- recorded, never printed.
 		}
-		foreach ( $tokens as $token ) {
-			if ( false === strpos( $saved, "'" . $token . "'" ) ) {
-				throw new AdapterError( self::NOT_WRITABLE ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- recorded, never printed.
-			}
-		}
+	}
+
+	/**
+	 * Path of wp-cache-config.php.
+	 *
+	 * @return string
+	 */
+	private static function file() {
+		return isset( $GLOBALS['wp_cache_config_file'] ) && is_string( $GLOBALS['wp_cache_config_file'] ) ? $GLOBALS['wp_cache_config_file'] : '';
+	}
+
+	/**
+	 * Contents of wp-cache-config.php.
+	 *
+	 * @return string
+	 */
+	private static function read() {
+		return is_readable( self::file() ) ? (string) file_get_contents( self::file() ) : ''; // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local file.
 	}
 
 	/**
@@ -108,9 +128,8 @@ class WpSuperCache implements Adapter {
 	 */
 	private static function set( $name, array $value, $file ) {
 		if ( array() === $value ) {
-			$known = isset( $GLOBALS[ $name ] );
 			unset( $GLOBALS[ $name ] );
-			$done = ! $known || wp_cache_replace_line( '^ *\$' . $name, '', $file );
+			$done = 1 !== preg_match( '/^ *\$' . $name . '\b/m', self::read() ) || wp_cache_replace_line( '^ *\$' . $name, '', $file );
 		} else {
 			$done = wp_cache_setting( $name, $value );
 		}

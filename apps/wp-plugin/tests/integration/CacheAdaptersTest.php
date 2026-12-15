@@ -98,6 +98,17 @@ class CacheAdaptersTest extends WP_UnitTestCase {
 		$this->assertSame( array(), $adapter->current() );
 	}
 
+	/** WP-CLI loads plugins inside a function, so the variables of wp-cache-config.php are not global there. */
+	public function test_wp_super_cache_undo_under_wp_cli() {
+		$adapter = $this->super_cache();
+		$before  = file_get_contents( $GLOBALS['wp_cache_config_file'] );
+		$adapter->write( self::LIST );
+		unset( $GLOBALS[ WpSuperCache::SETTING ] );
+		$this->assertSame( self::LIST, $adapter->current() );
+		$adapter->write( array() );
+		$this->assertSame( $before, file_get_contents( $GLOBALS['wp_cache_config_file'] ) );
+	}
+
 	public function test_wp_super_cache_keeps_other_addons() {
 		$adapter                 = $this->super_cache( "\$wpsc_plugins = array ( 0 => 'other.php', );\n" );
 		$GLOBALS['wpsc_plugins'] = array( 'other.php' );

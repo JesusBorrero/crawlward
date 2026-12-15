@@ -30,7 +30,7 @@ class SelfTest {
 	const NONCE_TTL = 60;
 
 	/** Response headers worth keeping: they show which cache answered. */
-	const CACHE_HEADERS = array( 'age', 'cf-apo-via', 'cf-cache-status', 'x-cache', 'x-cache-group', 'x-cacheable', 'x-kinsta-cache', 'x-litespeed-cache', 'x-proxy-cache', 'x-varnish', 'x-wpe-request-id', 'wp-super-cache' );
+	const CACHE_HEADERS = array( 'age', 'cf-apo-via', 'cf-cache-status', 'x-cache', 'x-cache-group', 'x-cacheable', 'x-kinsta-cache', 'x-litespeed-cache', 'x-proxy-cache', 'x-varnish', 'x-wp-super-cache', 'x-wpe-request-id', 'wp-super-cache' );
 
 	/**
 	 * Tests only: receives the X-Crawlward value instead of header().
