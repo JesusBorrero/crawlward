@@ -85,8 +85,7 @@ class WpSuperCache implements Adapter {
 		if ( ! is_file( $file ) || ! is_writable( $file ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_is_writable
 			throw new AdapterError( self::NOT_WRITABLE ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- recorded, never printed.
 		}
-		$addon   = CRAWLWARD_DIR . self::ADDON;
-		$addon   = 0 === strpos( $addon, ABSPATH ) ? substr( $addon, strlen( ABSPATH ) ) : $addon;
+		$addon   = self::addon( dirname( __DIR__, 3 ), ABSPATH ); // Not CRAWLWARD_DIR: uninstall.php runs without it.
 		$plugins = isset( $GLOBALS['wpsc_plugins'] ) && is_array( $GLOBALS['wpsc_plugins'] ) ? $GLOBALS['wpsc_plugins'] : array();
 		$others  = array_values( array_diff( $plugins, array( $addon ) ) );
 		if ( array() !== $tokens && ! file_exists( ABSPATH . $addon ) ) {
@@ -98,6 +97,19 @@ class WpSuperCache implements Adapter {
 		if ( array_values( $tokens ) !== $this->current() ) {
 			throw new AdapterError( self::NOT_WRITABLE ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- recorded, never printed.
 		}
+	}
+
+	/**
+	 * The add-on's path as WP Super Cache wants it: relative to the WordPress folder. Outside of it, the full path.
+	 *
+	 * @param string $plugin    Crawlward's folder.
+	 * @param string $wordpress WordPress folder.
+	 * @return string
+	 */
+	public static function addon( $plugin, $wordpress ) {
+		$addon     = trailingslashit( wp_normalize_path( $plugin ) ) . self::ADDON;
+		$wordpress = trailingslashit( wp_normalize_path( $wordpress ) );
+		return 0 === strpos( $addon, $wordpress ) ? substr( $addon, strlen( $wordpress ) ) : $addon;
 	}
 
 	/**

@@ -276,7 +276,7 @@ class Integration {
 	 *
 	 * @param Adapter  $adapter Cache plugin.
 	 * @param string[] $wanted  Tokens to exclude.
-	 * @throws AdapterError When the plugin cannot exclude bots as it is set up.
+	 * @throws \Throwable When the plugin cannot exclude bots as it is set up, or its list could not be written.
 	 */
 	private static function apply( Adapter $adapter, array $wanted ) {
 		$id     = $adapter->id();
@@ -308,17 +308,22 @@ class Integration {
 			)
 		);
 		if ( $plan['write'] !== $current || null !== $record['error'] ) {
-			self::save(
-				$id,
-				array_merge(
-					$done,
-					array(
-						'added' => array_values( array_unique( array_merge( $record['added'], $plan['added'] ) ) ),
-						'error' => 'interrupted',
-					)
+			$partial = array_merge(
+				$done,
+				array(
+					'added' => array_values( array_unique( array_merge( $record['added'], $plan['added'] ) ) ),
+					'error' => 'interrupted',
 				)
 			);
-			$adapter->write( $plan['write'] );
+			self::save( $id, $partial );
+			try {
+				$adapter->write( $plan['write'] );
+			} catch ( \Throwable $e ) {
+				// Keep only what got in: an entry the user adds by hand from now on is theirs.
+				$partial['added'] = array_values( array_intersect( $partial['added'], $adapter->current() ) );
+				self::save( $id, $partial );
+				throw $e;
+			}
 			$done['applied'] = time();
 		} elseif ( null === $done['applied'] ) {
 			$done['applied'] = time();

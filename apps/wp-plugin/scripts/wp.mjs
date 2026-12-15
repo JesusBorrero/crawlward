@@ -94,12 +94,21 @@ async function cacheE2e() {
     await visit(BROWSER);
     before = step("events");
     check((await twice(GPTBOT)).every((v) => v.cached) && step("events") === before, "switch off again: a bot should get the cached page");
+
+    // Deleted while an undo was still waiting for WP Super Cache to come back: uninstall.php finishes it.
+    step("on");
+    check(step("leftovers") > 0, "switch on again: nothing written");
+    for (const args of [["deactivate", WPSC], ["deactivate", SLUG], ["activate", WPSC], ["uninstall", SLUG, "--skip-delete"]]) {
+      check(wpCli(["plugin", ...args]).code === 0, `plugin ${args.join(" ")}`);
+    }
+    check(step("leftovers") === 0, "uninstall left our lines in wp-cache-config.php");
     console.log("cache e2e: ok");
     return 0;
   } catch (e) {
     console.error(`cache e2e: FAILED — ${e.message}${e.cause ? ` (${e.cause.code ?? e.cause.message})` : ""}`);
     return 1;
   } finally {
+    wpCli(["plugin", "activate", SLUG]);
     const r = wpCli(["eval-file", `wp-content/plugins/${SLUG}/scripts/cache-e2e.php`, "cleanup", ...(permalinks ? [`"${permalinks}"`] : [])]);
     if (r.code !== 0) console.error("cache e2e: cleanup failed");
     wpCli(["plugin", "uninstall", WPSC, "--deactivate"]);

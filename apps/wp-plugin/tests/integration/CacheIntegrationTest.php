@@ -188,6 +188,20 @@ class CacheIntegrationTest extends WP_UnitTestCase {
 		$this->assertNull( self::record( 'one' )['error'] );
 	}
 
+	/** Seeing the error, the user adds a bot by hand: that entry is theirs, not ours. */
+	public function test_entries_the_user_adds_after_a_failed_write_survive() {
+		$this->skip_on_multisite();
+		$this->one->fails = '.htaccess is not writable';
+		self::flip( true );
+		$this->assertSame( array(), self::record( 'one' )['added'] );
+		$this->one->tokens[] = 'GPTBot';
+		$this->one->fails    = null;
+		Integration::reconcile();
+		$this->assertNotContains( 'GPTBot', self::record( 'one' )['added'] );
+		self::flip( false );
+		$this->assertSame( array( 'MyBot', 'GPTBot' ), $this->one->tokens );
+	}
+
 	/** The list changed but regenerating failed: the tokens are still known to be ours. */
 	public function test_half_done_write_can_still_be_undone() {
 		$this->skip_on_multisite();

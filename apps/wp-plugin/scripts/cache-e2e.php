@@ -42,6 +42,9 @@ switch ( $step ) {
 	case 'config':
 		$out = md5_file( WP_CONTENT_DIR . '/wp-cache-config.php' );
 		break;
+	case 'leftovers':
+		$out = preg_match_all( '/crawlward|wpsc-addon/i', file_get_contents( WP_CONTENT_DIR . '/wp-cache-config.php' ) );
+		break;
 	case 'events':
 		$out = (int) $GLOBALS['wpdb']->get_var( "SELECT COUNT(*) FROM {$GLOBALS['wpdb']->prefix}crawlward_events" );
 		break;

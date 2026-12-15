@@ -134,6 +134,13 @@ class CacheAdaptersTest extends WP_UnitTestCase {
 		$this->assertSame( array(), $adapter->current() );
 	}
 
+	/** On Windows ABSPATH mixes both kinds of slash. */
+	public function test_wp_super_cache_addon_path() {
+		$this->assertSame( 'wp-content/plugins/crawlward/' . WpSuperCache::ADDON, WpSuperCache::addon( 'C:\\site\\wp-content\\plugins\\crawlward', 'C:\\site/' ) );
+		$this->assertSame( 'wp-content/plugins/crawlward/' . WpSuperCache::ADDON, WpSuperCache::addon( '/var/www/wp-content/plugins/crawlward', '/var/www/' ) );
+		$this->assertSame( '/srv/crawlward/' . WpSuperCache::ADDON, WpSuperCache::addon( '/srv/crawlward', '/var/www/' ) );
+	}
+
 	public function test_wp_super_cache_expert_mode_is_a_problem() {
 		$adapter                         = $this->super_cache();
 		$GLOBALS['wp_cache_mod_rewrite'] = 1;
