@@ -20,7 +20,7 @@ defined( 'ABSPATH' ) || exit;
 class Logger {
 
 	/**
-	 * Whether this request's row was already written (shutdown may fire twice).
+	 * Whether this request's row was already written (shutdown may fire twice) or is not wanted.
 	 *
 	 * @var bool
 	 */
@@ -69,6 +69,13 @@ class Logger {
 		);
 		// phpcs:enable
 		$wpdb->query( $sql ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared -- prepared above.
+	}
+
+	/**
+	 * Keeps this request out of the log (the referral endpoint: not a page).
+	 */
+	public static function skip() {
+		self::$written = true;
 	}
 
 	/**
