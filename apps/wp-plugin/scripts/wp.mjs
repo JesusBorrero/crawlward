@@ -167,6 +167,8 @@ async function adminE2e() {
 /** The demo scenarios say what they promise, survive the refresh a screen starts, and stay off real sites. */
 function demoCheck() {
   const ask = (route) => evalStep("rest-get.php", route);
+  const email = () => evalStep("email-preview.php");
+  const says = (text, pattern, what) => check(pattern.test(text), `${what}: ${JSON.stringify(text)}`);
   try {
     demo("busy");
     const busy = ask("overview");
@@ -176,9 +178,14 @@ function demoCheck() {
     check(new Set(busy.suggestions.map((s) => s.reason)).size === 3, "busy: not every kind of suggestion is there");
     check(busy.totals.fake === 41, `busy: ${busy.totals.fake} fakes`);
     check(busy.warnings.length === 0, `busy: warnings ${JSON.stringify(busy.warnings)}`);
+    says(email().subject, /^OpenAI read /, "busy: subject of the email");
     demo("blocking");
     const blocking = ask("overview");
     check(blocking.meta.enforcement.on && blocking.totals.blocked > 0, "blocking: nothing is blocked");
+    const turnedAway = email();
+    says(turnedAway.subject, /^[\d,]+ bot visits turned away · /, "blocking: subject of the email");
+    says(turnedAway.text, /ByteDance|OpenAI/, "blocking: no company in the email");
+    says(turnedAway.text, /using a false name\. All were turned away/, "blocking: no fakes in the email");
     demo("first-week");
     check(ask("overview").totals.ai_read === 212, "first-week: not 212 pages read");
     demo("problems");
@@ -186,6 +193,9 @@ function demoCheck() {
     for (const code of ["cache_cached", "counting_broken", "proxy", "only_fakes", "policy_invalid", "llms", "registry_install", "registry_stale", "cron"]) {
       check(problems.includes(code), `problems: no ${code}, only ${problems}`);
     }
+    const trouble = email().text;
+    says(trouble, /Every checked bot looks fake/, "problems: no problem in the email");
+    check(!/using a false name/.test(trouble), `problems: fakes in the email: ${trouble}`);
     const before = wpCli(["option", "get", "crawlward_selftest", "--format=json"]).out;
     const refused = wp(["eval-file", `wp-content/plugins/${SLUG}/scripts/demo.php`, "reset", `"--exec=define('WP_ENVIRONMENT_TYPE','production');"`]);
     check(refused.code !== 0 && refused.err.includes("not a local test site"), `a production site was not refused: ${refused.err}`);
@@ -193,6 +203,7 @@ function demoCheck() {
     demo("reset");
     const empty = ask("overview");
     check(empty.meta.data_since === null && empty.warnings.every((w) => w.code === "counting_unconfirmed"), `reset: something is left ${JSON.stringify(empty.warnings)}`);
+    says(email().subject, /No AI bot visited last week/, "reset: subject of the email");
     console.log("demo data: ok");
     return 0;
   } catch (e) {

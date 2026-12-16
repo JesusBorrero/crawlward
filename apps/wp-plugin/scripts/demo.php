@@ -13,6 +13,8 @@ use Crawlward\Data\Days;
 use Crawlward\Data\Rollup;
 use Crawlward\Data\Scheduler;
 use Crawlward\Db\Schema;
+use Crawlward\Email\State as EmailState;
+use Crawlward\Email\Weekly;
 use Crawlward\Llms\Check as LlmsCheck;
 use Crawlward\Options;
 use Crawlward\Policy\Policy;
@@ -45,7 +47,7 @@ foreach ( $tables as $table ) {
 }
 update_option( Options::SETTINGS, $defaults );
 update_option( Options::POLICY, Policy::preset( 'balanced' ) );
-foreach ( array( Options::ROLLUP_LAST_DAY, Options::ROLLUP_STATUS, Options::DISMISSED, Options::REFERRALS_SINCE, Options::REFERRAL_CHECK, Options::REFERRAL_OPERATORS_SINCE, SelfTest::OPTION, LlmsCheck::OPTION ) as $name ) {
+foreach ( array( Options::ROLLUP_LAST_DAY, Options::ROLLUP_STATUS, Options::DISMISSED, Options::REFERRALS_SINCE, Options::REFERRAL_CHECK, Options::REFERRAL_OPERATORS_SINCE, SelfTest::OPTION, LlmsCheck::OPTION, Options::EMAIL ) as $name ) {
 	delete_option( $name );
 }
 delete_transient( Store::FAILED_TRANSIENT );
@@ -62,6 +64,9 @@ update_option( Options::ONBOARDING, array( 'completed_at' => 'new' === $scenario
 SpoofGate::refresh( $now );
 wp_clear_scheduled_hook( 'crawlward_rollup' );
 Scheduler::ensure();
+wp_clear_scheduled_hook( Weekly::HOOK ); // The email is off in every scenario.
+// Long enough ago for a whole week without a visit.
+EmailState::update( array( 'active_since' => Days::add( $today, 'first-week' === $scenario ? -3 : -30 ) ) );
 
 if ( in_array( $scenario, array( 'new', 'reset' ), true ) ) {
 	echo wp_json_encode( array( 'scenario' => $scenario ) ), "\n";
@@ -206,8 +211,9 @@ foreach ( $reads as $bot => $total ) {
 	foreach ( $split( $total, $by_day ) as $day => $count ) {
 		$blocked = in_array( $bot, $stopped, true ) && $day >= $blocked_since;
 		$on      = $split( $count, $pages );
+		$caught  = 'blocking' === $scenario && $day >= $blocked_since ? $fake[ $day ] : 0;
 		if ( $day < $live ) {
-			$totals['bot'][] = array( $day, $bot, $info['operator'], $info['category'], $verified ? $count : 0, $verified ? 0 : $count, $fake[ $day ], $blocked ? $count : 0, $blocked ? 0 : $count );
+			$totals['bot'][] = array( $day, $bot, $info['operator'], $info['category'], $verified ? $count : 0, $verified ? 0 : $count, $fake[ $day ], ( $blocked ? $count : 0 ) + $caught, $blocked ? 0 : $count, $caught );
 			foreach ( $blocked ? array() : array_filter( $on ) as $path => $n ) {
 				$key                    = $day . ' ' . $info['category'] . ' ' . $path;
 				$totals['page'][ $key ] = array( $day, md5( $path ), $path, $info['category'], $n + ( isset( $totals['page'][ $key ] ) ? $totals['page'][ $key ][4] : 0 ) );
@@ -218,7 +224,7 @@ foreach ( $reads as $bot => $total ) {
 		foreach ( $on as $path => $n ) {
 			$visits = array_merge( $visits, array_fill( 0, $n, array( (string) $path, $verified ? 1 : 0, $blocked ? 1 : 0 ) ) );
 		}
-		$visits = array_merge( $visits, array_fill( 0, $fake[ $day ], array( '/', 2, 0 ) ) );
+		$visits = array_merge( $visits, array_fill( 0, $fake[ $day ], array( '/', 2, $caught > 0 ? 1 : 0 ) ) );
 		$range  = Days::bounds( $day, $tz );
 		$start  = strtotime( $range['start'] . ' UTC' );
 		$length = min( $now, strtotime( $range['end'] . ' UTC' ) ) - $start;
@@ -257,7 +263,7 @@ $insert = function ( $table, $row, array $values ) use ( $wpdb, $tables ) {
 		}
 	}
 };
-$insert( 'daily_bot', 'day,bot_id,operator_id,category,verified,unverifiable,spoofed,blocked,delivered|%s,%s,%s,%s,%d,%d,%d,%d,%d', $totals['bot'] );
+$insert( 'daily_bot', 'day,bot_id,operator_id,category,verified,unverifiable,spoofed,blocked,delivered,fake_blocked|%s,%s,%s,%s,%d,%d,%d,%d,%d,%d', $totals['bot'] );
 $insert( 'daily_page', 'day,path_hash,path,category,crawls|%s,UNHEX(%s),%s,%s,%d', array_values( $totals['page'] ) );
 $insert( 'daily_referral', 'day,operator_id,path_hash,path,visits|%s,%s,UNHEX(%s),%s,%d', $totals['visit'] );
 $insert( 'events', 'ts,bot_id,operator_id,category,verification,action,path,status,behind_proxy|%s,%s,%s,%s,%d,%d,%s,%d,%d', $events );

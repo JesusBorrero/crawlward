@@ -52,6 +52,7 @@ pnpm --filter @crawlward/wp-plugin demo first-week  # 3 days after installing
 pnpm --filter @crawlward/wp-plugin demo problems    # as many warnings as can exist together
 pnpm --filter @crawlward/wp-plugin demo new         # just installed: setup opens
 pnpm --filter @crawlward/wp-plugin demo reset       # no data, setup finished
+pnpm --filter @crawlward/wp-plugin demo:email       # writes the weekly email about that data to email-preview/, sends nothing
 ```
 
 ## Checks (all run in Docker; the host needs no PHP)

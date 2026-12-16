@@ -15,7 +15,8 @@
     "test:php:wp": "node scripts/wp.mjs integration",
     "test:ui": "node scripts/wp.mjs ui",
     "wp-env": "wp-env",
-    "demo": "node scripts/demo.mjs"
+    "demo": "node scripts/demo.mjs",
+    "demo:email": "node scripts/email-preview.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

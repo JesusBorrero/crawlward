@@ -82,3 +82,17 @@ for (const permalinks of ["pretty", "plain"]) {
     }
   });
 }
+
+test("the weekly email: where it goes, when it comes, and a test that says what happened", async ({ page }) => {
+  demo("busy");
+  await open(page, "settings");
+  await expect(page.getByText(/Goes to .+@.+\./)).toBeVisible();
+  await expect(page.getByText(/Next email/)).toHaveCount(0);
+  await page.getByRole("checkbox", { name: "Weekly email" }).click();
+  await expect(page.getByText(/Next email: /)).toBeVisible();
+  // The test site has no mail server, so either answer is right; none at all is not.
+  await page.getByRole("button", { name: "Send a test email" }).click();
+  await expect(page.getByText(/Last email: |The last email could not be sent .*Technical reason: ./)).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("link", { name: "Change the address" }).click();
+  await expect(page).toHaveURL(/options-general\.php/);
+});
