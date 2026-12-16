@@ -85,7 +85,13 @@ class AdminPageTest extends WP_UnitTestCase {
 		$start = self::start();
 		$this->assertSame( array( 'setupDone', 'enforcement', 'restUrl', 'readingUrl', 'permalinkUrl', 'locale' ), array_keys( $start ) );
 		$this->assertFalse( $start['setupDone'] );
-		$this->assertSame( array( 'on' => false, 'dormant_rules' => false ), $start['enforcement'] );
+		$this->assertSame(
+			array(
+				'on'            => false,
+				'dormant_rules' => false,
+			),
+			$start['enforcement']
+		);
 		$this->assertSame( rest_url( 'crawlward/v1' ), $start['restUrl'] );
 		$this->assertSame( 'en-US', $start['locale'] );
 	}

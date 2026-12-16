@@ -31,6 +31,22 @@ Design: [`docs/superpowers/specs/2026-12-11-t03-plugin-skeleton-design.md`](../.
   | `/health/checks/{cache\|cache_config\|referrals\|llms\|registry}` | POST |
   | `/export/{bots\|pages\|visitors}` (`?from=&to=`) | GET (CSV) |
 
+## Admin screens
+TypeScript and React in `admin/src`, built by `pnpm --filter @crawlward/wp-plugin build` into `build/` (git-ignored; `start` rebuilds on
+every change). The page uses the React and the components of the WordPress it runs on (6.4 and newer). Component tests are in `admin/test`.
+
+**Made-up data** for the local test site (http://localhost:8888, after `wp-env start`). It replaces everything Crawlward stored there and
+refuses to run on a site that is not `local`:
+
+```sh
+pnpm --filter @crawlward/wp-plugin demo busy        # 30 days of visits, suggestions, nothing blocked
+pnpm --filter @crawlward/wp-plugin demo blocking    # the same with rules in force and exceptions
+pnpm --filter @crawlward/wp-plugin demo first-week  # 3 days after installing
+pnpm --filter @crawlward/wp-plugin demo problems    # as many warnings as can exist together
+pnpm --filter @crawlward/wp-plugin demo new         # just installed: setup opens
+pnpm --filter @crawlward/wp-plugin demo reset       # no data, setup finished
+```
+
 ## Checks (all run in Docker; the host needs no PHP)
 
 ```powershell

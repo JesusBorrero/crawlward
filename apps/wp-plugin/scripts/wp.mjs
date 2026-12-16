@@ -1,8 +1,9 @@
-// WordPress integration checks in @wordpress/env. Usage: node scripts/wp.mjs integration|schemas|admin|referrals|cache
+// WordPress integration checks in @wordpress/env. Usage: node scripts/wp.mjs integration|schemas|admin|referrals|demo|cache
 import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
+import { demo, wp } from "./demo.mjs";
 
 const PLUGIN_DIR = fileURLToPath(new URL("../", import.meta.url));
 const SLUG = "wp-plugin"; // folder name, as wp-env mounts it
@@ -159,6 +160,43 @@ async function adminE2e() {
   }
 }
 
+/** The demo scenarios say what they promise, survive the refresh a screen starts, and stay off real sites. */
+function demoCheck() {
+  const ask = (route) => evalStep("rest-get.php", route);
+  try {
+    demo("busy");
+    const busy = ask("overview");
+    const openai = busy.operators[0];
+    check(openai.operator_id === "openai" && openai.read === 1240 && openai.visits === 3, `busy: OpenAI is ${JSON.stringify(openai)}`);
+    check(busy.suggestions[0]?.operator_id === "openai", "busy: OpenAI is not the first suggestion");
+    check(new Set(busy.suggestions.map((s) => s.reason)).size === 3, "busy: not every kind of suggestion is there");
+    check(busy.totals.fake === 41, `busy: ${busy.totals.fake} fakes`);
+    check(busy.warnings.length === 0, `busy: warnings ${JSON.stringify(busy.warnings)}`);
+    demo("blocking");
+    const blocking = ask("overview");
+    check(blocking.meta.enforcement.on && blocking.totals.blocked > 0, "blocking: nothing is blocked");
+    demo("first-week");
+    check(ask("overview").totals.ai_read === 212, "first-week: not 212 pages read");
+    demo("problems");
+    const problems = ask("health").warnings.map((w) => w.code);
+    for (const code of ["cache_cached", "counting_broken", "proxy", "only_fakes", "policy_invalid", "llms", "registry_install", "registry_stale", "cron"]) {
+      check(problems.includes(code), `problems: no ${code}, only ${problems}`);
+    }
+    const before = wpCli(["option", "get", "crawlward_selftest", "--format=json"]).out;
+    const refused = wp(["eval-file", `wp-content/plugins/${SLUG}/scripts/demo.php`, "reset", `"--exec=define('WP_ENVIRONMENT_TYPE','production');"`]);
+    check(refused.code !== 0 && refused.err.includes("not a local test site"), `a production site was not refused: ${refused.err}`);
+    check(wpCli(["option", "get", "crawlward_selftest", "--format=json"]).out === before, "a production site was changed");
+    demo("reset");
+    const empty = ask("overview");
+    check(empty.meta.data_since === null && empty.warnings.every((w) => w.code === "counting_unconfirmed"), `reset: something is left ${JSON.stringify(empty.warnings)}`);
+    console.log("demo data: ok");
+    return 0;
+  } catch (e) {
+    console.error(`demo data: FAILED — ${e.message}`);
+    return 1;
+  }
+}
+
 /** Real WP Super Cache on the development site: bots reach WordPress while the switch is on, and only then. */
 async function cacheE2e() {
   const step = (...args) => evalStep("cache-e2e.php", ...args);
@@ -253,10 +291,12 @@ async function integration() {
   const admin = await adminE2e();
   if (admin !== 0) return admin;
   const referrals = await referralsE2e();
-  return referrals !== 0 ? referrals : cacheE2e();
+  if (referrals !== 0) return referrals;
+  const data = demoCheck();
+  return data !== 0 ? data : cacheE2e();
 }
 
-const tasks = { integration, schemas: copySchemas, admin: adminE2e, referrals: referralsE2e, cache: cacheE2e };
+const tasks = { integration, schemas: copySchemas, admin: adminE2e, referrals: referralsE2e, demo: demoCheck, cache: cacheE2e };
 const task = tasks[process.argv[2]];
 if (!task) {
   console.error(`usage: node scripts/wp.mjs <${Object.keys(tasks).join("|")}>`);
