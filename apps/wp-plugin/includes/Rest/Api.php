@@ -20,7 +20,7 @@ defined( 'ABSPATH' ) || exit;
 class Api {
 
 	/** Classes with a static register(). */
-	const CONTROLLERS = array( Settings::class, Rules::class, Health::class );
+	const CONTROLLERS = array( Settings::class, Rules::class, Health::class, Stats::class );
 
 	/**
 	 * Unix time to use instead of the clock (tests).
@@ -116,7 +116,7 @@ class Api {
 			},
 			self::error( 'crawlward_internal', __( 'Something went wrong in Crawlward. Please try again.', 'crawlward' ), 500 )
 		);
-		if ( $needs_data && ! is_wp_error( $result ) && Repository::failed() ) {
+		if ( $needs_data && Repository::failed() ) { // Before any other error: "not found" may only mean "not read".
 			return self::error( 'crawlward_database', __( 'The visit data could not be read from the database.', 'crawlward' ), 500 );
 		}
 		return $result;
