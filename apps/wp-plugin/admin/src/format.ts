@@ -65,3 +65,6 @@ export function sinceText(day: string): string {
   /* translators: %s: a date such as "Dec 3" */
   return sprintf(__("since %s", "crawlward"), formatDay(day));
 }
+
+/** "GPTBot, ClaudeBot and Bytespider", in the person's language. */
+export const formatList = (names: string[]): string => new Intl.ListFormat(locale(), { type: "conjunction" }).format(names);

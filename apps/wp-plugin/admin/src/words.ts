@@ -38,8 +38,8 @@ export const hostName = (id: string): string => HOST[id] ?? id;
 export const CHECK_RESULT: Words<OverviewResponse["coverage"]["result"]> = {
   ok: () => __("Bot visits reach us.", "crawlward"),
   cached: () => __("Some bot visits are hidden from us.", "crawlward"),
-  error: () => __("We could not test this: your host does not let the site visit itself.", "crawlward"),
-  unknown: () => __("Not tested yet.", "crawlward"),
+  error: () => __("We could not test whether bot visits reach us: your host does not let the site visit itself.", "crawlward"),
+  unknown: () => __("We have not tested yet whether bot visits reach us.", "crawlward"),
 };
 
 type Counting = NonNullable<HealthResponse["referrals"]>;
