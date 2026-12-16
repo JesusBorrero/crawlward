@@ -915,6 +915,23 @@ $small: 782px;
   }
 }
 
+.cw-email {
+  margin-top: 12px;
+  // Level with the words of the switch above.
+  padding-inline-start: 48px;
+
+  p {
+    margin: 0 0 8px;
+    overflow-wrap: anywhere;
+  }
+
+  .cw-hint {
+    margin-top: 8px;
+    color: #50575e;
+    font-size: 12px;
+  }
+}
+
 .cw-setting {
   padding: 8px 0;
   border-top: 1px solid #f0f0f1;

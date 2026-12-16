@@ -72,5 +72,7 @@ export const ADMIN_SAMPLES = {
   onboarding: { completed_at: null, cache, presets: PRESETS, enforcement, settings },
   suggestions: { suggestions: [suggestion], enforcement },
   health,
+  email: { to: "anna@example.test", last: { time: 1765512000, ok: true, error: null }, next: 1765785600 },
+  "email-test": { to: "anna@example.test", last: { time: 1765512000, ok: false, error: "No route to host" }, next: null, ok: false },
   check: { outcome: "ok", health },
 };

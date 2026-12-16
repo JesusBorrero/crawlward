@@ -83,7 +83,7 @@ class AdminPageTest extends WP_UnitTestCase {
 	public function test_start_object() {
 		Page::enqueue( self::HOOK );
 		$start = self::start();
-		$this->assertSame( array( 'setupDone', 'enforcement', 'restUrl', 'readingUrl', 'permalinkUrl', 'locale' ), array_keys( $start ) );
+		$this->assertSame( array( 'setupDone', 'enforcement', 'restUrl', 'readingUrl', 'permalinkUrl', 'generalUrl', 'locale' ), array_keys( $start ) );
 		$this->assertFalse( $start['setupDone'] );
 		$this->assertSame(
 			array(

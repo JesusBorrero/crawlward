@@ -111,6 +111,7 @@ class Page {
 			'restUrl'      => rest_url( Endpoint::REST_NAMESPACE ),
 			'readingUrl'   => admin_url( 'options-reading.php' ),
 			'permalinkUrl' => admin_url( 'options-permalink.php' ),
+			'generalUrl'   => admin_url( 'options-general.php' ),
 			'locale'       => str_replace( '_', '-', get_user_locale() ),
 		);
 	}

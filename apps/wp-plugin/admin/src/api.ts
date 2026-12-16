@@ -54,6 +54,8 @@ export const api = {
   saveSettings: (body: S.SettingsPatchRequest) => request<S.SettingsSavedResponse>("/settings", body),
   onboarding: () => request<S.OnboardingResponse>("/onboarding"),
   completeSetup: () => request<S.OnboardingResponse>("/onboarding", { completed: true }),
+  email: () => request<S.EmailResponse>("/email"),
+  testEmail: () => request<S.EmailTestResponse>("/email/test", {}),
   health: () => request<S.HealthResponse>("/health"),
   check: (name: CheckName) => request<S.CheckResponse>(`/health/checks/${name}`, {}),
 };

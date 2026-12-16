@@ -236,6 +236,13 @@ const Health = z.strictObject({
   system: z.strictObject({ db_expected: Count, db_installed: Count, updated_at: Time.nullable() }),
 });
 
+/** `last` is the last try, also of a test; `next` is null while the weekly email is off. */
+const EMAIL_STATUS = {
+  to: z.string(),
+  last: z.strictObject({ time: Time, ok: z.boolean(), error: z.string().nullable() }).nullable(),
+  next: Time.nullable(),
+};
+
 /** Response bodies by name; each is written to `dist/schemas/admin/<name>.schema.json`. */
 export const ADMIN_RESPONSES = {
   overview: z.strictObject({
@@ -346,6 +353,8 @@ export const ADMIN_RESPONSES = {
     settings: Settings,
   }),
   suggestions: z.strictObject({ suggestions: z.array(Suggestion), enforcement: Enforcement }),
+  email: z.strictObject(EMAIL_STATUS),
+  "email-test": z.strictObject({ ...EMAIL_STATUS, ok: z.boolean() }),
   health: Health,
   check: z.strictObject({ outcome: z.string().min(1), health: Health }),
 } as const;
@@ -394,6 +403,8 @@ export type SettingsResponse = Responses["settings"];
 export type SettingsSavedResponse = Responses["settings-saved"];
 export type OnboardingResponse = Responses["onboarding"];
 export type SuggestionsResponse = Responses["suggestions"];
+export type EmailResponse = Responses["email"];
+export type EmailTestResponse = Responses["email-test"];
 export type HealthResponse = Responses["health"];
 export type CheckResponse = Responses["check"];
 

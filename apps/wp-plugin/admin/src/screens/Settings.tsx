@@ -2,6 +2,7 @@ import type { SettingsPatchRequest, SettingsResponse } from "@crawlward/shared";
 import { Button, SelectControl, ToggleControl } from "@wordpress/components";
 import { __, _n, sprintf } from "@wordpress/i18n";
 import { useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { api, download } from "../api.js";
 import type { FileName } from "../api.js";
 import { Link } from "../app/route.js";
@@ -10,6 +11,7 @@ import { useAction } from "../app/useAction.js";
 import { Loaded, useLoad } from "../app/useLoad.js";
 import { formatNumber } from "../format.js";
 import { saveFile } from "../logic/copy.js";
+import { EmailPart } from "../parts/EmailPart.js";
 import { ActionError } from "../parts/ErrorView.js";
 import { Part } from "../parts/Part.js";
 import { SWITCHES } from "../words.js";
@@ -32,7 +34,9 @@ export function Settings() {
           <Part title={__("Settings", "crawlward")}>
             <p>{__("Every change here is saved at once.", "crawlward")}</p>
             {SWITCHES.map((name) => (
-              <Switch key={name.id} {...name} settings={settings} send={send} onChange={load.set} />
+              <Switch key={name.id} {...name} settings={settings} send={send} onChange={load.set}>
+                {name.id === "email_enabled" && <EmailPart on={settings.email_enabled} />}
+              </Switch>
             ))}
             <Days settings={settings} send={send} onChange={load.set} />
           </Part>
@@ -61,12 +65,13 @@ function useSave({ send, onChange }: FieldProps) {
   return { save, busy, error };
 }
 
-function Switch({ id, label, help, ...field }: (typeof SWITCHES)[number] & FieldProps) {
+function Switch({ id, label, help, children, ...field }: (typeof SWITCHES)[number] & FieldProps & { children: ReactNode }) {
   const { save, busy, error } = useSave(field);
   return (
     <div className="cw-setting">
       <ToggleControl label={label()} help={help()} checked={field.settings[id]} disabled={busy} onChange={(on) => save({ [id]: on })} __nextHasNoMarginBottom />
       <ActionError error={error} />
+      {children}
     </div>
   );
 }

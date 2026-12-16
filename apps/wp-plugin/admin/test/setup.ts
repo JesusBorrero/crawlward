@@ -11,6 +11,7 @@ beforeEach(() => {
     restUrl: "http://site.test/wp-json/crawlward/v1",
     readingUrl: "http://site.test/wp-admin/options-reading.php",
     permalinkUrl: "http://site.test/wp-admin/options-permalink.php",
+    generalUrl: "http://site.test/wp-admin/options-general.php",
     locale: "en-US",
   };
 });

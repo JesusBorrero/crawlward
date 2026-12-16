@@ -8,6 +8,8 @@ export interface Boot {
   restUrl: string;
   readingUrl: string;
   permalinkUrl: string;
+  /** Where WordPress keeps the site's email address. */
+  generalUrl: string;
   /** Language of the person, e.g. `de-DE`. */
   locale: string;
 }

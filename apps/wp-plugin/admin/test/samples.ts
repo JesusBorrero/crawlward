@@ -14,6 +14,8 @@ interface Bodies {
   onboarding: S.OnboardingResponse;
   suggestions: S.SuggestionsResponse;
   health: S.HealthResponse;
+  email: S.EmailResponse;
+  "email-test": S.EmailTestResponse;
   check: S.CheckResponse;
 }
 
