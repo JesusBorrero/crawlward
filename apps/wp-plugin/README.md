@@ -16,13 +16,30 @@ Design: [`docs/superpowers/specs/2026-12-11-t03-plugin-skeleton-design.md`](../.
   A human request reads only `crawlward_matcher` (no query) and runs one regex; the result is in `Request::classification()`.
   Design: [`T04`](../../docs/superpowers/specs/2026-12-12-t04-detection-verification-design.md).
 
+- `includes/Rest`: admin API under `/wp-json/crawlward/v1/`, administrators only. Bodies are described once, in
+  `packages/shared/src/admin.ts`; the WordPress tests check real answers against those schemas. Rules change only through
+  `Policy\Writer`. Design: [`T11`](../../docs/superpowers/specs/2026-12-16-t11-admin-rest-api-design.md).
+
+  | Route | Methods |
+  |---|---|
+  | `/overview`, `/operators`, `/bots`, `/bots/{id}`, `/pages` (`?days=7\|30`) | GET |
+  | `/rules` | GET, POST |
+  | `/rules/preset`, `/rules/enforcement`, `/rules/bots/{id}` | POST |
+  | `/suggestions/{company}/accept`, `/suggestions/{company}/dismiss` | POST |
+  | `/settings`, `/onboarding` | GET, POST |
+  | `/health` | GET |
+  | `/health/checks/{cache\|cache_config\|referrals\|llms\|registry}` | POST |
+  | `/export/{bots\|pages\|visitors}` (`?from=&to=`) | GET (CSV) |
+
 ## Checks (all run in Docker; the host needs no PHP)
 
 ```powershell
 pnpm --filter @crawlward/wp-plugin test:php      # unit tests on PHP 7.4, 8.1, 8.3
-pnpm --filter @crawlward/wp-plugin test:php:wp   # WordPress tests (single site, then multisite) + real WP-CLI uninstall check
+pnpm --filter @crawlward/wp-plugin test:php:wp   # WordPress tests (single site, then multisite), real WP-CLI uninstall, then admin API, referrals and cache over HTTP
 pnpm --filter @crawlward/wp-plugin lint:php      # WordPress Coding Standards + PHP 7.4 compatibility
 ```
 
 Unit tests cover pure classes (no WordPress loaded); anything calling WordPress belongs in `tests/integration`.
+One HTTP check alone: `node scripts/wp.mjs admin|referrals|cache`. `node scripts/wp.mjs schemas` copies the API schemas into
+`tests/integration/schemas/` (git-ignored); the full run does it first.
 `pnpm --filter @crawlward/wp-plugin wp-env stop` stops the WordPress containers.
