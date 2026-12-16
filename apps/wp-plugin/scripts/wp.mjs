@@ -1,4 +1,4 @@
-// WordPress integration checks in @wordpress/env. Usage: node scripts/wp.mjs integration|schemas|admin|referrals|demo|cache
+// WordPress integration checks in @wordpress/env. Usage: node scripts/wp.mjs integration|schemas|admin|referrals|demo|cache|ui [newest|oldest]
 import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -8,8 +8,8 @@ import { demo, wp } from "./demo.mjs";
 const PLUGIN_DIR = fileURLToPath(new URL("../", import.meta.url));
 const SLUG = "wp-plugin"; // folder name, as wp-env mounts it
 
-function run(cmd, args, { capture = false } = {}) {
-  const r = spawnSync(cmd, args, { cwd: PLUGIN_DIR, shell: true, encoding: "utf8", stdio: capture ? ["ignore", "pipe", "inherit"] : "inherit" });
+function run(cmd, args, { capture = false, env = {} } = {}) {
+  const r = spawnSync(cmd, args, { env: { ...process.env, ...env }, cwd: PLUGIN_DIR, shell: true, encoding: "utf8", stdio: capture ? ["ignore", "pipe", "inherit"] : "inherit" });
   if (r.error) throw r.error;
   return { code: r.status ?? 1, out: (r.stdout ?? "").trim() };
 }
@@ -296,10 +296,50 @@ async function integration() {
   return data !== 0 ? data : cacheE2e();
 }
 
-const tasks = { integration, schemas: copySchemas, admin: adminE2e, referrals: referralsE2e, demo: demoCheck, cache: cacheE2e };
+/** The sites the browser tests run on: the newest WordPress, and the oldest one we support with the oldest PHP. */
+const SITES = {
+  newest: { url: "http://localhost:8888" },
+  oldest: { url: "http://localhost:8898", config: ".wp-env.oldest.json" },
+};
+
+/** The admin screens in a real browser. Arguments after the site go to Playwright, e.g. `ui newest setup`. */
+function ui(which, ...args) {
+  const names = which ? [which] : Object.keys(SITES);
+  if (names.some((name) => !SITES[name])) {
+    console.error(`usage: node scripts/wp.mjs ui [${Object.keys(SITES).join("|")}]`);
+    return 1;
+  }
+  const built = run("pnpm", ["exec", "turbo", "run", "build", "--filter=@crawlward/wp-plugin"]);
+  if (built.code !== 0) return built.code;
+  if (!existsSync(`${PLUGIN_DIR}vendor/autoload.php`)) {
+    const c = run("node", ["scripts/php.mjs", "composer"]).code;
+    if (c !== 0) return c;
+  }
+  for (const name of names) {
+    const { url, config } = SITES[name];
+    const option = config ? [`--config=${config}`] : [];
+    console.log(`browser tests, ${name} WordPress:`);
+    try {
+      const started = wpEnv("start", ...option);
+      if (started.code !== 0) return started.code;
+      const tested = run("pnpm", ["exec", "playwright", "test", ...args], { env: { CRAWLWARD_SITE: url, CRAWLWARD_CONFIG: config ?? "" } });
+      if (tested.code !== 0) return tested.code;
+    } finally {
+      try {
+        demo("reset", { config });
+      } catch (e) {
+        console.error(`browser tests: the demo data could not be removed — ${e.message}`);
+      }
+      if (config) wpEnv("stop", ...option);
+    }
+  }
+  return 0;
+}
+
+const tasks = { integration, schemas: copySchemas, admin: adminE2e, referrals: referralsE2e, demo: demoCheck, cache: cacheE2e, ui };
 const task = tasks[process.argv[2]];
 if (!task) {
   console.error(`usage: node scripts/wp.mjs <${Object.keys(tasks).join("|")}>`);
   process.exit(1);
 }
-process.exit(await task());
+process.exit(await task(...process.argv.slice(3)));

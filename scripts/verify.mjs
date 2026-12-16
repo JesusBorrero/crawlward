@@ -7,7 +7,9 @@ const STEPS = [
   ["test", ["test", "--force"]],
   ["lint:php", ["lint:php"]],
   ["test:php", ["test:php"]],
+  ["build", ["build"]],
   ["test:php:wp", ["test:php:wp"]],
+  ["test:ui", ["test:ui"]],
 ];
 
 const docker = spawnSync("docker", ["info"], { stdio: "ignore" });

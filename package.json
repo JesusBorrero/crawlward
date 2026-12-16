@@ -15,6 +15,7 @@
     "lint:php": "pnpm --filter @crawlward/wp-plugin lint:php",
     "test:php": "pnpm --filter @crawlward/wp-plugin test:php",
     "test:php:wp": "pnpm --filter @crawlward/wp-plugin test:php:wp",
+    "test:ui": "pnpm --filter @crawlward/wp-plugin test:ui",
     "verify": "node scripts/verify.mjs"
   },
   "devDependencies": {

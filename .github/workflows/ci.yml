@@ -88,3 +88,25 @@ jobs:
           if [ -n "$CORE" ]; then export WP_ENV_CORE="$CORE"; fi
           export WP_ENV_PHP_VERSION="$PHP"
           pnpm test:php:wp
+
+  browser:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        site: [newest, oldest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          tools: composer:v2
+          coverage: none
+      - run: composer install --no-interaction --no-progress
+        working-directory: apps/wp-plugin
+      - run: pnpm --filter @crawlward/wp-plugin exec playwright install --with-deps chromium
+      - run: pnpm --filter @crawlward/wp-plugin test:ui ${{ matrix.site }}
