@@ -21,4 +21,5 @@ tests_add_filter(
 require $crawlward_tests_dir . '/includes/bootstrap.php';
 require_once __DIR__ . '/Tables.php';
 require_once __DIR__ . '/Contract.php';
+require_once __DIR__ . '/Digests.php';
 require_once __DIR__ . '/RestCase.php';

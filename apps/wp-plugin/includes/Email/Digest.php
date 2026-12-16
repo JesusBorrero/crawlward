@@ -56,6 +56,7 @@ class Digest {
 		$lead     = self::lead( $facts['readable'], $untrusted, $sums, null !== $top, $visitors );
 		$current  = array_column( $facts['suggestions'], null, 'operator_id' );
 		$fresh    = array_values( array_diff_key( $current, array_flip( $suggested ) ) );
+		$quiet    = in_array( $lead, array( 'unreadable', 'unchecked', 'quiet' ), true );
 
 		return array(
 			'from'             => $facts['from'],
@@ -63,7 +64,7 @@ class Digest {
 			'partial'          => $facts['partial'],
 			'untrusted'        => $untrusted,
 			'lead'             => $lead,
-			'quiet'            => in_array( $lead, array( 'unreadable', 'unchecked', 'quiet' ), true ),
+			'quiet'            => $quiet,
 			'quiet_kind'       => 'quiet' === $lead ? self::quiet_kind( $facts['ever'], $sums['came'] ) : null,
 			'turned_away'      => array(
 				'total'  => $sums['blocked'],
@@ -85,9 +86,10 @@ class Digest {
 			),
 			'page'             => $facts['page'],
 			'new_bots'         => self::new_bots( $facts['new_bots'], $facts['index'] ),
-			'suggestion'       => isset( $fresh[0] ) ? $fresh[0] : null,
+			'suggestion'       => ! $quiet && isset( $fresh[0] ) ? $fresh[0] : null,
 			'suggested_now'    => array_keys( $current ),
 			'blocking'         => in_array( 'policy_invalid', $codes, true ) ? null : self::blocking( $facts['enforcement'] ),
+			'warnings'         => $facts['warnings'],
 		);
 	}
 

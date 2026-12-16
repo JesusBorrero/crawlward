@@ -9,6 +9,7 @@ namespace Crawlward\Rest;
 
 use Crawlward\Cache\SelfTest;
 use Crawlward\Data\Days;
+use Crawlward\Data\PageAddress;
 use Crawlward\Data\Repository;
 use Crawlward\Data\Rollup;
 use Crawlward\Health\Warnings;
@@ -32,9 +33,6 @@ class Stats {
 
 	/** Rows of each list on the Pages screen. */
 	const PAGES = 50;
-
-	/** Control characters, and those that change the reading direction and so can disguise an address. */
-	const UNSAFE = '/[\x{00}-\x{1F}\x{7F}-\x{9F}\x{061C}\x{200E}\x{200F}\x{202A}-\x{202E}\x{2066}-\x{2069}]/u';
 
 	/**
 	 * Registers the routes.
@@ -245,7 +243,7 @@ class Stats {
 				$reads[ Catalog::category( $category ) ] += $count;
 			}
 			$uncounted = 'off' === $report['status'] || ( 'broken' === $report['status'] && 0 === $page['visits'] );
-			$pages[]   = self::address( $page['path'] ) + array(
+			$pages[]   = PageAddress::describe( $page['path'] ) + array(
 				'reads'       => $page['reads'],
 				'visits'      => $uncounted ? null : $page['visits'],
 				'by_category' => $reads,
@@ -253,7 +251,7 @@ class Stats {
 		}
 		$visited = array();
 		foreach ( 'off' === $report['status'] ? array() : Repository::referred_pages( $report['from'], $report['to'], self::PAGES ) as $page ) {
-			$visited[] = self::address( $page['path'] ) + array( 'visits' => $page['visits'] );
+			$visited[] = PageAddress::describe( $page['path'] ) + array( 'visits' => $page['visits'] );
 		}
 		return array(
 			'meta'          => $meta,
@@ -385,22 +383,6 @@ class Stats {
 			);
 		}
 		return $series;
-	}
-
-	/**
-	 * A page's stored path, a readable form of it and its link.
-	 *
-	 * @param string $path Stored path (ASCII, includes a subdirectory install's directory).
-	 * @return array{path: string, label: string, url: string}
-	 */
-	private static function address( $path ) {
-		$label = rawurldecode( $path );
-		$home  = wp_parse_url( home_url() );
-		return array(
-			'path'  => $path,
-			'label' => 0 === preg_match( self::UNSAFE, $label ) ? $label : $path, // False for invalid UTF-8.
-			'url'   => $home['scheme'] . '://' . $home['host'] . ( isset( $home['port'] ) ? ':' . $home['port'] : '' ) . $path,
-		);
 	}
 
 	/**

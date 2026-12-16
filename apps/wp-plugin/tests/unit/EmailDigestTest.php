@@ -151,16 +151,16 @@ class EmailDigestTest extends TestCase {
 
 	public function whoms() {
 		return array(
-			'all from one'             => array( array( 'company', 'all', 'ByteDance', 320 ), array( array( 'bytespider', 0, 320 ) ) ),
-			'more than half'           => array( array( 'company', 'most', 'ByteDance', 161 ), array( array( 'bytespider', 0, 161 ), array( 'gptbot', 0, 159 ) ) ),
-			'exactly half'             => array( array( 'top', null, 'ByteDance', 160 ), array( array( 'bytespider', 0, 160 ), array( 'gptbot', 0, 100 ), array( 'claudebot', 0, 60 ) ) ),
-			'two alike'                => array( null, array( array( 'bytespider', 0, 160 ), array( 'gptbot', 0, 160 ) ) ),
-			'two bots of one company'  => array( array( 'company', 'most', 'OpenAI', 200 ), array( array( 'oai-searchbot', 0, 100 ), array( 'gptbot', 0, 100 ), array( 'claudebot', 0, 120 ) ) ),
-			'fakes of one name'        => array( array( 'fakes_as', 'all', 'Google', 320 ), array( array( 'googlebot', 0, 0, 320 ) ) ),
-			'most as one name'         => array( array( 'fakes_as', 'most', 'OpenAI', 161 ), array( array( 'gptbot', 0, 100, 161 ), array( 'claudebot', 0, 59 ) ) ),
-			'fakes of several names'   => array( array( 'fakes', 'most', null, 200 ), array( array( 'googlebot', 0, 0, 110 ), array( 'gptbot', 0, 0, 90 ), array( 'bytespider', 0, 120 ) ) ),
-			'fakes are not a company'  => array( null, array( array( 'gptbot', 0, 100, 120 ), array( 'claudebot', 0, 90 ), array( 'brightbot', 0, 10 ) ) ),
-			'unidentified'             => array( null, array( array( 'brightbot', 0, 300 ), array( 'gptbot', 0, 20 ) ) ),
+			'all from one'            => array( array( 'company', 'all', 'ByteDance', 320 ), array( array( 'bytespider', 0, 320 ) ) ),
+			'more than half'          => array( array( 'company', 'most', 'ByteDance', 161 ), array( array( 'bytespider', 0, 161 ), array( 'gptbot', 0, 159 ) ) ),
+			'exactly half'            => array( array( 'top', null, 'ByteDance', 160 ), array( array( 'bytespider', 0, 160 ), array( 'gptbot', 0, 100 ), array( 'claudebot', 0, 60 ) ) ),
+			'two alike'               => array( null, array( array( 'bytespider', 0, 160 ), array( 'gptbot', 0, 160 ) ) ),
+			'two bots of one company' => array( array( 'company', 'most', 'OpenAI', 200 ), array( array( 'oai-searchbot', 0, 100 ), array( 'gptbot', 0, 100 ), array( 'claudebot', 0, 120 ) ) ),
+			'fakes of one name'       => array( array( 'fakes_as', 'all', 'Google', 320 ), array( array( 'googlebot', 0, 0, 320 ) ) ),
+			'most as one name'        => array( array( 'fakes_as', 'most', 'OpenAI', 161 ), array( array( 'gptbot', 0, 100, 161 ), array( 'claudebot', 0, 59 ) ) ),
+			'fakes of several names'  => array( array( 'fakes', 'most', null, 200 ), array( array( 'googlebot', 0, 0, 110 ), array( 'gptbot', 0, 0, 90 ), array( 'bytespider', 0, 120 ) ) ),
+			'fakes are not a company' => array( null, array( array( 'gptbot', 0, 100, 120 ), array( 'claudebot', 0, 90 ), array( 'brightbot', 0, 10 ) ) ),
+			'unidentified'            => array( null, array( array( 'brightbot', 0, 300 ), array( 'gptbot', 0, 20 ) ) ),
 		);
 	}
 
@@ -367,11 +367,17 @@ class EmailDigestTest extends TestCase {
 			array( 'operator_id' => 'openai' ),
 			array( 'operator_id' => 'bytedance' ),
 		);
-		$facts       = array( 'suggestions' => $suggestions );
+		$facts       = array(
+			'suggestions' => $suggestions,
+			'bots'        => array( self::bot( 'gptbot', 5 ) ),
+		);
 		$this->assertSame( $suggestions[0], self::digest( $facts )['suggestion'] );
 		$this->assertSame( $suggestions[1], self::digest( $facts, array( 'openai' ) )['suggestion'] );
 		$this->assertNull( self::digest( $facts, array( 'openai', 'bytedance' ) )['suggestion'] );
 		$this->assertSame( array( 'openai', 'bytedance' ), self::digest( $facts, array( 'openai' ) )['suggested_now'] );
+		$quiet = self::digest( array( 'suggestions' => $suggestions ) );
+		$this->assertNull( $quiet['suggestion'], 'a quiet email suggests nothing' );
+		$this->assertSame( array( 'openai', 'bytedance' ), $quiet['suggested_now'] );
 	}
 
 	public function test_new_bots() {
@@ -408,6 +414,11 @@ class EmailDigestTest extends TestCase {
 		$this->assertSame( 'allows_all', self::digest( $enforcement( true, true ) )['blocking'] );
 		$this->assertSame( 'off', self::digest( $enforcement( false, false ) )['blocking'] );
 		$this->assertNull( self::digest( $enforcement( true, true ) + array( 'warnings' => self::warnings( 'policy_invalid' ) ) )['blocking'] );
+	}
+
+	public function test_warnings_are_passed_on() {
+		$warnings = self::warnings( 'cron', 'proxy' );
+		$this->assertSame( array( 'cron', 'proxy' ), array_column( self::digest( compact( 'warnings' ) )['warnings'], 'code' ) );
 	}
 
 	public function test_side_numbers() {
