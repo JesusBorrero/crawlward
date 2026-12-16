@@ -7,6 +7,7 @@
 
 namespace Crawlward\Rest;
 
+use Crawlward\Cache\SelfTest;
 use Crawlward\Policy\Evaluator;
 use Crawlward\Policy\Policy;
 
@@ -49,6 +50,7 @@ class Catalog {
 		foreach ( $index['operators'] as $id => $operator ) {
 			$this->operators[ $id ] = $operator['name'];
 		}
+		unset( $index['bots'][ SelfTest::BOT_ID ] ); // Our own visits: never blocked, never counted.
 		foreach ( $index['bots'] as $id => $bot ) {
 			$this->bots[ $id ] = array(
 				'id'            => (string) $id,

@@ -1,5 +1,5 @@
 /** The words for every code the server sends. Each list is typed by its codes: a new code without words fails the type check. */
-import type { AdminEnforcement, Category, HealthResponse, OperatorsResponse, OverviewResponse } from "@crawlward/shared";
+import type { AdminEnforcement, Category, HealthResponse, OperatorsResponse, OverviewResponse, PresetName } from "@crawlward/shared";
 import { __, sprintf } from "@wordpress/i18n";
 import type { ApiError } from "./api.js";
 
@@ -23,6 +23,16 @@ const PURPOSE_TEXT: Words<Category> = {
 };
 export const purposeName = (category: Category): string => PURPOSE[category]();
 export const purposeText = (category: Category): string => PURPOSE_TEXT[category]();
+/** In the order the screens show them: search engines last, they are not AI. */
+export const PURPOSES: Category[] = ["training", "ai_search", "user_fetch", "scraper", "ai_other", "seo_search"];
+
+const PRESET: Record<PresetName, [name: () => string, text: () => string]> = {
+  open: [() => __("Open", "crawlward"), () => __("Every bot may read your site.", "crawlward")],
+  balanced: [() => __("Balanced", "crawlward"), () => __("Blocks AI training and scrapers. AI search and assistants may still read you, so they can cite you.", "crawlward")],
+  strict: [() => __("Strict", "crawlward"), () => __("Blocks every AI bot and scraper. AI answers may stop citing you. Search engines stay allowed.", "crawlward")],
+};
+export const presetName = (preset: PresetName): string => PRESET[preset][0]();
+export const presetText = (preset: PresetName): string => PRESET[preset][1]();
 
 type Policy = OperatorsResponse["operators"][number]["policy"];
 const ACCESS: Words<Policy> = {

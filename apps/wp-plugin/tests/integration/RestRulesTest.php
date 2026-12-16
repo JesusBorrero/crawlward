@@ -60,7 +60,8 @@ class RestRulesTest extends RestCase {
 		);
 		$this->assertFalse( $data['policy_invalid'] );
 		$this->assertSame( '{}', wp_json_encode( $data['policy']['overrides'] ) );
-		$this->assertCount( 214, $data['bots'] );
+		$this->assertCount( 213, $data['bots'] );
+		$this->assertNotContains( 'crawlward-selftest', array_column( $data['bots'], 'id' ), 'Our own test visits are not a bot to decide about.' );
 		$this->assertSame(
 			array(
 				'id'            => 'gptbot',

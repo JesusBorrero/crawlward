@@ -12,10 +12,8 @@ import { Access } from "../parts/Access.js";
 import { DataTable } from "../parts/DataTable.js";
 import type { Column } from "../parts/DataTable.js";
 import { Period } from "../parts/Period.js";
-import { purposeName } from "../words.js";
+import { PURPOSES, purposeName } from "../words.js";
 import { Bot } from "./Bot.js";
-
-const PURPOSES: Category[] = ["training", "ai_search", "user_fetch", "ai_other", "scraper", "seo_search"];
 
 export function Bots() {
   const [{ bot }] = useRoute();
