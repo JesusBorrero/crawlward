@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
+import { ADMIN_REQUESTS, ADMIN_RESPONSES } from "../src/admin.js";
 import { PingPayloadSchema } from "../src/ping.js";
 import { PRESETS, PolicySchema } from "../src/policy.js";
 import { RegistrySchema } from "../src/registry.js";
@@ -28,7 +29,22 @@ export function emitSchemas(outDir: string): string[] {
   return [...paths, presets];
 }
 
+/** Writes the admin API bodies to `<outDir>/admin/`; request bodies get a `request-` prefix. Returns the written paths. */
+export function emitAdminSchemas(outDir: string): string[] {
+  const dir = join(outDir, "admin");
+  mkdirSync(dir, { recursive: true });
+  const schemas: [string, z.ZodType][] = [
+    ...Object.entries(ADMIN_RESPONSES),
+    ...Object.entries(ADMIN_REQUESTS).map(([name, schema]): [string, z.ZodType] => [`request-${name}`, schema]),
+  ];
+  return schemas.map(([name, schema]) => {
+    const path = join(dir, `${name}.schema.json`);
+    writeFileSync(path, JSON.stringify(z.toJSONSchema(schema), null, 2) + "\n");
+    return path;
+  });
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const out = process.argv[2] ?? "dist/schemas";
-  for (const f of emitSchemas(out)) console.log(`wrote ${f}`);
+  for (const f of [...emitSchemas(out), ...emitAdminSchemas(out)]) console.log(`wrote ${f}`);
 }

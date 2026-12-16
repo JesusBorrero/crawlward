@@ -10,3 +10,4 @@ vendor/
 .DS_Store
 .superpowers/
 .phpunit.result.cache
+apps/wp-plugin/tests/integration/schemas/

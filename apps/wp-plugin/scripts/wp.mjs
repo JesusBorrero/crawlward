@@ -1,6 +1,6 @@
-// WordPress integration checks in @wordpress/env. Usage: node scripts/wp.mjs integration|referrals|cache
+// WordPress integration checks in @wordpress/env. Usage: node scripts/wp.mjs integration|schemas|referrals|cache
 import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { cpSync, existsSync, rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 
@@ -189,7 +189,19 @@ async function cacheE2e() {
   }
 }
 
+/** The container sees only the plugin folder, so the admin API schemas the contract tests need are copied into it. */
+function copySchemas() {
+  const build = run("pnpm", ["--filter", "@crawlward/shared", "build"]);
+  if (build.code !== 0) return build.code;
+  const to = `${PLUGIN_DIR}tests/integration/schemas`;
+  rmSync(to, { recursive: true, force: true });
+  cpSync(fileURLToPath(new URL("../../../packages/shared/dist/schemas/admin", import.meta.url)), to, { recursive: true });
+  return 0;
+}
+
 async function integration() {
+  const schemas = copySchemas();
+  if (schemas !== 0) return schemas;
   if (!existsSync(`${PLUGIN_DIR}vendor/autoload.php`)) {
     const c = run("node", ["scripts/php.mjs", "composer"]).code;
     if (c !== 0) return c;
@@ -208,7 +220,7 @@ async function integration() {
   return referrals !== 0 ? referrals : cacheE2e();
 }
 
-const tasks = { integration, referrals: referralsE2e, cache: cacheE2e };
+const tasks = { integration, schemas: copySchemas, referrals: referralsE2e, cache: cacheE2e };
 const task = tasks[process.argv[2]];
 if (!task) {
   console.error(`usage: node scripts/wp.mjs <${Object.keys(tasks).join("|")}>`);

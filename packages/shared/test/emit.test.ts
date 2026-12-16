@@ -2,7 +2,8 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { emitSchemas } from "../scripts/emit-json-schema.js";
+import { emitAdminSchemas, emitSchemas } from "../scripts/emit-json-schema.js";
+import { ADMIN_REQUESTS, ADMIN_RESPONSES } from "../src/admin.js";
 import { PRESETS, PolicySchema } from "../src/policy.js";
 
 const dirs: string[] = [];
@@ -75,5 +76,14 @@ describe("presets.json", () => {
     const presets = read(file);
     expect(presets).toEqual(PRESETS);
     for (const p of Object.values(presets)) expect(PolicySchema.safeParse(p).success).toBe(true);
+  });
+});
+
+describe("admin API schemas", () => {
+  it("writes one file per response and request under admin/", () => {
+    const files = emitAdminSchemas(tempDir());
+    const names = [...Object.keys(ADMIN_RESPONSES), ...Object.keys(ADMIN_REQUESTS).map((n) => `request-${n}`)];
+    expect(files.map((f) => basename(f)).sort()).toEqual(names.map((n) => `${n}.schema.json`).sort());
+    for (const f of files) expect(read(f)).toMatchObject({ additionalProperties: false });
   });
 });
