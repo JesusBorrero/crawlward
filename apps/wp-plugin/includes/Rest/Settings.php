@@ -68,7 +68,7 @@ class Settings {
 			return Api::invalid_input();
 		}
 		if ( ! Options::update_settings( $body ) ) {
-			return self::not_saved();
+			return Writer::not_saved();
 		}
 		return array(
 			'settings' => self::values(),
@@ -105,7 +105,7 @@ class Settings {
 		$before = self::completed_at();
 		$time   = $body['completed'] ? ( null === $before ? Api::now() : $before ) : null;
 		update_option( Options::ONBOARDING, array( 'completed_at' => $time ), false );
-		return self::completed_at() === $time ? self::onboarding() : self::not_saved();
+		return self::completed_at() === $time ? self::onboarding() : Writer::not_saved();
 	}
 
 	/**
@@ -142,14 +142,5 @@ class Settings {
 	private static function completed_at() {
 		$stored = get_option( Options::ONBOARDING );
 		return isset( $stored['completed_at'] ) && is_int( $stored['completed_at'] ) ? $stored['completed_at'] : null;
-	}
-
-	/**
-	 * The answer when a value did not stick.
-	 *
-	 * @return \WP_Error
-	 */
-	private static function not_saved() {
-		return Api::error( 'crawlward_not_saved', __( 'WordPress could not save the change.', 'crawlward' ), 500 );
 	}
 }

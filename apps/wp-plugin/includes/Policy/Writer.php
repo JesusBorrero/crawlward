@@ -80,7 +80,10 @@ class Writer {
 	public static function save( array $policy, $on, $confirmed_seo ) {
 		$index  = get_option( Options::REGISTRY_INDEX );
 		$policy = self::normalize( $policy, $index );
-		$asks   = self::new_search_blocks( Policy::effective( get_option( Options::POLICY ) ), Options::enforcing( Options::settings() ), $policy, $on, $index );
+		if ( ! Policy::is_valid( $policy ) ) { // Would block nothing at all once stored.
+			return self::not_saved();
+		}
+		$asks = self::new_search_blocks( Policy::effective( get_option( Options::POLICY ) ), Options::enforcing( Options::settings() ), $policy, $on, $index );
 		if ( array() !== $asks && ! $confirmed_seo ) {
 			$bots = array();
 			foreach ( $asks as $bot_id ) {
@@ -114,10 +117,25 @@ class Writer {
 		);
 		foreach ( $on ? $steps : array_reverse( $steps ) as $step ) {
 			if ( ! $step() ) {
-				return new \WP_Error( 'crawlward_not_saved', __( 'WordPress could not save the change.', 'crawlward' ), array( 'status' => 500 ) );
+				return self::not_saved();
 			}
 		}
 		return true;
+	}
+
+	/**
+	 * Switches blocking off and leaves the stored rules exactly as they are, even damaged ones.
+	 *
+	 * @return true|\WP_Error
+	 */
+	public static function pause() {
+		$saved = Options::update_settings(
+			array(
+				'enforce'         => false,
+				'rules_confirmed' => true,
+			)
+		);
+		return $saved ? true : self::not_saved();
 	}
 
 	/**
@@ -145,6 +163,15 @@ class Writer {
 			'on'            => $on,
 			'dormant_rules' => ! $on && ( $base['block_spoofed'] || in_array( 'block', $base['categories'], true ) || in_array( 'block', $base['overrides'], true ) ),
 		);
+	}
+
+	/**
+	 * The answer when a value did not stick.
+	 *
+	 * @return \WP_Error
+	 */
+	public static function not_saved() {
+		return new \WP_Error( 'crawlward_not_saved', __( 'WordPress could not save the change.', 'crawlward' ), array( 'status' => 500 ) );
 	}
 
 	/**
