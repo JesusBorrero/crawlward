@@ -29,6 +29,7 @@ use Crawlward\Referrals\Endpoint;
 use Crawlward\Referrals\Tracking;
 use Crawlward\Registry\Store;
 use Crawlward\Registry\Sync;
+use Crawlward\Rest\Api;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -63,6 +64,7 @@ class Plugin {
 		add_action( 'update_option_' . Options::SETTINGS, array( Check::class, 'on_settings_update' ), 10, 2 );
 		Integration::register();
 		add_action( 'rest_api_init', array( Endpoint::class, 'register' ) );
+		add_action( 'rest_api_init', array( Api::class, 'register' ) );
 		add_action( 'wp_footer', array( Beacon::class, 'output' ) );
 		add_action( 'update_option_' . Options::SETTINGS, array( Tracking::class, 'on_settings_update' ), 10, 2 );
 		add_action( SelfTest::HOOK, array( SelfTest::class, 'hook' ) );
