@@ -260,9 +260,10 @@ class RegistryStoreTest extends WP_UnitTestCase {
 
 	public function test_ensure_current_keeps_current_format() {
 		Store::install( self::snapshot() );
-		update_option( Options::REGISTRY_INDEX, array( 'sentinel' => true ), false );
+		$index = array( 'sentinel' => true ) + get_option( Options::REGISTRY_INDEX );
+		update_option( Options::REGISTRY_INDEX, $index, false );
 		Store::ensure_current();
-		$this->assertSame( array( 'sentinel' => true ), get_option( Options::REGISTRY_INDEX ) );
+		$this->assertSame( $index, get_option( Options::REGISTRY_INDEX ) );
 	}
 
 	public function test_failed_transient_still_blocks_format_reinstall() {
@@ -328,5 +329,42 @@ class RegistryStoreTest extends WP_UnitTestCase {
 	public function test_upgrade_and_admin_hooks_registered() {
 		$this->assertNotFalse( has_action( 'admin_init', array( Plugin::class, 'admin_init' ) ) );
 		$this->assertNotFalse( has_action( 'upgrader_process_complete', array( Plugin::class, 'upgrader_process_complete' ) ) );
+	}
+
+	/** @dataProvider lost_lists */
+	public function test_ensure_current_repairs_a_lost_bot_list( callable $damage ) {
+		Store::install( self::snapshot() );
+		$index = get_option( Options::REGISTRY_INDEX );
+		$bad   = $damage( $index );
+		if ( null === $bad ) {
+			delete_option( Options::REGISTRY_INDEX );
+		} else {
+			update_option( Options::REGISTRY_INDEX, $bad, false );
+		}
+		Store::ensure_current();
+		$this->assertSame( $index, get_option( Options::REGISTRY_INDEX ) );
+	}
+
+	public static function lost_lists() {
+		return array(
+			'deleted'          => array( '__return_null' ),
+			'text'             => array( '__return_empty_string' ),
+			'empty'            => array( '__return_empty_array' ),
+			'one entry broken' => array(
+				function ( $index ) {
+					$index['bots']['gptbot'] = 'x';
+					return $index;
+				},
+			),
+		);
+	}
+
+	public function test_lost_list_is_repaired_from_an_older_bundle_too() {
+		Store::install( self::versioned( '2099.01.01-aaaaaaaa' ), 'downloaded' );
+		delete_option( Options::REGISTRY_INDEX );
+		Store::ensure_current();
+		$this->assertSame( self::snapshot()['version'], get_option( Options::REGISTRY_INDEX )['version'] );
+		$this->assertSame( self::snapshot()['version'], get_option( Options::MATCHER )['registry_version'], 'Both come from the same list.' );
+		$this->assertSame( 'bundled', get_option( Options::REGISTRY_META )['source'], 'So the next update downloads it again.' );
 	}
 }

@@ -29,8 +29,8 @@ describe("admin responses", () => {
     }
   });
 
-  it("knows the 15 warnings", () => {
-    expect(new Set(WARNING_CODES).size).toBe(15);
+  it("knows the 16 warnings", () => {
+    expect(new Set(WARNING_CODES).size).toBe(16);
   });
 });
 

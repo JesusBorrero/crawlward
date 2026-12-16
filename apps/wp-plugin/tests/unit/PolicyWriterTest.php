@@ -117,4 +117,18 @@ class PolicyWriterTest extends TestCase {
 		$this->assertSame( 'allow', $shown['categories']['scraper'] );
 		$this->assertSame( array( 'gptbot' => 'allow' ), (array) $shown['overrides'] );
 	}
+
+	public function test_confirmed_search_block_survives_a_missing_bot_list() {
+		$old = Writer::normalize( self::policy( array( 'overrides' => array( 'bingbot' => 'block' ) ) ), self::INDEX );
+		$this->assertTrue( Writer::normalize( $old, array(), $old )['allow_seo_block'] );
+		$this->assertFalse( Writer::normalize( self::policy(), array(), $old )['allow_seo_block'], 'The exception was removed.' );
+		$this->assertFalse( Writer::normalize( $old, array(), self::policy() )['allow_seo_block'], 'Never confirmed.' );
+		$this->assertFalse( Writer::normalize( self::policy(), self::INDEX, $old )['allow_seo_block'] );
+	}
+
+	public function test_resuming_a_search_block_without_bot_list_asks() {
+		$old = Writer::normalize( self::policy( array( 'overrides' => array( 'bingbot' => 'block' ) ) ), self::INDEX );
+		$this->assertSame( array( 'bingbot' ), Writer::new_search_blocks( $old, false, $old, true, array() ) );
+		$this->assertSame( array(), Writer::new_search_blocks( $old, true, $old, true, array() ) );
+	}
 }

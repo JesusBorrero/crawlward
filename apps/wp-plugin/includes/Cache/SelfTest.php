@@ -9,6 +9,7 @@ namespace Crawlward\Cache;
 
 use Crawlward\FailSafe;
 use Crawlward\Net\Loopback;
+use Crawlward\Options;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -117,15 +118,44 @@ class SelfTest {
 	 */
 	public static function result() {
 		$stored = get_option( self::OPTION );
-		return array_merge(
-			array(
-				'result' => 'unknown',
-				'time'   => null,
-				'pages'  => array(),
-				'hosts'  => array(),
-			),
-			is_array( $stored ) ? $stored : array()
+		$list   = function ( $key ) use ( $stored ) {
+			return isset( $stored[ $key ] ) && is_array( $stored[ $key ] ) ? $stored[ $key ] : array();
+		};
+		return array(
+			'result' => isset( $stored['result'] ) && self::is_result( $stored['result'] ) ? $stored['result'] : 'unknown',
+			'time'   => isset( $stored['time'] ) ? Options::time( $stored['time'] ) : null,
+			'pages'  => array_values( array_filter( $list( 'pages' ), array( __CLASS__, 'is_page' ) ) ),
+			'hosts'  => array_values( array_filter( $list( 'hosts' ), 'is_string' ) ),
 		);
+	}
+
+	/**
+	 * Whether a value is a result of reduce().
+	 *
+	 * @param mixed $value Stored value.
+	 * @return bool
+	 */
+	private static function is_result( $value ) {
+		return in_array( $value, array( 'ok', 'cached', 'error', 'unknown' ), true );
+	}
+
+	/**
+	 * Whether a stored page has the shape test_page() gives it.
+	 *
+	 * @param mixed $page Stored value.
+	 * @return bool
+	 */
+	private static function is_page( $page ) {
+		if ( ! isset( $page['url'], $page['results'], $page['cache_headers'] ) || ! is_string( $page['url'] ) || ! is_array( $page['results'] ) || ! is_array( $page['cache_headers'] ) ) {
+			return false;
+		}
+		foreach ( $page['results'] as $visit ) {
+			if ( ! is_array( $visit ) || ! isset( $visit['result'], $visit['http'] ) || ! self::is_result( $visit['result'] ) || ! is_int( $visit['http'] )
+				|| ! array_key_exists( 'reason', $visit ) || ! ( null === $visit['reason'] || is_string( $visit['reason'] ) ) ) {
+				return false;
+			}
+		}
+		return count( array_filter( $page['cache_headers'], 'is_string' ) ) === count( $page['cache_headers'] );
 	}
 
 	/**

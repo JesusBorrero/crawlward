@@ -123,4 +123,24 @@ class RestSuggestionsTest extends RestCase {
 		$this->assert_error( 500, 'crawlward_database', $hide );
 		$this->assertSame( $before, self::stored() );
 	}
+
+	public function test_saved_but_the_rest_cannot_be_read() {
+		$block  = $this->shown( 'openai' );
+		$repair = null;
+		$break  = function () use ( &$repair ) {
+			$repair = null === $repair ? $this->break_table( 'daily_bot' ) : $repair;
+		};
+		add_action( 'update_option_' . Options::SETTINGS, $break );
+		$answer = $this->accept( 'openai', array( 'block' => $block ) );
+		$repair();
+		$this->assert_error( 500, 'crawlward_saved', $answer );
+		$this->assertTrue( Options::enforcing( Options::settings() ) );
+
+		$repair = null;
+		add_action( 'add_option_' . Options::DISMISSED, $break );
+		add_action( 'update_option_' . Options::DISMISSED, $break );
+		$answer = $this->post( '/suggestions/anthropic/dismiss' );
+		$repair();
+		$this->assert_error( 500, 'crawlward_saved', $answer );
+	}
 }

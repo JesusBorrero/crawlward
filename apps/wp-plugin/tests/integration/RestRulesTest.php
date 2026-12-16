@@ -379,4 +379,52 @@ class RestRulesTest extends RestCase {
 			$this->ok( $screen, $this->get( '/' . $screen ) );
 		}
 	}
+
+	public function test_search_block_survives_saving_without_bot_list() {
+		Writer::save( array_merge( Policy::preset( 'open' ), array( 'overrides' => array( 'bingbot' => 'block' ) ) ), true, array( 'bingbot' ) );
+		$index = get_option( Options::REGISTRY_INDEX );
+		delete_option( Options::REGISTRY_INDEX );
+		$this->ok( 'rules', $this->post( '/rules/enforcement', array( 'on' => true ) ) );
+		update_option( Options::REGISTRY_INDEX, $index );
+		$this->assertSame( 'block', self::bot( $this->ok( 'rules', $this->get( '/rules' ) ), 'bingbot' )['rule']['action'] );
+	}
+
+	/** @dataProvider changes_saved */
+	public function test_saved_but_the_answer_fails( $path, array $body, $read ) {
+		$stored = function () {
+			return array( self::stored(), get_option( Options::ONBOARDING ) );
+		};
+		$before = $stored();
+		add_filter(
+			'pre_option_' . $read,
+			function () {
+				throw new \RuntimeException( 'tests' );
+			}
+		);
+		$answer = $this->post( $path, $body );
+		remove_all_filters( 'pre_option_' . $read );
+		$this->assert_error( 500, 'crawlward_saved', $answer );
+		$this->assertNotSame( $before, $stored() );
+	}
+
+	public static function changes_saved() {
+		return array(
+			'preset'    => array( '/rules/preset', array( 'preset' => 'strict' ), 'blog_public' ),
+			'pause'     => array( '/rules/enforcement', array( 'on' => false ), 'blog_public' ),
+			'settings'  => array( '/settings', array( 'retention_days' => 60 ), 'crawlward_selftest' ),
+			'first run' => array( '/onboarding', array( 'completed' => true ), 'crawlward_selftest' ),
+		);
+	}
+
+	public function test_nothing_saved_is_not_reported_as_saved() {
+		add_filter(
+			'pre_option_blog_public',
+			function () {
+				throw new \RuntimeException( 'tests' );
+			}
+		);
+		$answer = $this->get( '/rules' );
+		remove_all_filters( 'pre_option_blog_public' );
+		$this->assert_error( 500, 'crawlward_internal', $answer );
+	}
 }

@@ -88,8 +88,8 @@ class Store {
 	}
 
 	/**
-	 * Installs the bundled snapshot when nothing is installed, the stored data has an older format, or the bundle is
-	 * newer. Never throws.
+	 * Installs the bundled snapshot when nothing is installed, the stored data is damaged or has an older format, or the
+	 * bundle is newer. Never throws.
 	 *
 	 * @param string|null $path Snapshot path (defaults to the bundled one; the parameter exists for tests).
 	 * @return bool Whether it installed.
@@ -100,7 +100,7 @@ class Store {
 			$registry = self::bundled( $path );
 			$matcher  = get_option( Options::MATCHER );
 			$version  = isset( $registry['version'] ) && is_string( $registry['version'] ) ? $registry['version'] : '';
-			if ( is_array( $matcher ) && self::current_format( $matcher ) && ! Compiler::is_newer( $version, isset( $matcher['registry_version'] ) ? $matcher['registry_version'] : null ) ) {
+			if ( is_array( $matcher ) && self::current_format( $matcher ) && Index::intact() && ! Compiler::is_newer( $version, isset( $matcher['registry_version'] ) ? $matcher['registry_version'] : null ) ) {
 				delete_transient( self::FAILED_TRANSIENT );
 				return false;
 			}
@@ -114,7 +114,7 @@ class Store {
 	}
 
 	/**
-	 * Admin-load check: install when missing, refresh after a plugin update (FTP/upload updates included).
+	 * Admin-load check: install when missing or damaged, refresh after a plugin update (FTP/upload updates included).
 	 */
 	public static function ensure_current() {
 		if ( false !== get_transient( self::FAILED_TRANSIENT ) ) {
@@ -125,7 +125,7 @@ class Store {
 			self::install_bundled_if_newer();
 			return;
 		}
-		if ( self::current_format( $matcher ) && isset( $matcher['plugin_version'] ) && CRAWLWARD_VERSION === $matcher['plugin_version'] ) {
+		if ( self::current_format( $matcher ) && isset( $matcher['plugin_version'] ) && CRAWLWARD_VERSION === $matcher['plugin_version'] && Index::intact() ) {
 			return;
 		}
 		self::install_bundled_if_newer();

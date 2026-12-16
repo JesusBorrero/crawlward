@@ -232,13 +232,13 @@ class Sync {
 	}
 
 	/**
-	 * Whether the stored matcher was written in the current option format.
+	 * Whether the stored list was written in the current option format and is undamaged.
 	 *
 	 * @return bool
 	 */
 	private static function current_format() {
 		$matcher = get_option( Options::MATCHER );
-		return is_array( $matcher ) && isset( $matcher['format'] ) && Compiler::FORMAT === (int) $matcher['format'];
+		return is_array( $matcher ) && isset( $matcher['format'] ) && Compiler::FORMAT === (int) $matcher['format'] && Index::intact();
 	}
 
 	/**

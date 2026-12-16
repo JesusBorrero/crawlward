@@ -27,14 +27,18 @@ class Writer {
 	 *
 	 * @param array $policy Valid policy.
 	 * @param mixed $index  Registry index.
+	 * @param array $old    Valid policy before. Without a bot list, a search engine block confirmed in it stays confirmed.
 	 * @return array
 	 */
-	public static function normalize( array $policy, $index ) {
+	public static function normalize( array $policy, $index, array $old = array() ) {
 		$policy     = self::without_charge( $policy );
 		$seo        = 'block' === $policy['categories'][ self::SEARCH ];
 		$categories = self::categories( $index );
 		foreach ( $policy['overrides'] as $bot_id => $action ) {
 			$seo = $seo || ( 'block' === $action && isset( $categories[ $bot_id ] ) && self::SEARCH === $categories[ $bot_id ] );
+		}
+		if ( array() === $categories && ! empty( $old['allow_seo_block'] ) ) {
+			$seo = $seo || array() !== array_intersect( self::blocked( $policy ), self::blocked( $old ) );
 		}
 		$preset                    = Policy::preset( $policy['preset'] );
 		$policy['allow_seo_block'] = $seo;
@@ -58,8 +62,13 @@ class Writer {
 			return array();
 		}
 		$bots = array_keys( self::categories( $index ), self::SEARCH, true );
-		$bots = array() === $bots ? array( 'googlebot' ) : $bots; // No registry data now is no reason not to ask.
-		$out  = array();
+		if ( array() === $bots ) { // No registry data now is no reason not to ask.
+			$bots = array( 'googlebot' );
+			if ( $new['allow_seo_block'] && 'block' !== $new['categories'][ self::SEARCH ] ) {
+				$bots = array_unique( array_merge( $bots, self::blocked( $new ) ) ); // Any of them may be the search engine.
+			}
+		}
+		$out = array();
 		foreach ( $bots as $bot_id ) {
 			$before = $old_on && Evaluator::by_rule( $old, $bot_id, self::SEARCH )['block'];
 			if ( ! $before && Evaluator::by_rule( $new, $bot_id, self::SEARCH )['block'] ) {
@@ -81,11 +90,12 @@ class Writer {
 	 */
 	public static function save( array $policy, $on, array $confirmed_seo ) {
 		$index  = Index::read();
-		$policy = self::normalize( $policy, $index );
+		$old    = Policy::effective( get_option( Options::POLICY ) );
+		$policy = self::normalize( $policy, $index, $old );
 		if ( ! Policy::is_valid( $policy ) ) { // Would block nothing at all once stored.
 			return self::not_saved();
 		}
-		$asks = self::new_search_blocks( Policy::effective( get_option( Options::POLICY ) ), Options::enforcing( Options::settings() ), $policy, $on, $index );
+		$asks = self::new_search_blocks( $old, Options::enforcing( Options::settings() ), $policy, $on, $index );
 		if ( array() !== array_diff( $asks, $confirmed_seo ) ) {
 			$bots = array();
 			foreach ( $asks as $bot_id ) {
@@ -189,6 +199,16 @@ class Writer {
 			}
 		}
 		return $policy;
+	}
+
+	/**
+	 * Bots a policy blocks by exception.
+	 *
+	 * @param array $policy Valid policy.
+	 * @return string[]
+	 */
+	private static function blocked( array $policy ) {
+		return array_map( 'strval', array_keys( $policy['overrides'], 'block', true ) );
 	}
 
 	/**

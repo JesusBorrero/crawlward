@@ -49,12 +49,13 @@ class HealthWarningsTest extends TestCase {
 				'db_installed' => 3,
 			),
 			'facts'      => array(
-				'policy_invalid' => false,
-				'enforcing'      => true,
-				'verified_total' => 50,
-				'fake_total'     => 50,
-				'read_failed'    => false,
-				'rollup_due'     => self::NOW + 60,
+				'policy_invalid'   => false,
+				'registry_missing' => false,
+				'enforcing'        => true,
+				'verified_total'   => 50,
+				'fake_total'       => 50,
+				'read_failed'      => false,
+				'rollup_due'       => self::NOW + 60,
 			),
 		);
 	}

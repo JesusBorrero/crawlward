@@ -144,8 +144,7 @@ class Rules {
 			return Api::invalid_input();
 		}
 		if ( ! $body['on'] ) {
-			$paused = Writer::pause();
-			return is_wp_error( $paused ) ? $paused : self::response();
+			return self::answer( Writer::pause() );
 		}
 		if ( ! Policy::is_valid( get_option( Options::POLICY ) ) ) {
 			return Api::error( 'crawlward_invalid_policy', __( 'The saved rules are damaged. Choose a preset or save your rules again.', 'crawlward' ), 409 );
@@ -162,8 +161,21 @@ class Rules {
 	 * @return array|\WP_Error
 	 */
 	private static function write( array $policy, $on, array $body ) {
-		$saved = Writer::save( $policy, $on, isset( $body['confirm_seo_block'] ) ? $body['confirm_seo_block'] : array() );
-		return is_wp_error( $saved ) ? $saved : self::response();
+		return self::answer( Writer::save( $policy, $on, isset( $body['confirm_seo_block'] ) ? $body['confirm_seo_block'] : array() ) );
+	}
+
+	/**
+	 * The new state after a change, or why it was not made.
+	 *
+	 * @param true|\WP_Error $saved Outcome.
+	 * @return array|\WP_Error
+	 */
+	private static function answer( $saved ) {
+		if ( is_wp_error( $saved ) ) {
+			return $saved;
+		}
+		Api::saved();
+		return self::response();
 	}
 
 	/**

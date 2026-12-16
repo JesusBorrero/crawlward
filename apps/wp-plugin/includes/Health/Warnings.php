@@ -64,6 +64,7 @@ class Warnings {
 			'llms'                 => $llms['enabled'] && ( 'virtual' !== $llms['mode'] || array() !== $llms['conflicts']
 				|| ( null !== $llms['check'] && in_array( $llms['check']['result'], array( 'other', 'missing' ), true ) ) ),
 			'registry_install'     => null !== $registry['install_error'],
+			'registry_missing'     => $facts['registry_missing'],
 			'registry_stale'       => $registry['sync'] && ( null === $registry['last_sync'] ? null !== $registry['last_error'] : $now - $registry['last_sync'] > self::REGISTRY_STALE ),
 			'database'             => $facts['read_failed'] || $status['system']['db_installed'] !== $status['system']['db_expected'],
 			'cron'                 => null === $facts['rollup_due'] || $now - $facts['rollup_due'] > self::CRON_LATE,

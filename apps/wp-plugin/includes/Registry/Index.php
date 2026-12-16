@@ -26,6 +26,17 @@ class Index {
 	}
 
 	/**
+	 * Whether the stored index has bots and no unusable entry.
+	 *
+	 * @return bool
+	 */
+	public static function intact() {
+		$stored = get_option( Options::REGISTRY_INDEX );
+		$clean  = self::clean( $stored );
+		return array() !== $clean['bots'] && $clean === $stored;
+	}
+
+	/**
 	 * Pure: see read().
 	 *
 	 * @param mixed $index Stored value.

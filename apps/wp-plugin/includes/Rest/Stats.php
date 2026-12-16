@@ -151,8 +151,9 @@ class Stats {
 				);
 			}
 			$actions = array();
-			foreach ( $bots as $bot ) {
-				$actions[ $bot['rule']['action'] ] = true;
+			$current = array_intersect_key( $row['bots'], $catalog->bots() ); // Bots that left the registry count only when no other is left.
+			foreach ( array() === $current ? $row['bots'] : $current as $bot_id => $bot ) {
+				$actions[ $catalog->rule( $bot_id, $bot['category'] )['action'] ] = true;
 			}
 			$id    = (string) $id;
 			$out[] = array(

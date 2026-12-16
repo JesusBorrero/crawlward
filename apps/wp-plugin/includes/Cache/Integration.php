@@ -392,6 +392,9 @@ class Integration {
 		foreach ( array( 'added', 'declined' ) as $list ) {
 			$record[ $list ] = is_array( $record[ $list ] ) ? array_values( array_filter( $record[ $list ], 'is_string' ) ) : array();
 		}
+		$record['applied']        = Options::time( $record['applied'] );
+		$record['error']          = null === $record['error'] || is_string( $record['error'] ) ? $record['error'] : 'unknown';
+		$record['pending_revert'] = (bool) $record['pending_revert'];
 		return $record;
 	}
 

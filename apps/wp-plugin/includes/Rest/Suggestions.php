@@ -54,7 +54,11 @@ class Suggestions {
 		$settings = Options::settings();
 		$policy   = Suggestion::policy( get_option( Options::POLICY ), Options::enforcing( $settings ), $block, Options::flag( $settings, 'rules_confirmed' ) );
 		$saved    = Writer::save( $policy, true, isset( $body['confirm_seo_block'] ) ? $body['confirm_seo_block'] : array() );
-		return is_wp_error( $saved ) ? $saved : self::response();
+		if ( is_wp_error( $saved ) ) {
+			return $saved;
+		}
+		Api::saved();
+		return self::response();
 	}
 
 	/**
@@ -68,7 +72,11 @@ class Suggestions {
 		if ( is_wp_error( $suggestion ) ) {
 			return $suggestion;
 		}
-		return Dismissals::add( $suggestion['operator_id'], Api::now() ) ? self::response() : Writer::not_saved();
+		if ( ! Dismissals::add( $suggestion['operator_id'], Api::now() ) ) {
+			return Writer::not_saved();
+		}
+		Api::saved();
+		return self::response();
 	}
 
 	/**

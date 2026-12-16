@@ -265,4 +265,131 @@ class RestHealthTest extends RestCase {
 	public function test_unknown_check() {
 		$this->assertSame( 404, $this->post( '/health/checks/everything' )->get_status() );
 	}
+
+	public function test_cache_config_without_bot_list_is_not_ok() {
+		if ( is_multisite() ) {
+			$this->markTestSkipped( 'Cache plugins are not configured on multisite.' );
+		}
+		Integration::$adapters = array( new FakeAdapter( 'one' ) );
+		$this->settings( array( 'cache_autoconfig' => true ) );
+		delete_option( Options::REGISTRY_INDEX );
+		list( $outcome, $health ) = $this->check( 'cache_config' );
+		$this->assertSame( 'failed', $outcome );
+		$this->assertContains( 'registry_missing', self::codes( $health ) );
+	}
+
+	public function test_cache_config_undo_waiting_for_inactive_plugin_is_not_ok() {
+		if ( is_multisite() ) {
+			$this->markTestSkipped( 'Cache plugins are not configured on multisite.' );
+		}
+		$adapter               = new FakeAdapter( 'one' );
+		Integration::$adapters = array( $adapter );
+		$this->settings( array( 'cache_autoconfig' => true ) );
+		$adapter->active = false;
+		$this->settings( array( 'cache_autoconfig' => false ) );
+		list( $outcome, $health ) = $this->check( 'cache_config' );
+		$this->assertSame( 'failed', $outcome );
+		$this->assertTrue( $health['cache']['adapters'][0]['pending_revert'] );
+		$adapter->active = true;
+		$this->assertSame( 'ok', $this->check( 'cache_config' )[0] );
+	}
+
+	/** @dataProvider lost_lists */
+	public function test_missing_bot_list_is_a_warning( $stored ) {
+		update_option( Options::REGISTRY_INDEX, $stored );
+		$this->assertContains( 'registry_missing', self::codes( $this->health() ) );
+	}
+
+	public static function lost_lists() {
+		return array(
+			'text'         => array( 'x' ),
+			'no bots'      => array( array( 'version' => '2026.01.01' ) ),
+			'only damaged' => array( array( 'bots' => array( 'gptbot' => 'x' ) ) ),
+		);
+	}
+
+	public function test_check_names_in_upper_case() {
+		$this->settings( array( 'cache_autoconfig' => false ) );
+		$this->answer( 500 );
+		$this->assertSame( 'disabled', $this->check( 'CACHE_CONFIG' )[0] );
+		$this->assertSame( 'disabled', $this->check( 'LLMS' )[0] );
+		$this->assertSame( 0, $this->requests, 'The bot list was not fetched.' );
+	}
+
+	/** @dataProvider damaged_records */
+	public function test_damaged_stored_results( $option, $value ) {
+		Integration::$adapters = array( new FakeAdapter( 'one' ) );
+		update_option( $option, $value, false );
+		$this->health();
+		$this->ok( 'overview', $this->get( '/overview' ) );
+		$this->ok( 'rules', $this->get( '/rules' ) );
+		$this->ok( 'onboarding', $this->get( '/onboarding' ) );
+	}
+
+	public static function damaged_records() {
+		$llms     = \Crawlward\Llms\Check::OPTION;
+		$selftest = \Crawlward\Cache\SelfTest::OPTION;
+		$page     = function ( array $changes ) {
+			return array(
+				'result' => 'ok',
+				'time'   => 5,
+				'pages'  => array(
+					$changes + array(
+						'url'           => 'https://example.org/',
+						'results'       => array(),
+						'cache_headers' => array(),
+					),
+				),
+				'hosts'  => array(),
+			);
+		};
+		$record   = function ( array $changes ) {
+			return array( 'adapters' => array( 'one' => $changes ) );
+		};
+		return array(
+			'llms: part missing'       => array( $llms, array( 'result' => 'ours' ) ),
+			'llms: unknown result'     => array(
+				$llms,
+				array(
+					'result' => 'new',
+					'http'   => 200,
+					'time'   => 5,
+				),
+			),
+			'llms: time is text'       => array(
+				$llms,
+				array(
+					'result' => 'ours',
+					'http'   => 200,
+					'time'   => 'x',
+				),
+			),
+			'referrals: unknown'       => array( Options::REFERRAL_CHECK, array( 'result' => 'new' ) ),
+			'referrals: list'          => array( Options::REFERRAL_CHECK, array( 'result' => array( 'ok' ) ) ),
+			'referrals: times'         => array(
+				Options::REFERRAL_CHECK,
+				array(
+					'result' => 'ok',
+					'time'   => 'x',
+					'broken' => 'x',
+				),
+			),
+			'selftest: unknown'        => array( $selftest, array( 'result' => 'new' ) ),
+			'selftest: time is text'   => array( $selftest, array( 'time' => 'x' ) ),
+			'selftest: pages is text'  => array( $selftest, array( 'pages' => 'x' ) ),
+			'selftest: page is text'   => array( $selftest, array( 'pages' => array( 'x' ) ) ),
+			'selftest: no results'     => array( $selftest, array( 'pages' => array( array( 'url' => 'x' ) ) ) ),
+			'selftest: results text'   => array( $selftest, $page( array( 'results' => 'x' ) ) ),
+			'selftest: one result bad' => array( $selftest, $page( array( 'results' => array( 'x', array( 'result' => 'ok' ) ) ) ) ),
+			'selftest: headers text'   => array( $selftest, $page( array( 'cache_headers' => 'x' ) ) ),
+			'selftest: header list'    => array( $selftest, $page( array( 'cache_headers' => array( 'age' => array( 1 ) ) ) ) ),
+			'selftest: hosts'          => array( $selftest, array( 'hosts' => array( 'a' => array( 'x' ) ) ) ),
+			'cache: applied'           => array( Options::CACHE_INTEGRATION, $record( array( 'applied' => 'x' ) ) ),
+			'cache: error'             => array( Options::CACHE_INTEGRATION, $record( array( 'error' => array( 'x' ) ) ) ),
+			'cache: pending'           => array( Options::CACHE_INTEGRATION, $record( array( 'pending_revert' => 'x' ) ) ),
+			'registry: source'         => array( Options::REGISTRY_META, array( 'source' => 'new' ) ),
+			'registry: time'           => array( Options::REGISTRY_META, array( 'last_sync' => -5 ) ),
+			'onboarding: time'         => array( Options::ONBOARDING, array( 'completed_at' => -5 ) ),
+		);
+	}
 }

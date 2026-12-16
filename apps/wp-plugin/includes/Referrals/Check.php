@@ -25,6 +25,9 @@ class Check {
 	/** Days in which a counted visit proves that counting works, whatever the check says. */
 	const RECENT_DAYS = 7;
 
+	/** Results a run can have. */
+	const RESULTS = array( 'ok', 'no_script', 'endpoint_blocked', 'error' );
+
 	/**
 	 * Requests the home page and the endpoint and stores the outcome. Does nothing while counting is switched off.
 	 *
@@ -66,13 +69,10 @@ class Check {
 	 */
 	public static function result() {
 		$stored = get_option( Options::REFERRAL_CHECK );
-		return array_merge(
-			array(
-				'result' => 'unknown',
-				'time'   => null,
-				'broken' => null,
-			),
-			is_array( $stored ) ? $stored : array()
+		return array(
+			'result' => isset( $stored['result'] ) && in_array( $stored['result'], self::RESULTS, true ) ? $stored['result'] : 'unknown',
+			'time'   => isset( $stored['time'] ) ? Options::time( $stored['time'] ) : null,
+			'broken' => isset( $stored['broken'] ) ? Options::time( $stored['broken'] ) : null,
 		);
 	}
 

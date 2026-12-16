@@ -482,4 +482,21 @@ class RestStatsTest extends RestCase {
 		$this->assertNotContains( 'oai-searchbot', $keep );
 		$this->assertContains( 'chatgpt-user', $keep );
 	}
+
+	public function test_company_label_ignores_bots_that_left_the_registry() {
+		$this->bot( 1, 'gone-bot', 'openai', 'training', array( 'unverifiable' => 1 ) );
+		$this->bot( 1, 'old-bot', 'gone-company', 'training', array( 'unverifiable' => 1 ) );
+		$policy              = Policy::preset( 'strict' );
+		$policy['overrides'] = array( 'gone-bot' => 'allow' );
+		foreach ( get_option( Options::REGISTRY_INDEX )['bots'] as $id => $bot ) {
+			if ( 'openai' === $bot['operator'] ) {
+				$policy['overrides'][ $id ] = 'block';
+			}
+		}
+		Writer::save( $policy, true, array() );
+		$rows = self::by_id( $this->screen( 'operators' )['operators'], 'operator_id' );
+		$this->assertSame( 'blocked', $rows['openai']['policy'] );
+		$this->assertContains( 'gone-bot', array_column( $rows['openai']['bots'], 'id' ) );
+		$this->assertSame( 'blocked', $rows['gone-company']['policy'], 'Only bots we have seen are left to go by.' );
+	}
 }

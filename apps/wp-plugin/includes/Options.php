@@ -165,4 +165,14 @@ class Options {
 			'rules_confirmed'   => false, // The owner chose rules at least once (Policy\Writer).
 		);
 	}
+
+	/**
+	 * A stored Unix time, or null when it is not one.
+	 *
+	 * @param mixed $value Stored value.
+	 * @return int|null
+	 */
+	public static function time( $value ) {
+		return is_int( $value ) && $value >= 0 ? $value : null;
+	}
 }

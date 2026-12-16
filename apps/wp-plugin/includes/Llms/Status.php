@@ -96,12 +96,14 @@ class Status {
 	}
 
 	/**
-	 * Last stored live check, or null.
+	 * Last stored live check, or null when there is none or it is damaged.
 	 *
 	 * @return array|null
 	 */
 	private static function check() {
 		$check = get_option( Check::OPTION, null );
-		return is_array( $check ) ? $check : null;
+		$valid = isset( $check['result'], $check['http'], $check['time'] ) && in_array( $check['result'], array( 'ours', 'other', 'missing', 'error' ), true )
+			&& is_int( $check['http'] ) && null !== Options::time( $check['time'] );
+		return $valid ? $check : null;
 	}
 }

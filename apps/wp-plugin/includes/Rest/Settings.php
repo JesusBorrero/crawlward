@@ -70,6 +70,7 @@ class Settings {
 		if ( ! Options::update_settings( $body ) ) {
 			return Writer::not_saved();
 		}
+		Api::saved();
 		return array(
 			'settings' => self::values(),
 			'cache'    => self::cache(),
@@ -105,7 +106,11 @@ class Settings {
 		$before = self::completed_at();
 		$time   = $body['completed'] ? ( null === $before ? Api::now() : $before ) : null;
 		update_option( Options::ONBOARDING, array( 'completed_at' => $time ), false );
-		return self::completed_at() === $time ? self::onboarding() : Writer::not_saved();
+		if ( self::completed_at() !== $time ) {
+			return Writer::not_saved();
+		}
+		Api::saved();
+		return self::onboarding();
 	}
 
 	/**
@@ -141,6 +146,6 @@ class Settings {
 	 */
 	private static function completed_at() {
 		$stored = get_option( Options::ONBOARDING );
-		return isset( $stored['completed_at'] ) && is_int( $stored['completed_at'] ) ? $stored['completed_at'] : null;
+		return isset( $stored['completed_at'] ) ? Options::time( $stored['completed_at'] ) : null;
 	}
 }

@@ -30,6 +30,13 @@ class Api {
 	public static $now = null;
 
 	/**
+	 * Whether the current request has already changed something.
+	 *
+	 * @var bool
+	 */
+	private static $saved = false;
+
+	/**
 	 * Registers all routes (rest_api_init). One failing group does not take down the others or other plugins' routes.
 	 */
 	public static function register() {
@@ -101,6 +108,13 @@ class Api {
 	}
 
 	/**
+	 * Handlers call this once their change is stored: if the answer fails after that, it must not say "try again".
+	 */
+	public static function saved() {
+		self::$saved = true;
+	}
+
+	/**
 	 * Runs a handler; an exception or a failed read becomes an error without internal details.
 	 *
 	 * @param callable         $handler    Handler.
@@ -110,14 +124,21 @@ class Api {
 	 */
 	private static function guard( callable $handler, $request, $needs_data ) {
 		Repository::forget_failures();
-		$result = FailSafe::run(
+		self::$saved = false;
+		$result      = FailSafe::run(
 			function () use ( $handler, $request ) {
 				return $handler( $request );
-			},
-			self::error( 'crawlward_internal', __( 'Something went wrong in Crawlward. Please try again.', 'crawlward' ), 500 )
+			}
 		);
-		if ( $needs_data && Repository::failed() ) { // Before any other error: "not found" may only mean "not read".
+		$unread      = $needs_data && Repository::failed();
+		if ( self::$saved && ( null === $result || $unread ) ) {
+			return self::error( 'crawlward_saved', __( 'Your change was saved, but the new state could not be shown. Please reload the page.', 'crawlward' ), 500 );
+		}
+		if ( $unread ) { // Before any other error: "not found" may only mean "not read".
 			return self::error( 'crawlward_database', __( 'The visit data could not be read from the database.', 'crawlward' ), 500 );
+		}
+		if ( null === $result ) {
+			return self::error( 'crawlward_internal', __( 'Something went wrong in Crawlward. Please try again.', 'crawlward' ), 500 );
 		}
 		return $result;
 	}

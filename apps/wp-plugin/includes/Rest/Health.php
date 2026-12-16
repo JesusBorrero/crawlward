@@ -15,6 +15,7 @@ use Crawlward\Llms\Check as LlmsCheck;
 use Crawlward\Options;
 use Crawlward\Referrals\Check as ReferralCheck;
 use Crawlward\Referrals\Tracking;
+use Crawlward\Registry\Index;
 use Crawlward\Registry\Sync;
 
 defined( 'ABSPATH' ) || exit;
@@ -51,7 +52,8 @@ class Health {
 	 * @return array
 	 */
 	public static function check( $request ) {
-		$outcome = self::run( $request->get_url_params()['check'] );
+		// WordPress matches routes in any case.
+		$outcome = self::run( strtolower( $request->get_url_params()['check'] ) );
 		return array(
 			'outcome' => $outcome,
 			'health'  => self::response(),
@@ -94,6 +96,9 @@ class Health {
 			return 'disabled';
 		}
 		Integration::reconcile();
-		return array() === Warnings::plugin_errors( Integration::status() ) ? 'ok' : 'failed';
+		$status  = Integration::status();
+		$waiting = ! $on && in_array( true, array_column( $status['adapters'], 'pending_revert' ), true );
+		$no_list = $on && array() === Index::read()['bots'];
+		return $waiting || $no_list || array() !== Warnings::plugin_errors( $status ) ? 'failed' : 'ok';
 	}
 }

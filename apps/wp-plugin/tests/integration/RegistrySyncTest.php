@@ -361,4 +361,16 @@ class RegistrySyncTest extends WP_UnitTestCase {
 		Sync::run( self::NOW );
 		$this->assertArrayNotHasKey( 'If-None-Match', (array) $this->requests[2]['args']['headers'] );
 	}
+
+	public function test_lost_bot_list_is_fetched_again() {
+		$this->serve( self::registry() );
+		Sync::run( self::NOW );
+		$index = get_option( Options::REGISTRY_INDEX );
+		delete_option( Options::REGISTRY_INDEX );
+		$this->requests = array();
+		$this->serve( self::registry() );
+		$this->assertSame( 'installed', Sync::run( self::NOW + 100 ) );
+		$this->assertArrayNotHasKey( 'If-None-Match', (array) $this->requests[0]['args']['headers'] );
+		$this->assertSame( $index, get_option( Options::REGISTRY_INDEX ) );
+	}
 }

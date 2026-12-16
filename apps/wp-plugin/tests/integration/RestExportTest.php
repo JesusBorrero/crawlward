@@ -257,4 +257,13 @@ class RestExportTest extends RestCase {
 		$this->assertFalse( $served );
 		$this->assertSame( '', $body );
 	}
+
+	public function test_upper_case_name() {
+		$this->bot( self::TODAY, 'gptbot' );
+		list( $response, $served, $file ) = $this->request( 'BOTS' );
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertTrue( $served );
+		$this->assertStringContainsString( 'gptbot', $file );
+		$this->assertStringContainsString( 'crawlward-bots-', $response->get_headers()['Content-Disposition'] );
+	}
 }

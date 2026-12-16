@@ -43,7 +43,7 @@ class Export {
 	 */
 	public static function file( $request ) {
 		self::$file = null;
-		$name       = $request->get_url_params()['file'];
+		$name       = strtolower( $request->get_url_params()['file'] ); // WordPress matches routes in any case.
 		$days       = array();
 		foreach ( array( 'from', 'to' ) as $key ) {
 			$value        = $request->get_param( $key );

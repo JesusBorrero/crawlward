@@ -98,6 +98,7 @@ export const WARNING_CODES = [
   "robots_not_root",
   "llms",
   "registry_install",
+  "registry_missing",
   "registry_stale",
   "database",
   "cron",

@@ -94,12 +94,13 @@ class Status {
 				'updated_at'   => Rollup::updated_at(),
 			),
 			'facts'      => array(
-				'policy_invalid' => ! Policy::is_valid( $stored ),
-				'enforcing'      => $enforcing,
-				'verified_total' => null === $verified ? null : array_sum( array_column( $verified, 'verified' ) ),
-				'fake_total'     => null === $verified ? null : array_sum( array_column( $verified, 'spoofed' ) ),
-				'read_failed'    => null === $referrals || null === $visits || null === $verified || array() !== Migrator::missing_tables(),
-				'rollup_due'     => false === $due ? null : $due,
+				'policy_invalid'   => ! Policy::is_valid( $stored ),
+				'registry_missing' => array() === $index['bots'],
+				'enforcing'        => $enforcing,
+				'verified_total'   => null === $verified ? null : array_sum( array_column( $verified, 'verified' ) ),
+				'fake_total'       => null === $verified ? null : array_sum( array_column( $verified, 'spoofed' ) ),
+				'read_failed'      => null === $referrals || null === $visits || null === $verified || array() !== Migrator::missing_tables(),
+				'rollup_due'       => false === $due ? null : $due,
 			),
 		);
 	}
@@ -187,16 +188,19 @@ class Status {
 	private static function registry( $sync ) {
 		$stored = get_option( Options::REGISTRY_META );
 		$failed = get_transient( Store::FAILED_TRANSIENT );
-		$value  = function ( $key, callable $is ) use ( $stored ) {
-			return isset( $stored[ $key ] ) && $is( $stored[ $key ] ) ? $stored[ $key ] : null;
+		$text   = function ( $key ) use ( $stored ) {
+			return isset( $stored[ $key ] ) && is_string( $stored[ $key ] ) ? $stored[ $key ] : null;
+		};
+		$time   = function ( $key ) use ( $stored ) {
+			return isset( $stored[ $key ] ) ? Options::time( $stored[ $key ] ) : null;
 		};
 		return array(
-			'version'       => $value( 'version', 'is_string' ),
-			'source'        => $value( 'source', 'is_string' ),
+			'version'       => $text( 'version' ),
+			'source'        => in_array( $text( 'source' ), array( 'bundled', 'downloaded' ), true ) ? $text( 'source' ) : null,
 			'sync'          => $sync,
-			'last_sync'     => $value( 'last_sync', 'is_int' ),
-			'last_attempt'  => $value( 'last_attempt', 'is_int' ),
-			'last_error'    => $value( 'last_error', 'is_string' ),
+			'last_sync'     => $time( 'last_sync' ),
+			'last_attempt'  => $time( 'last_attempt' ),
+			'last_error'    => $text( 'last_error' ),
 			'install_error' => false === $failed ? null : (string) $failed,
 		);
 	}
