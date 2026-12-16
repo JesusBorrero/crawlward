@@ -1,8 +1,9 @@
 {
   "$schema": "https://turbo.build/schema.json",
   "tasks": {
-    "build": { "dependsOn": ["^build"], "outputs": ["dist/**"] },
+    "build": { "dependsOn": ["^build"], "outputs": ["dist/**", "build/**"] },
     "test": { "dependsOn": ["^build"] },
+    "@crawlward/wp-plugin#test": { "dependsOn": ["^build", "build"] },
     "lint": {},
     "typecheck": { "dependsOn": ["^build"] }
   }

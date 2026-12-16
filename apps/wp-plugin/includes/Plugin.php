@@ -7,6 +7,8 @@
 
 namespace Crawlward;
 
+use Crawlward\Admin\Page;
+use Crawlward\Admin\Setup;
 use Crawlward\Cache\Integration;
 use Crawlward\Cache\SelfTest;
 use Crawlward\Data\Retention;
@@ -54,6 +56,8 @@ class Plugin {
 			}
 		);
 		add_action( 'admin_init', array( __CLASS__, 'admin_init' ) );
+		add_action( 'admin_init', array( Setup::class, 'open' ), 20 );
+		Page::register( $plugin_file );
 		add_action( 'crawlward_rollup', array( Rollup::class, 'hook' ) );
 		add_action( 'crawlward_rollup', array( SpoofGate::class, 'hook' ), 20 );
 		add_action( 'crawlward_retention', array( Retention::class, 'hook' ) );

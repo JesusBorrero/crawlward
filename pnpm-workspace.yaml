@@ -1,3 +1,10 @@
 packages:
   - "apps/*"
   - "packages/*"
+# Install scripts of these packages are not run: nothing here needs them.
+allowBuilds:
+  "@parcel/watcher": false
+  core-js: false
+  core-js-pure: false
+  esbuild: false
+  fs-ext-extra-prebuilt: false

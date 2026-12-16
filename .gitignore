@@ -11,3 +11,6 @@ vendor/
 .superpowers/
 .phpunit.result.cache
 apps/wp-plugin/tests/integration/schemas/
+apps/wp-plugin/build/
+apps/wp-plugin/test-results/
+apps/wp-plugin/playwright-report/

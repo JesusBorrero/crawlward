@@ -44,6 +44,10 @@
 	<rule ref="WordPress.WP.AlternativeFunctions">
 		<exclude-pattern>tests/*</exclude-pattern>
 	</rule>
+	<!-- Tests put WordPress globals (menus, loaded scripts) back to a known state. -->
+	<rule ref="WordPress.WP.GlobalVariablesOverride">
+		<exclude-pattern>tests/*</exclude-pattern>
+	</rule>
 	<!-- Integration tests inspect our own tables (names from Schema) with direct queries. -->
 	<rule ref="WordPress.DB">
 		<exclude-pattern>tests/*</exclude-pattern>

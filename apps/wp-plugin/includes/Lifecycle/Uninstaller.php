@@ -8,6 +8,7 @@
 
 namespace Crawlward\Lifecycle;
 
+use Crawlward\Admin\Setup;
 use Crawlward\Cache\Integration;
 use Crawlward\Cache\SelfTest;
 use Crawlward\Db\Schema;
@@ -87,7 +88,7 @@ class Uninstaller {
 	 */
 	public static function delete_options() {
 		global $wpdb;
-		$names = array_merge( array_keys( Options::defaults() ), array( Options::DB_VERSION, Options::MATCHER, Options::REGISTRY_INDEX, Options::ROLLUP_LAST_DAY, Check::OPTION, Sync::LOCK, SelfTest::OPTION, SelfTest::NONCE, Options::REFERRALS_SINCE, Options::REFERRAL_CHECK, Options::REFERRAL_OPERATORS_SINCE, Options::ROLLUP_STATUS, Options::DISMISSED, Options::ONBOARDING ) );
+		$names = array_merge( array_keys( Options::defaults() ), array( Options::DB_VERSION, Options::MATCHER, Options::REGISTRY_INDEX, Options::ROLLUP_LAST_DAY, Check::OPTION, Sync::LOCK, SelfTest::OPTION, SelfTest::NONCE, Options::REFERRALS_SINCE, Options::REFERRAL_CHECK, Options::REFERRAL_OPERATORS_SINCE, Options::ROLLUP_STATUS, Options::DISMISSED, Options::ONBOARDING, Setup::MARKER ) );
 		foreach ( array_merge( $names, Store::stored_range_options() ) as $name ) {
 			delete_option( $name );
 		}
