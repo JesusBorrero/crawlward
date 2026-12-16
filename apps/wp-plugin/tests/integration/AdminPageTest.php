@@ -83,9 +83,9 @@ class AdminPageTest extends WP_UnitTestCase {
 	public function test_start_object() {
 		Page::enqueue( self::HOOK );
 		$start = self::start();
-		$this->assertSame( array( 'setupDone', 'pageUrl', 'restUrl', 'readingUrl', 'permalinkUrl', 'locale' ), array_keys( $start ) );
+		$this->assertSame( array( 'setupDone', 'enforcement', 'restUrl', 'readingUrl', 'permalinkUrl', 'locale' ), array_keys( $start ) );
 		$this->assertFalse( $start['setupDone'] );
-		$this->assertSame( admin_url( 'admin.php?page=crawlward' ), $start['pageUrl'] );
+		$this->assertSame( array( 'on' => false, 'dormant_rules' => false ), $start['enforcement'] );
 		$this->assertSame( rest_url( 'crawlward/v1' ), $start['restUrl'] );
 		$this->assertSame( 'en-US', $start['locale'] );
 	}

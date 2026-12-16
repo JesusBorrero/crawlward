@@ -3,9 +3,11 @@ import { cleanup } from "@testing-library/react";
 import { afterEach, beforeEach } from "vitest";
 
 beforeEach(() => {
+  window.scrollTo = () => {}; // jsdom has none.
+  window.history.replaceState(null, "", "/wp-admin/admin.php?page=crawlward");
   window.crawlwardAdmin = {
     setupDone: true,
-    pageUrl: "http://site.test/wp-admin/admin.php?page=crawlward",
+    enforcement: { on: false, dormant_rules: false },
     restUrl: "http://site.test/wp-json/crawlward/v1",
     readingUrl: "http://site.test/wp-admin/options-reading.php",
     permalinkUrl: "http://site.test/wp-admin/options-permalink.php",

@@ -1,7 +1,10 @@
+import type { AdminEnforcement } from "@crawlward/shared";
+
 /** What PHP tells the app before its first request (Admin\Page::start()). */
 export interface Boot {
   setupDone: boolean;
-  pageUrl: string;
+  /** Whether blocking is on when the page opens; every answer about visits or rules brings it up to date. */
+  enforcement: AdminEnforcement;
   restUrl: string;
   readingUrl: string;
   permalinkUrl: string;

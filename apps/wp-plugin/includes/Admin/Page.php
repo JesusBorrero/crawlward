@@ -8,6 +8,7 @@
 namespace Crawlward\Admin;
 
 use Crawlward\Options;
+use Crawlward\Policy\Writer;
 use Crawlward\Referrals\Endpoint;
 
 defined( 'ABSPATH' ) || exit;
@@ -105,7 +106,7 @@ class Page {
 		$setup = get_option( Options::ONBOARDING );
 		return array(
 			'setupDone'    => isset( $setup['completed_at'] ),
-			'pageUrl'      => self::url(),
+			'enforcement'  => Writer::enforcement(),
 			'restUrl'      => rest_url( Endpoint::REST_NAMESPACE ),
 			'readingUrl'   => admin_url( 'options-reading.php' ),
 			'permalinkUrl' => admin_url( 'options-permalink.php' ),

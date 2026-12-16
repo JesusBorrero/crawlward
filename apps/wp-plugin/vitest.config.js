@@ -6,7 +6,7 @@ export default defineConfig({
       { test: { name: "plugin", include: ["tests/js/**/*.test.js"] } },
       {
         oxc: { jsx: { runtime: "automatic" } },
-        test: { name: "admin", include: ["admin/test/**/*.test.{ts,tsx}"], environment: "jsdom", setupFiles: ["admin/test/setup.ts"] },
+        test: { name: "admin", include: ["admin/test/**/*.test.{ts,tsx}"], environment: "jsdom", environmentOptions: { jsdom: { url: "http://site.test/wp-admin/admin.php?page=crawlward" } }, setupFiles: ["admin/test/setup.ts"] },
       },
     ],
   },
