@@ -43,9 +43,12 @@ export function SuggestionActions({ suggestion, enforcement, card = false, onDon
   const blocks = sprintf(__("Blocks %s.", "crawlward"), names(block));
 
   if (!card) {
+    // Starts with the words on the button, so that voice control finds it.
+    /* translators: %s: company */
+    const full = sprintf(__("Block training: %s", "crawlward"), name);
     return (
       <div className="cw-suggestion">
-        <Button variant="secondary" size="small" aria-label={label} disabled={busy} isBusy={busy} onClick={accept}>
+        <Button variant="secondary" size="small" aria-label={full} disabled={busy} isBusy={busy} onClick={accept}>
           {__("Block training", "crawlward")}
         </Button>
         <small>{blocks}</small>

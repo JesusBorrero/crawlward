@@ -33,7 +33,14 @@ Design: [`docs/superpowers/specs/2026-12-11-t03-plugin-skeleton-design.md`](../.
 
 ## Admin screens
 TypeScript and React in `admin/src`, built by `pnpm --filter @crawlward/wp-plugin build` into `build/` (git-ignored; `start` rebuilds on
-every change). The page uses the React and the components of the WordPress it runs on (6.4 and newer). Component tests are in `admin/test`.
+every change). The page uses the React and the components of the WordPress it runs on (6.4 and newer).
+Design: [`T12`](../../docs/superpowers/specs/2026-12-16-t12-admin-ui-design.md).
+
+- `src/app`: the frame: address, loading, changes with their questions, messages. `src/screens`: one file per tab, and setup.
+- `src/parts`: pieces of screens. `src/logic`: pure decisions (headline, rules form, warnings). `src/words.ts`: the words for every code
+  the server sends.
+- `admin/test`: component tests, with answers checked against the API schemas. `e2e`: browser tests on a real site.
+- `includes/Admin`: menu item, the page with its start values, and opening setup once after activation.
 
 **Made-up data** for the local test site (http://localhost:8888, after `wp-env start`). It replaces everything Crawlward stored there and
 refuses to run on a site that is not `local`:
@@ -52,10 +59,13 @@ pnpm --filter @crawlward/wp-plugin demo reset       # no data, setup finished
 ```powershell
 pnpm --filter @crawlward/wp-plugin test:php      # unit tests on PHP 7.4, 8.1, 8.3
 pnpm --filter @crawlward/wp-plugin test:php:wp   # WordPress tests (single site, then multisite), real WP-CLI uninstall, then admin API, referrals and cache over HTTP
+pnpm --filter @crawlward/wp-plugin test:ui       # the admin screens in Chromium, on the newest WordPress and on 6.4 with PHP 7.4
 pnpm --filter @crawlward/wp-plugin lint:php      # WordPress Coding Standards + PHP 7.4 compatibility
 ```
 
 Unit tests cover pure classes (no WordPress loaded); anything calling WordPress belongs in `tests/integration`.
+The browser tests need Chromium once: `pnpm --filter @crawlward/wp-plugin exec playwright install chromium`. One site or one file alone:
+`node scripts/wp.mjs ui newest setup`. They replace the data of the local site and leave it empty.
 One HTTP check alone: `node scripts/wp.mjs admin|referrals|cache`. `node scripts/wp.mjs schemas` copies the API schemas into
 `tests/integration/schemas/` (git-ignored); the full run does it first.
 `pnpm --filter @crawlward/wp-plugin wp-env stop` stops the WordPress containers.

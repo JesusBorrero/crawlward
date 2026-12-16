@@ -7,10 +7,10 @@ export type Tab = "overview" | "companies" | "bots" | "pages" | "rules" | "healt
 export const TABS: Tab[] = ["overview", "companies", "bots", "pages", "rules", "health", "settings"];
 /** A heading every tab shows with data. */
 export const HEADING: Record<Tab, string | RegExp> = {
-  overview: "Who reads you, and who sends readers back",
-  companies: "Companies",
-  bots: "Bots",
-  pages: "Pages",
+  overview: /read [\d,]+ pages/,
+  companies: "What does each company do here?",
+  bots: "Which bots visit you?",
+  pages: "Most read by AI bots",
   rules: "Rules by purpose",
   health: "Seeing every visit",
   settings: "Download your data",

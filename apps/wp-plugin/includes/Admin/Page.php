@@ -94,7 +94,8 @@ class Page {
 			echo '<div class="wrap"><h1>Crawlward</h1><div class="notice notice-error"><p>' . esc_html__( 'Crawlward is incomplete. Please install it again.', 'crawlward' ) . '</p></div></div>';
 			return;
 		}
-		echo '<div class="wrap"><div id="crawlward-admin"></div><noscript><div class="notice notice-error"><p>' . esc_html__( 'Crawlward needs JavaScript. Please switch it on in your browser and reload this page.', 'crawlward' ) . '</p></div></noscript></div>';
+		// WordPress moves notices behind .wp-header-end; without it they would land inside our title.
+		echo '<div class="wrap"><hr class="wp-header-end"><div id="crawlward-admin"></div><noscript><div class="notice notice-error"><p>' . esc_html__( 'Crawlward needs JavaScript. Please switch it on in your browser and reload this page.', 'crawlward' ) . '</p></div></noscript></div>';
 	}
 
 	/**

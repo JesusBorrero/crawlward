@@ -105,6 +105,7 @@ class AdminPageTest extends WP_UnitTestCase {
 	public function test_page_has_a_place_for_the_screens() {
 		$html = self::rendered();
 		$this->assertStringContainsString( 'id="crawlward-admin"', $html );
+		$this->assertStringContainsString( '<hr class="wp-header-end"><div id="crawlward-admin">', $html, 'WordPress moves notices behind this line, or else into our title' );
 		$this->assertStringContainsString( '<noscript>', $html );
 	}
 

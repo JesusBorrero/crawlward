@@ -82,10 +82,10 @@ it("the other suggestions are in the table, with what they block", async () => {
   await show();
   const table = screen.getByRole("table", { name: /Who reads you/ });
   const row = within(table).getByRole("row", { name: /ByteDance/ });
-  expect(within(row).getByRole("button", { name: "Block ByteDance training" })).toBeInTheDocument();
+  expect(within(row).getByRole("button", { name: "Block training: ByteDance" })).toBeInTheDocument();
   expect(row).toHaveTextContent("Blocks Bytespider.");
   expect(row).toHaveTextContent("Can't be recognised");
-  expect(within(table).queryByRole("button", { name: "Block OpenAI training" })).not.toBeInTheDocument();
+  expect(within(table).queryByRole("button", { name: "Block training: OpenAI" })).not.toBeInTheDocument();
 });
 
 it("shows one warning and where the others are", async () => {

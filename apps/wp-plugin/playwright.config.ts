@@ -13,6 +13,7 @@ export default defineConfig({
     baseURL: process.env.CRAWLWARD_SITE ?? "http://localhost:8888",
     viewport: { width: 1280, height: 900 },
     locale: "en-US",
+    contextOptions: { reducedMotion: "reduce" }, // Colours are measured when a dialog has finished opening.
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
