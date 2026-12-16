@@ -207,7 +207,7 @@ class RegistryStoreTest extends WP_UnitTestCase {
 		Store::install( self::snapshot() );
 		self::downgrade_to_format_1();
 		Store::ensure_current();
-		$this->assertSame( 4, get_option( Options::MATCHER )['format'] );
+		$this->assertSame( 5, get_option( Options::MATCHER )['format'] );
 		$this->assertSame( array( 'GPTBot' ), get_option( Options::REGISTRY_INDEX )['bots']['gptbot']['robots'] );
 	}
 
@@ -232,6 +232,18 @@ class RegistryStoreTest extends WP_UnitTestCase {
 		$this->assertSame( array(), Sources::all() );
 		Store::ensure_current();
 		$this->assertSame( 'openai', Sources::all()['chatgpt.com'] );
+	}
+
+	public function test_format_4_matcher_rebuilt() {
+		Store::install( self::snapshot() );
+		$matcher           = get_option( Options::MATCHER );
+		$matcher['format'] = 4;
+		update_option( Options::MATCHER, $matcher, true );
+		$index = get_option( Options::REGISTRY_INDEX );
+		unset( $index['bots']['gptbot']['docs_url'] );
+		update_option( Options::REGISTRY_INDEX, $index, false );
+		Store::ensure_current();
+		$this->assertArrayHasKey( 'docs_url', get_option( Options::REGISTRY_INDEX )['bots']['gptbot'] );
 	}
 
 	public function test_install_fires_action() {
@@ -271,7 +283,7 @@ class RegistryStoreTest extends WP_UnitTestCase {
 				'plugins' => array( plugin_basename( CRAWLWARD_FILE ) ),
 			)
 		);
-		$this->assertSame( 4, get_option( Options::MATCHER )['format'] );
+		$this->assertSame( 5, get_option( Options::MATCHER )['format'] );
 	}
 
 	public function test_ensure_current_installs_when_matcher_missing() {

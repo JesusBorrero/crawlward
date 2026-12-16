@@ -59,7 +59,7 @@ class Sync {
 	 * Runs one sync.
 	 *
 	 * @param int|null $now Current Unix time (tests pass a fixed one).
-	 * @return string disabled|installed|unchanged|not_modified|older|failed
+	 * @return string disabled|busy|installed|unchanged|not_modified|older|failed
 	 */
 	public static function run( $now = null ) {
 		$now = null === $now ? time() : (int) $now;
@@ -67,7 +67,7 @@ class Sync {
 			return 'disabled';
 		}
 		if ( ! self::lock( $now ) ) {
-			return 'failed'; // Another run is in progress; it records its own outcome.
+			return 'busy'; // Another run is in progress; it records its own outcome.
 		}
 		try {
 			self::save( array( 'last_attempt' => $now ) );

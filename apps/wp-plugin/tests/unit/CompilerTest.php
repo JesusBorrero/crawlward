@@ -66,7 +66,7 @@ class CompilerTest extends TestCase {
 
 	public function test_index_has_name_and_robots() {
 		$out = Compiler::compile( self::snapshot(), '9.9.9' );
-		$this->assertSame( 4, Compiler::FORMAT );
+		$this->assertSame( 5, Compiler::FORMAT );
 		$this->assertSame( Compiler::FORMAT, $out['matcher']['format'] );
 		$this->assertSame( 'Google-Extended', $out['index']['bots']['google-extended']['name'] );
 		$this->assertSame( array( 'Google-Extended' ), $out['index']['bots']['google-extended']['robots'] );
@@ -164,5 +164,23 @@ class CompilerTest extends TestCase {
 		$this->assertFalse( Compiler::is_newer( '2026.12.11-a', '2026.12.11-b' ) );
 		$this->assertFalse( Compiler::is_newer( '2026.12.10-a', '2026.12.11-a' ) );
 		$this->assertTrue( Compiler::is_newer( '2026.12.11-a', null ) );
+	}
+
+	public function test_index_keeps_docs_url() {
+		$bots = array(
+			array(
+				'id'       => 'with-docs',
+				'docs_url' => 'https://example.com/bot',
+			),
+			array( 'id' => 'without' ),
+			array(
+				'id'       => 'odd',
+				'docs_url' => array( 'x' ),
+			),
+		);
+		$out  = Compiler::compile( self::registry( $bots ), '9.9.9' );
+		$this->assertSame( 'https://example.com/bot', $out['index']['bots']['with-docs']['docs_url'] );
+		$this->assertNull( $out['index']['bots']['without']['docs_url'] );
+		$this->assertNull( $out['index']['bots']['odd']['docs_url'] );
 	}
 }

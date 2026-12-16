@@ -8,6 +8,7 @@
 namespace Crawlward\Tests\Integration;
 
 use Crawlward\Data\Days;
+use Crawlward\Data\Repository;
 use Crawlward\Llms\Content;
 use WP_UnitTestCase;
 
@@ -310,5 +311,16 @@ class LlmsContentTest extends WP_UnitTestCase {
 	public function test_empty_site_caches_empty_string() {
 		$this->assertSame( '', Content::get() );
 		$this->assertSame( '', get_transient( Content::CACHE ) );
+	}
+
+	public function test_failed_read_is_not_stored() {
+		$this->post( 'bread' );
+		$repair = $this->break_table( 'daily_page' );
+		Repository::forget_failures();
+		Content::get();
+		$this->assertTrue( Repository::failed() );
+		$this->assertFalse( get_transient( Content::CACHE ) );
+		$repair();
+		Repository::forget_failures();
 	}
 }

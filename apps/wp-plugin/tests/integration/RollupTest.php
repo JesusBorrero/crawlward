@@ -311,4 +311,71 @@ class RollupTest extends WP_UnitTestCase {
 		$this->assertTrue( Rollup::run( $this->now ) );
 		$this->assertCount( 1, $this->rows( 'daily_bot', 'day' ) );
 	}
+
+	private function visit_now() {
+		$this->insert_event( array( 'ts' => '2026-12-12 17:59:00' ) );
+	}
+
+	public function test_refresh_waits_300_seconds() {
+		$this->assertNull( Rollup::updated_at() );
+		Rollup::refresh( $this->now );
+		$this->assertSame( $this->now, Rollup::updated_at() );
+		$this->visit_now();
+		Rollup::refresh( $this->now + 300 );
+		$this->assertNull( $this->bot_row( '2026-12-12', 'gptbot' ) );
+		$this->assertSame( $this->now, Rollup::updated_at() );
+		Rollup::refresh( $this->now + 301 );
+		$this->assertSame( '1', $this->bot_row( '2026-12-12', 'gptbot' )['verified'] );
+		$this->assertSame( $this->now + 301, Rollup::updated_at() );
+	}
+
+	public function test_refresh_when_the_stored_time_is_in_the_future() {
+		Rollup::run( $this->now + DAY_IN_SECONDS );
+		$this->visit_now();
+		Rollup::refresh( $this->now );
+		$this->assertSame( $this->now, Rollup::updated_at() );
+		$this->assertNotNull( $this->bot_row( '2026-12-12', 'gptbot' ) );
+	}
+
+	public function test_damaged_status_counts_as_never() {
+		update_option( Options::ROLLUP_STATUS, 'x' );
+		$this->assertNull( Rollup::updated_at() );
+		Rollup::refresh( $this->now );
+		$this->assertSame( $this->now, Rollup::updated_at() );
+	}
+
+	public function test_cron_run_counts() {
+		Rollup::run( $this->now );
+		$this->assertSame( $this->now, Rollup::updated_at() );
+		$this->visit_now();
+		Rollup::refresh( $this->now + 10 );
+		$this->assertNull( $this->bot_row( '2026-12-12', 'gptbot' ) );
+	}
+
+	public function test_failed_refresh_is_not_repeated() {
+		Rollup::run( $this->now - 1000 );
+		$repair = $this->break_table( 'events' );
+		Rollup::refresh( $this->now );
+		$repair();
+		$this->assertSame( $this->now - 1000, Rollup::updated_at() );
+
+		$this->visit_now();
+		Rollup::refresh( $this->now + 300 );
+		$this->assertNull( $this->bot_row( '2026-12-12', 'gptbot' ) );
+		Rollup::refresh( $this->now + 301 );
+		$this->assertNotNull( $this->bot_row( '2026-12-12', 'gptbot' ) );
+	}
+
+	public function test_refresh_while_locked() {
+		global $wpdb;
+		Rollup::run( $this->now - 1000 );
+		$other = self::second_connection();
+		$other->query( "SELECT GET_LOCK( '{$wpdb->prefix}crawlward_rollup', 0 )" );
+		Rollup::refresh( $this->now );
+		$this->assertSame( $this->now - 1000, Rollup::updated_at() );
+		$other->query( "SELECT RELEASE_LOCK( '{$wpdb->prefix}crawlward_rollup' )" );
+		$other->close();
+		Rollup::refresh( $this->now + 1 );
+		$this->assertSame( $this->now + 1, Rollup::updated_at() );
+	}
 }

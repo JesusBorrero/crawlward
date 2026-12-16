@@ -20,6 +20,36 @@ class Repository {
 	const COUNTS = array( 'verified', 'unverifiable', 'spoofed', 'blocked', 'delivered' );
 
 	/**
+	 * Whether a read failed since forget_failures().
+	 *
+	 * @var bool
+	 */
+	private static $failed = false;
+
+	/**
+	 * Starts watching for failed reads. A failed read returns "nothing", which must not be shown as "nobody came".
+	 */
+	public static function forget_failures() {
+		self::$failed = false;
+	}
+
+	/**
+	 * Marks a failure again, for code that watched its own reads in between.
+	 */
+	public static function remember_failure() {
+		self::$failed = true;
+	}
+
+	/**
+	 * Whether any read since forget_failures() failed.
+	 *
+	 * @return bool
+	 */
+	public static function failed() {
+		return self::$failed;
+	}
+
+	/**
 	 * Hits per bot from daily_bot, most hits first (hits = verified + unverifiable + spoofed).
 	 *
 	 * @param string $from First day.
@@ -30,17 +60,19 @@ class Repository {
 		global $wpdb;
 		$t = self::tables();
 		return self::ints(
-			$wpdb->get_results(
-				$wpdb->prepare(
-					"SELECT bot_id, MAX(operator_id) AS operator_id, MAX(category) AS category, SUM(verified) AS verified,
+			self::checked(
+				$wpdb->get_results(
+					$wpdb->prepare(
+						"SELECT bot_id, MAX(operator_id) AS operator_id, MAX(category) AS category, SUM(verified) AS verified,
 						SUM(unverifiable) AS unverifiable, SUM(spoofed) AS spoofed, SUM(blocked) AS blocked,
 						SUM(delivered) AS delivered
 					FROM {$t['daily_bot']} WHERE day BETWEEN %s AND %s
 					GROUP BY bot_id ORDER BY SUM(verified + unverifiable + spoofed) DESC, bot_id",
-					$from,
-					$to
-				),
-				ARRAY_A
+						$from,
+						$to
+					),
+					ARRAY_A
+				)
 			)
 		);
 	}
@@ -56,16 +88,18 @@ class Repository {
 		global $wpdb;
 		$t = self::tables();
 		return self::ints(
-			$wpdb->get_results(
-				$wpdb->prepare(
-					"SELECT operator_id, SUM(verified) AS verified, SUM(unverifiable) AS unverifiable, SUM(spoofed) AS spoofed,
+			self::checked(
+				$wpdb->get_results(
+					$wpdb->prepare(
+						"SELECT operator_id, SUM(verified) AS verified, SUM(unverifiable) AS unverifiable, SUM(spoofed) AS spoofed,
 						SUM(blocked) AS blocked, SUM(delivered) AS delivered
 					FROM {$t['daily_bot']} WHERE day BETWEEN %s AND %s
 					GROUP BY operator_id ORDER BY SUM(verified + unverifiable + spoofed) DESC, operator_id",
-					$from,
-					$to
-				),
-				ARRAY_A
+						$from,
+						$to
+					),
+					ARRAY_A
+				)
 			)
 		);
 	}
@@ -82,15 +116,17 @@ class Repository {
 		global $wpdb;
 		$t = self::tables();
 		return self::ints(
-			$wpdb->get_results(
-				$wpdb->prepare(
-					"SELECT day, verified, unverifiable, spoofed, blocked, delivered FROM {$t['daily_bot']}
+			self::checked(
+				$wpdb->get_results(
+					$wpdb->prepare(
+						"SELECT day, verified, unverifiable, spoofed, blocked, delivered FROM {$t['daily_bot']}
 					WHERE bot_id = %s AND day BETWEEN %s AND %s ORDER BY day",
-					$bot_id,
-					$from,
-					$to
-				),
-				ARRAY_A
+						$bot_id,
+						$from,
+						$to
+					),
+					ARRAY_A
+				)
 			)
 		);
 	}
@@ -113,16 +149,18 @@ class Repository {
 			$filter .= $wpdb->prepare( ' AND category <> %s', $exclude_category );
 		}
 		return self::ints(
-			$wpdb->get_results(
-				$wpdb->prepare(
-					"SELECT MAX(path) AS path, SUM(crawls) AS crawls FROM {$t['daily_page']}
+			self::checked(
+				$wpdb->get_results(
+					$wpdb->prepare(
+						"SELECT MAX(path) AS path, SUM(crawls) AS crawls FROM {$t['daily_page']}
 					WHERE day BETWEEN %s AND %s{$filter}
 					GROUP BY path_hash ORDER BY SUM(crawls) DESC, MAX(path) LIMIT %d",
-					$from,
-					$to,
-					(int) $limit
-				),
-				ARRAY_A
+						$from,
+						$to,
+						(int) $limit
+					),
+					ARRAY_A
+				)
 			)
 		);
 	}
@@ -137,10 +175,12 @@ class Repository {
 	public static function verified_operators_since( $days, $now ) {
 		global $wpdb;
 		$t = self::tables();
-		return $wpdb->get_col(
-			$wpdb->prepare(
-				"SELECT DISTINCT operator_id FROM {$t['events']} WHERE verification = 1 AND ts >= %s ORDER BY operator_id",
-				self::since( $days, $now )
+		return self::checked(
+			$wpdb->get_col(
+				$wpdb->prepare(
+					"SELECT DISTINCT operator_id FROM {$t['events']} WHERE verification = 1 AND ts >= %s ORDER BY operator_id",
+					self::since( $days, $now )
+				)
 			)
 		);
 	}
@@ -155,16 +195,50 @@ class Repository {
 	public static function last_verified_by_operator( $days, $now ) {
 		global $wpdb;
 		$t    = self::tables();
-		$rows = $wpdb->get_results(
-			$wpdb->prepare(
-				"SELECT operator_id, MAX(ts) AS last_ts FROM {$t['events']} WHERE verification = 1 AND ts >= %s GROUP BY operator_id ORDER BY operator_id",
-				self::since( $days, $now )
-			),
-			ARRAY_A
+		$rows = self::checked(
+			$wpdb->get_results(
+				$wpdb->prepare(
+					"SELECT operator_id, MAX(ts) AS last_ts FROM {$t['events']} WHERE verification = 1 AND ts >= %s GROUP BY operator_id ORDER BY operator_id",
+					self::since( $days, $now )
+				),
+				ARRAY_A
+			)
 		);
 		$out  = array();
 		foreach ( (array) $rows as $row ) {
 			$out[ (string) $row['operator_id'] ] = (int) strtotime( $row['last_ts'] . ' UTC' );
+		}
+		return $out;
+	}
+
+	/**
+	 * Per operator, verified and spoofed visits in the last $days days and the latest verified one.
+	 *
+	 * @param int $days Window.
+	 * @param int $now  Unix time.
+	 * @return array<string,array{verified: int, spoofed: int, last_verified: ?int}>
+	 */
+	public static function verification_by_operator( $days, $now ) {
+		global $wpdb;
+		$t    = self::tables();
+		$rows = self::checked(
+			$wpdb->get_results(
+				$wpdb->prepare(
+					"SELECT operator_id, SUM(verification = 1) AS verified, SUM(verification = 2) AS spoofed,
+						MAX(CASE WHEN verification = 1 THEN ts END) AS last_ts
+					FROM {$t['events']} WHERE ts >= %s GROUP BY operator_id ORDER BY operator_id",
+					self::since( $days, $now )
+				),
+				ARRAY_A
+			)
+		);
+		$out  = array();
+		foreach ( (array) $rows as $row ) {
+			$out[ (string) $row['operator_id'] ] = array(
+				'verified'      => (int) $row['verified'],
+				'spoofed'       => (int) $row['spoofed'],
+				'last_verified' => null === $row['last_ts'] ? null : (int) strtotime( $row['last_ts'] . ' UTC' ),
+			);
 		}
 		return $out;
 	}
@@ -179,9 +253,11 @@ class Repository {
 	public static function proxy_share( $days, $now ) {
 		global $wpdb;
 		$t   = self::tables();
-		$row = $wpdb->get_row(
-			$wpdb->prepare( "SELECT COUNT(*) AS total, SUM(behind_proxy) AS behind_proxy FROM {$t['events']} WHERE ts >= %s", self::since( $days, $now ) ),
-			ARRAY_A
+		$row = self::checked(
+			$wpdb->get_row(
+				$wpdb->prepare( "SELECT COUNT(*) AS total, SUM(behind_proxy) AS behind_proxy FROM {$t['events']} WHERE ts >= %s", self::since( $days, $now ) ),
+				ARRAY_A
+			)
 		);
 		return array(
 			'total'        => (int) ( isset( $row['total'] ) ? $row['total'] : 0 ),
@@ -199,11 +275,13 @@ class Repository {
 	public static function first_seen_bots( $from, $to ) {
 		global $wpdb;
 		$t = self::tables();
-		return $wpdb->get_col(
-			$wpdb->prepare(
-				"SELECT bot_id FROM {$t['daily_bot']} GROUP BY bot_id HAVING MIN(day) BETWEEN %s AND %s ORDER BY bot_id",
-				$from,
-				$to
+		return self::checked(
+			$wpdb->get_col(
+				$wpdb->prepare(
+					"SELECT bot_id FROM {$t['daily_bot']} GROUP BY bot_id HAVING MIN(day) BETWEEN %s AND %s ORDER BY bot_id",
+					$from,
+					$to
+				)
 			)
 		);
 	}
@@ -216,7 +294,7 @@ class Repository {
 	public static function days_with_data() {
 		global $wpdb;
 		$t   = self::tables();
-		$row = $wpdb->get_row( "SELECT MIN(day) AS first, MAX(day) AS last FROM {$t['daily_bot']}", ARRAY_A );
+		$row = self::checked( $wpdb->get_row( "SELECT MIN(day) AS first, MAX(day) AS last FROM {$t['daily_bot']}", ARRAY_A ) );
 		return array(
 			'first' => isset( $row['first'] ) ? $row['first'] : null,
 			'last'  => isset( $row['last'] ) ? $row['last'] : null,
@@ -233,14 +311,16 @@ class Repository {
 	public static function referral_totals( $from, $to ) {
 		global $wpdb;
 		$t    = self::tables();
-		$rows = $wpdb->get_results(
-			$wpdb->prepare(
-				"SELECT operator_id, SUM(visits) AS visits FROM {$t['daily_referral']} WHERE day BETWEEN %s AND %s
+		$rows = self::checked(
+			$wpdb->get_results(
+				$wpdb->prepare(
+					"SELECT operator_id, SUM(visits) AS visits FROM {$t['daily_referral']} WHERE day BETWEEN %s AND %s
 				GROUP BY operator_id ORDER BY SUM(visits) DESC, operator_id",
-				$from,
-				$to
-			),
-			ARRAY_A
+					$from,
+					$to
+				),
+				ARRAY_A
+			)
 		);
 		return array_map( 'intval', array_column( (array) $rows, 'visits', 'operator_id' ) );
 	}
@@ -262,13 +342,15 @@ class Repository {
 		$hashes = array_map( 'md5', $paths );
 		$in     = implode( ',', array_fill( 0, count( $hashes ), 'UNHEX(%s)' ) );
 		// phpcs:disable WordPress.DB.PreparedSQLPlaceholders -- one placeholder per path.
-		$rows = $wpdb->get_results(
-			$wpdb->prepare(
-				"SELECT LOWER(HEX(path_hash)) AS hash, SUM(visits) AS visits FROM {$t['daily_referral']}
+		$rows = self::checked(
+			$wpdb->get_results(
+				$wpdb->prepare(
+					"SELECT LOWER(HEX(path_hash)) AS hash, SUM(visits) AS visits FROM {$t['daily_referral']}
 				WHERE day BETWEEN %s AND %s AND path_hash IN ({$in}) GROUP BY path_hash",
-				array_merge( array( $from, $to ), $hashes )
-			),
-			ARRAY_A
+					array_merge( array( $from, $to ), $hashes )
+				),
+				ARRAY_A
+			)
 		);
 		// phpcs:enable WordPress.DB.PreparedSQLPlaceholders
 		$visits = array_column( (array) $rows, 'visits', 'hash' );
@@ -277,6 +359,42 @@ class Repository {
 			if ( isset( $visits[ md5( $path ) ] ) ) {
 				$out[ $path ] = (int) $visits[ md5( $path ) ];
 			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Reads per category of given pages, search engines left out; pages without any are absent.
+	 *
+	 * @param string   $from  First day.
+	 * @param string   $to    Last day.
+	 * @param string[] $paths Stored paths.
+	 * @return array<string,array<string,int>>
+	 */
+	public static function page_categories( $from, $to, array $paths ) {
+		global $wpdb;
+		if ( array() === $paths ) {
+			return array();
+		}
+		$t       = self::tables();
+		$by_hash = array_combine( array_map( 'md5', $paths ), $paths );
+		$in      = implode( ',', array_fill( 0, count( $by_hash ), 'UNHEX(%s)' ) );
+		// phpcs:disable WordPress.DB.PreparedSQLPlaceholders -- one placeholder per path.
+		$rows = self::checked(
+			$wpdb->get_results(
+				$wpdb->prepare(
+					"SELECT LOWER(HEX(path_hash)) AS hash, category, SUM(crawls) AS crawls FROM {$t['daily_page']}
+					WHERE day BETWEEN %s AND %s AND category <> 'seo_search' AND path_hash IN ({$in})
+					GROUP BY path_hash, category ORDER BY category",
+					array_merge( array( $from, $to ), array_keys( $by_hash ) )
+				),
+				ARRAY_A
+			)
+		);
+		// phpcs:enable WordPress.DB.PreparedSQLPlaceholders
+		$out = array();
+		foreach ( (array) $rows as $row ) {
+			$out[ $by_hash[ $row['hash'] ] ][ $row['category'] ] = (int) $row['crawls'];
 		}
 		return $out;
 	}
@@ -293,16 +411,18 @@ class Repository {
 		global $wpdb;
 		$t = self::tables();
 		return self::ints(
-			$wpdb->get_results(
-				$wpdb->prepare(
-					"SELECT MAX(path) AS path, SUM(visits) AS visits FROM {$t['daily_referral']}
+			self::checked(
+				$wpdb->get_results(
+					$wpdb->prepare(
+						"SELECT MAX(path) AS path, SUM(visits) AS visits FROM {$t['daily_referral']}
 					WHERE day BETWEEN %s AND %s AND path <> ''
 					GROUP BY path_hash ORDER BY SUM(visits) DESC, MAX(path) LIMIT %d",
-					$from,
-					$to,
-					(int) $limit
-				),
-				ARRAY_A
+						$from,
+						$to,
+						(int) $limit
+					),
+					ARRAY_A
+				)
 			)
 		);
 	}
@@ -316,7 +436,7 @@ class Repository {
 	public static function first_referral_day( $from ) {
 		global $wpdb;
 		$t = self::tables();
-		return $wpdb->get_var( $wpdb->prepare( "SELECT MIN(day) FROM {$t['daily_referral']} WHERE day >= %s AND visits > 0", $from ) );
+		return self::checked( $wpdb->get_var( $wpdb->prepare( "SELECT MIN(day) FROM {$t['daily_referral']} WHERE day >= %s AND visits > 0", $from ) ) );
 	}
 
 	/**
@@ -327,6 +447,20 @@ class Repository {
 	private static function tables() {
 		global $wpdb;
 		return Schema::table_names( $wpdb->prefix );
+	}
+
+	/**
+	 * Passes a read's result through and remembers when the query failed.
+	 *
+	 * @param mixed $result Result of the $wpdb read just made.
+	 * @return mixed
+	 */
+	private static function checked( $result ) {
+		global $wpdb;
+		if ( '' !== (string) $wpdb->last_error ) {
+			self::$failed = true;
+		}
+		return $result;
 	}
 
 	/**

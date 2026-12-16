@@ -33,14 +33,23 @@ class Content {
 		if ( is_string( $cached ) ) {
 			return $cached;
 		}
-		$now  = null === $now ? time() : (int) $now;
-		$text = FailSafe::run(
+		$now    = null === $now ? time() : (int) $now;
+		$before = Repository::failed();
+		Repository::forget_failures();
+		$text   = FailSafe::run(
 			function () use ( $now ) {
 				return self::build( $now );
 			}
 		);
+		$failed = Repository::failed();
+		if ( $before ) {
+			Repository::remember_failure(); // A caller's own failed read.
+		}
 		if ( ! is_string( $text ) ) {
 			return '';
+		}
+		if ( $failed ) {
+			return $text; // Without the crawl data: not worth keeping for a day.
 		}
 		set_transient( self::CACHE, $text, DAY_IN_SECONDS );
 		return $text;

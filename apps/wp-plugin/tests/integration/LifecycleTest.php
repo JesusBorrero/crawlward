@@ -376,4 +376,15 @@ class LifecycleTest extends WP_UnitTestCase {
 		$this->expectException( \WPDieException::class );
 		Activator::activate( true );
 	}
+
+	public function test_uninstall_removes_admin_api_data() {
+		$names = array( Options::ROLLUP_STATUS, Options::DISMISSED, Options::ONBOARDING );
+		foreach ( $names as $name ) {
+			update_option( $name, array( 'x' => 1 ), false );
+		}
+		Uninstaller::run();
+		foreach ( $names as $name ) {
+			$this->assertFalse( get_option( $name ), $name );
+		}
+	}
 }

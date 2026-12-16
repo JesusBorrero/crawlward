@@ -32,6 +32,9 @@ class Rollup {
 	/** Rows per multi-row INSERT. */
 	const CHUNK = 500;
 
+	/** Seconds after which opening a screen rebuilds the totals. */
+	const REFRESH_AFTER = 300;
+
 	/**
 	 * Cron callback.
 	 */
@@ -57,6 +60,7 @@ class Rollup {
 			return false;
 		}
 		try {
+			self::save_status( array( 'attempted' => (int) $now ) );
 			$tz    = wp_timezone();
 			$today = Days::today( $now, $tz );
 			$days  = self::days_due( $now, $tz, get_option( Options::ROLLUP_LAST_DAY ), Retention::days( Options::settings() ) );
@@ -66,10 +70,62 @@ class Rollup {
 					update_option( Options::ROLLUP_LAST_DAY, $day, false );
 				}
 			}
+			self::save_status( array( 'finished' => (int) $now ) );
 		} finally {
 			$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK( %s )', $lock ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		}
 		return true;
+	}
+
+	/**
+	 * Brings the totals up to date for someone looking at them, unless a run finished or failed in the last
+	 * REFRESH_AFTER seconds. Never throws: older totals are then shown with their real time.
+	 *
+	 * @param int $now Unix time.
+	 */
+	public static function refresh( $now ) {
+		foreach ( self::status() as $time ) {
+			if ( null !== $time && $time <= $now && $now - $time <= self::REFRESH_AFTER ) {
+				return;
+			}
+		}
+		FailSafe::run(
+			function () use ( $now ) {
+				self::run( $now );
+			}
+		);
+	}
+
+	/**
+	 * When the totals were last rebuilt completely.
+	 *
+	 * @return int|null
+	 */
+	public static function updated_at() {
+		return self::status()['finished'];
+	}
+
+	/**
+	 * Times of the last complete run and the last try.
+	 *
+	 * @return array{finished: ?int, attempted: ?int}
+	 */
+	private static function status() {
+		$stored = get_option( Options::ROLLUP_STATUS );
+		$out    = array();
+		foreach ( array( 'finished', 'attempted' ) as $key ) {
+			$out[ $key ] = isset( $stored[ $key ] ) && is_int( $stored[ $key ] ) ? $stored[ $key ] : null;
+		}
+		return $out;
+	}
+
+	/**
+	 * Records run times.
+	 *
+	 * @param array $changes Changed times.
+	 */
+	private static function save_status( array $changes ) {
+		update_option( Options::ROLLUP_STATUS, array_merge( self::status(), $changes ), false );
 	}
 
 	/**

@@ -19,7 +19,7 @@ defined( 'ABSPATH' ) || exit;
 class Compiler {
 
 	/** Layout of the stored options; a stored matcher with another (or no) format is rebuilt from the bundle. */
-	const FORMAT = 4;
+	const FORMAT = 5;
 
 	/**
 	 * Compiles a registry.
@@ -53,6 +53,7 @@ class Compiler {
 				'has_ranges' => array() !== $cidrs,
 				'robots'     => self::strings( isset( $bot['robots_tokens'] ) ? $bot['robots_tokens'] : array() ),
 				'ua_tokens'  => self::strings( isset( $bot['ua_tokens'] ) ? $bot['ua_tokens'] : array() ), // Original spelling, for cache plugins (T09).
+				'docs_url'   => isset( $bot['docs_url'] ) && is_string( $bot['docs_url'] ) && '' !== $bot['docs_url'] ? $bot['docs_url'] : null,
 			);
 		}
 		$operators = isset( $registry['operators'] ) && is_array( $registry['operators'] ) ? $registry['operators'] : array();

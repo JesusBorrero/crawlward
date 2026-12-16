@@ -29,6 +29,15 @@ class Options {
 	const REFERRALS_SINCE   = 'crawlward_referrals_since';
 	const REFERRAL_CHECK    = 'crawlward_referral_check';
 
+	/** When the daily totals were last rebuilt, and last tried: finished, attempted (Unix times). */
+	const ROLLUP_STATUS = 'crawlward_rollup_status';
+
+	/** Operator => Unix time its suggestion was dismissed. */
+	const DISMISSED = 'crawlward_dismissed_suggestions';
+
+	/** completed_at: Unix time. */
+	const ONBOARDING = 'crawlward_onboarding';
+
 	/** Operator => first local day its visitors could be recognised, for those a registry update added. */
 	const REFERRAL_OPERATORS_SINCE = 'crawlward_referral_operators_since';
 

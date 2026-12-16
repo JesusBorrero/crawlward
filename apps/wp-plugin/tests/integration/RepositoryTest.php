@@ -370,4 +370,93 @@ class RepositoryTest extends WP_UnitTestCase {
 		$this->assertSame( '2026-12-10', Repository::first_referral_day( '2026-12-02' ) );
 		$this->assertNull( Repository::first_referral_day( '2026-12-12' ) );
 	}
+
+	public function test_failed_read_is_remembered() {
+		$this->seed_bots();
+		Repository::forget_failures();
+		Repository::bot_totals( '2026-12-01', '2026-12-31' );
+		$this->assertFalse( Repository::failed() );
+
+		$repair = $this->break_table( 'daily_bot' );
+		$this->assertSame( array(), Repository::bot_totals( '2026-12-01', '2026-12-31' ) );
+		$this->assertTrue( Repository::failed() );
+		Repository::top_pages( '2026-12-01', '2026-12-31', 5 );
+		$this->assertTrue( Repository::failed(), 'A later good read must not hide it.' );
+		$repair();
+		Repository::forget_failures();
+		$this->assertFalse( Repository::failed() );
+	}
+
+	public function test_every_read_reports_failure() {
+		$repair = array_map( array( $this, 'break_table' ), array( 'events', 'daily_bot', 'daily_page', 'daily_referral' ) );
+		$days   = array( '2026-12-01', '2026-12-31' );
+		$reads  = array(
+			'bot_totals'                => $days,
+			'operator_totals'           => $days,
+			'bot_series'                => array( 'gptbot', $days[0], $days[1] ),
+			'top_pages'                 => array( $days[0], $days[1], 5 ),
+			'verified_operators_since'  => array( 7, $this->now ),
+			'last_verified_by_operator' => array( 7, $this->now ),
+			'verification_by_operator'  => array( 7, $this->now ),
+			'proxy_share'               => array( 7, $this->now ),
+			'first_seen_bots'           => $days,
+			'days_with_data'            => array(),
+			'referral_totals'           => $days,
+			'page_visits'               => array( $days[0], $days[1], array( '/a' ) ),
+			'page_categories'           => array( $days[0], $days[1], array( '/a' ) ),
+			'referred_pages'            => array( $days[0], $days[1], 5 ),
+			'first_referral_day'        => array( $days[0] ),
+		);
+		foreach ( $reads as $method => $args ) {
+			Repository::forget_failures();
+			call_user_func_array( array( Repository::class, $method ), $args );
+			$this->assertTrue( Repository::failed(), $method );
+		}
+		array_map( 'call_user_func', array_reverse( $repair ) );
+		Repository::forget_failures();
+	}
+
+	public function test_page_categories() {
+		$this->page( '2026-12-10', '/a', 'training', 3 );
+		$this->page( '2026-12-11', '/a', 'training', 2 );
+		$this->page( '2026-12-11', '/a', 'ai_search', 1 );
+		$this->page( '2026-12-11', '/a', 'seo_search', 9 );
+		$this->page( '2026-12-11', '/b', 'scraper', 4 );
+		$this->page( '2026-12-20', '/a', 'training', 7 );
+		$this->assertSame(
+			array(
+				'/a' => array(
+					'ai_search' => 1,
+					'training'  => 5,
+				),
+			),
+			Repository::page_categories( '2026-12-10', '2026-12-12', array( '/a', '/none' ) )
+		);
+		$this->assertSame( array(), Repository::page_categories( '2026-12-10', '2026-12-12', array() ) );
+	}
+
+	public function test_verification_by_operator() {
+		$this->event_days_ago( 1, array() );
+		$this->event_days_ago( 2, array() );
+		$this->event_days_ago( 1, array( 'verification' => 2 ) );
+		$this->event_days_ago( 8, array( 'verification' => 2 ) );
+		$google = array( 'operator_id' => 'google' );
+		$this->event_days_ago( 1, $google + array( 'verification' => 2 ) );
+		$this->event_days_ago( 8, $google );
+		$this->assertSame(
+			array(
+				'google' => array(
+					'verified'      => 0,
+					'spoofed'       => 1,
+					'last_verified' => null,
+				),
+				'openai' => array(
+					'verified'      => 2,
+					'spoofed'       => 1,
+					'last_verified' => $this->now - DAY_IN_SECONDS,
+				),
+			),
+			Repository::verification_by_operator( 7, $this->now )
+		);
+	}
 }

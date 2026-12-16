@@ -275,7 +275,7 @@ class RegistrySyncTest extends WP_UnitTestCase {
 	public function test_lock() {
 		add_option( Sync::LOCK, self::NOW - 60, '', false );
 		$before = self::meta();
-		$this->assertSame( 'failed', Sync::run( self::NOW ) );
+		$this->assertSame( 'busy', Sync::run( self::NOW ) );
 		$this->assertSame( array(), $this->requests );
 		$this->assertSame( $before, self::meta() );
 

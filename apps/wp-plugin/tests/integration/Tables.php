@@ -54,6 +54,21 @@ trait Tables {
 		return $wpdb->get_results( 'SELECT * FROM ' . $this->table( 'events' ) . ' ORDER BY id', ARRAY_A );
 	}
 
+	/** Makes every query on one of our tables fail, silently, until the returned function is called. */
+	protected function break_table( $short ) {
+		global $wpdb;
+		$table  = $this->table( $short );
+		$filter = function ( $query ) use ( $table ) {
+			return preg_replace( '/\b' . $table . '\b/', $table . '_missing', $query );
+		};
+		$show   = $wpdb->suppress_errors();
+		add_filter( 'query', $filter );
+		return function () use ( $filter, $show, $wpdb ) {
+			remove_filter( 'query', $filter );
+			$wpdb->suppress_errors( $show );
+		};
+	}
+
 	/** A second MySQL connection, for holding locks the code under test must see. */
 	protected static function second_connection() {
 		$host = DB_HOST;
