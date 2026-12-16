@@ -1,7 +1,8 @@
-// WordPress integration checks in @wordpress/env. Usage: node scripts/wp.mjs integration|cache
+// WordPress integration checks in @wordpress/env. Usage: node scripts/wp.mjs integration|referrals|cache
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import vm from "node:vm";
 
 const PLUGIN_DIR = fileURLToPath(new URL("../", import.meta.url));
 const SLUG = "wp-plugin"; // folder name, as wp-env mounts it
@@ -18,6 +19,17 @@ const wpCli = (args) => run("pnpm", ["exec", "wp-env", "run", "cli", "--", "wp",
 function fail(msg) {
   console.error(`uninstall check: FAILED — ${msg}`);
   return 1;
+}
+
+/** Runs one step of a scripts/*-e2e.php file inside WordPress. */
+function evalStep(file, ...args) {
+  const r = wpCli(["eval-file", `wp-content/plugins/${SLUG}/scripts/${file}`, ...args]);
+  if (r.code !== 0) throw new Error(`step ${args[0]} failed`);
+  return JSON.parse(r.out.split(/\r?\n/).pop());
+}
+
+function check(ok, msg) {
+  if (!ok) throw new Error(msg);
 }
 
 /** Uninstall exactly the way WordPress does it, through WP-CLI on the development site. */
@@ -44,16 +56,78 @@ const GOOGLEBOT = "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.co
 const WPSC = "wp-super-cache";
 const WPSC_VERSION = "3.1.7"; // the release includes/Cache/Adapter/WpSuperCache.php was checked against
 
+/** Runs the beacon a page printed as a browser coming from ChatGPT would; returns the calls it makes. */
+function runBeacon(html, url) {
+  const script = /<script[^>]*id="crawlward-beacon"[^>]*>([\s\S]*?)<\/script>/.exec(html);
+  check(script, "the home page has no counting script");
+  const calls = [];
+  const context = {
+    URL,
+    URLSearchParams,
+    location: new URL(url),
+    document: { referrer: "https://chatgpt.com/" },
+    navigator: { sendBeacon: (to, body) => calls.push({ url: new URL(to, url).href, body: String(body) }) },
+  };
+  context.window = context;
+  vm.runInNewContext(script[1], context);
+  return calls;
+}
+
+/** The real page, its real script and the real endpoint over HTTP: a visitor from ChatGPT is counted once. */
+async function referralsE2e() {
+  const step = (...args) => evalStep("referrals-e2e.php", ...args);
+  let site;
+  let start = 0;
+  const request = async (url, options = {}) => {
+    const res = await fetch(url, { redirect: "manual", ...options, headers: { "user-agent": BROWSER, connection: "close", ...options.headers } });
+    return { status: res.status, text: await res.text() };
+  };
+  const post = (url, body, origin = new URL(site.home).origin) =>
+    request(url, { method: "POST", body, headers: { origin, referer: site.home, "content-type": "application/x-www-form-urlencoded;charset=UTF-8" } });
+
+  try {
+    site = step("setup");
+    start = step("visits");
+    let visits = start;
+    let endpoint;
+    for (const permalinks of ["pretty", "plain"]) {
+      if (permalinks === "plain") step("plain");
+      const page = await request(site.home);
+      check(page.status === 200, `${permalinks} permalinks: HTTP ${page.status} for the home page`);
+      const calls = runBeacon(page.text, site.home);
+      check(calls.length === 1, `${permalinks} permalinks: the script sent ${calls.length} calls`);
+      endpoint = calls[0].url;
+      const answer = await post(endpoint, calls[0].body);
+      check(answer.status === 204 && answer.text === "", `${permalinks} permalinks: HTTP ${answer.status} from ${endpoint}`);
+      visits += 1;
+      check(step("visits") === visits, `${permalinks} permalinks: the visit was not counted once`);
+    }
+    const unknown = await post(endpoint, "path=%2F&source=example.com");
+    check(unknown.status === 400, `unknown source: HTTP ${unknown.status}`);
+    const foreign = await post(endpoint, "path=%2F&source=chatgpt.com", "https://evil.test");
+    check(foreign.status === 403, `request from another site: HTTP ${foreign.status}`);
+    check(step("visits") === visits, "a rejected request was counted");
+    const { result } = step("check");
+    check(result === "ok", `automatic check says ${result}`);
+    console.log("referrals e2e: ok");
+    return 0;
+  } catch (e) {
+    console.error(`referrals e2e: FAILED — ${e.message}${e.cause ? ` (${e.cause.code ?? e.cause.message})` : ""}`);
+    return 1;
+  } finally {
+    if (site) {
+      try {
+        step("cleanup", String(start), ...(site.permalinks ? [`"${site.permalinks}"`] : []));
+      } catch {
+        console.error("referrals e2e: cleanup failed");
+      }
+    }
+  }
+}
+
 /** Real WP Super Cache on the development site: bots reach WordPress while the switch is on, and only then. */
 async function cacheE2e() {
-  const step = (...args) => {
-    const r = wpCli(["eval-file", `wp-content/plugins/${SLUG}/scripts/cache-e2e.php`, ...args]);
-    if (r.code !== 0) throw new Error(`step ${args[0]} failed`);
-    return JSON.parse(r.out.split(/\r?\n/).pop());
-  };
-  const check = (ok, msg) => {
-    if (!ok) throw new Error(msg);
-  };
+  const step = (...args) => evalStep("cache-e2e.php", ...args);
   let home;
   let permalinks = "";
   const visit = async (userAgent, { path = "", headers = {} } = {}) => {
@@ -129,10 +203,12 @@ async function integration() {
   code = wpEnv("run", "tests-cli", `--env-cwd=wp-content/plugins/${SLUG}`, "env", "WP_MULTISITE=1", ...phpunit);
   if (code.code !== 0) return code.code;
   const uninstall = uninstallCheck();
-  return uninstall !== 0 ? uninstall : cacheE2e();
+  if (uninstall !== 0) return uninstall;
+  const referrals = await referralsE2e();
+  return referrals !== 0 ? referrals : cacheE2e();
 }
 
-const tasks = { integration, cache: cacheE2e };
+const tasks = { integration, referrals: referralsE2e, cache: cacheE2e };
 const task = tasks[process.argv[2]];
 if (!task) {
   console.error(`usage: node scripts/wp.mjs <${Object.keys(tasks).join("|")}>`);
