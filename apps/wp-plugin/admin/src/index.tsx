@@ -9,9 +9,9 @@ import { Overview } from "./screens/Overview.js";
 import { Pages } from "./screens/Pages.js";
 import { Rules } from "./screens/Rules.js";
 import { Settings } from "./screens/Settings.js";
+import { SetupWizard } from "./screens/SetupWizard.js";
 
-const Soon = () => <p>…</p>;
-const screens: Screens = { overview: Overview, companies: Companies, bots: Bots, pages: Pages, rules: Rules, health: Health, settings: Settings, setup: Soon };
+const screens: Screens = { overview: Overview, companies: Companies, bots: Bots, pages: Pages, rules: Rules, health: Health, settings: Settings, setup: SetupWizard };
 
 const root = document.getElementById("crawlward-admin");
 if (root) createRoot(root).render(<App screens={screens} />);

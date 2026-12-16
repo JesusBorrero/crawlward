@@ -29,6 +29,8 @@ export interface Shared {
   say: (text: string, link?: MessageLink) => void;
   /** Asks in a dialog; false when cancelled. */
   confirm: (question: Question) => Promise<boolean>;
+  /** Whether setup was finished or skipped before; it can be run again. */
+  setupDone: boolean;
   finishSetup: () => void;
 }
 

@@ -13,7 +13,7 @@ export interface WarningText {
 interface Plugin {
   id: string;
   name: string;
-  error?: string;
+  error?: string | null;
 }
 
 const checkNow = (run: "registry" | "cache_config"): Fix => ({ label: __("Check now", "crawlward"), run });
@@ -45,7 +45,7 @@ export function cachedAdvice(plugins: Plugin[], hosts: string[]): { text: string
 export const isSeeHealth = (fix: Fix): boolean => fix.label === __("See Health", "crawlward");
 
 /** The raw message of a library or server: for whoever has to repair it. */
-const reason = (error: unknown): string =>
+export const reason = (error: unknown): string =>
   typeof error === "string" && error !== ""
     ? /* translators: %s: technical error message */
       sprintf(__("Technical reason: %s", "crawlward"), error)

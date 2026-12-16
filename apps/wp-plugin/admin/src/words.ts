@@ -127,6 +127,9 @@ export function checkText(check: CheckName, outcome: string): string {
   return __("Checked.", "crawlward");
 }
 
+export const PLUGINS_WE_SET_UP = (): string =>
+  __("If you use WP Rocket, LiteSpeed Cache, W3 Total Cache, WP Super Cache or WP Fastest Cache, we can set it up for you.", "crawlward");
+
 /** The switches of the Settings tab, some of them also in setup. */
 export const SWITCHES: { id: "email_enabled" | "referral_tracking" | "registry_sync" | "usage_ping"; label: () => string; help: () => string }[] = [
   {

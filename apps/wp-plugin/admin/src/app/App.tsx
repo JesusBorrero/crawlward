@@ -99,8 +99,8 @@ export function App({ screens }: { screens: Screens }) {
   }, [place, view]);
 
   const shared = useMemo<Shared>(
-    () => ({ route, navigate, setDirty, enforcement, setEnforcement, say, confirm, finishSetup }),
-    [route, navigate, setDirty, enforcement, say, confirm, finishSetup],
+    () => ({ route, navigate, setDirty, enforcement, setEnforcement, say, confirm, setupDone, finishSetup }),
+    [route, navigate, setDirty, enforcement, say, confirm, setupDone, finishSetup],
   );
   const Screen = screens[view];
   return (

@@ -14,12 +14,12 @@ import { Choice } from "../parts/Choice.js";
 import { ActionError } from "../parts/ErrorView.js";
 import { Exceptions } from "../parts/Exceptions.js";
 import { LlmsPart } from "../parts/LlmsPart.js";
+import { lostQuestion } from "../parts/lostQuestion.js";
 import { Part } from "../parts/Part.js";
 import { RobotsPart } from "../parts/RobotsPart.js";
 import { presetName, presetText, PURPOSES, purposeName, purposeText } from "../words.js";
 
 const PRESETS: PresetName[] = ["open", "balanced", "strict"];
-const LISTED = 5;
 const NAMED = 3;
 
 export function Rules() {
@@ -51,13 +51,7 @@ function Form({ rules, draft: changed, setDraft, setRules }: FormProps) {
 
   const start = async (name: PresetName) => {
     const lost = lostExceptions(draft);
-    const ask = {
-      title: __("This removes your exceptions", "crawlward"),
-      body: <Lost names={lost.map((id) => bots.find((bot) => bot.id === id)?.name ?? id)} />,
-      /* translators: %s: Open, Balanced or Strict */
-      confirmLabel: sprintf(__("Use %s", "crawlward"), presetName(name)),
-    };
-    if (lost.length === 0 || (await confirm(ask))) setDraft(withPreset(name, presets));
+    if (lost.length === 0 || (await confirm(lostQuestion(name, lost, bots)))) setDraft(withPreset(name, presets));
   };
   const save = (enforce: boolean) =>
     saving.run({
@@ -164,27 +158,6 @@ function some(bots: RulesResponse["bots"]): string {
   if (more === 0) return formatList(names);
   /* translators: 1: names of bots, 2: number of other bots */
   return sprintf(__("%1$s and %2$s more", "crawlward"), names.join(", "), formatNumber(more));
-}
-
-function Lost({ names }: { names: string[] }) {
-  return (
-    <>
-      <p>{_n("Your exception for this bot goes:", "Your exceptions for these bots go:", names.length, "crawlward")}</p>
-      <ul className="cw-list">
-        {names.slice(0, LISTED).map((name) => (
-          <li key={name}>{name}</li>
-        ))}
-      </ul>
-      {names.length > LISTED && (
-        <p>
-          {
-            /* translators: %s: number of bots */
-            sprintf(__("and %s more", "crawlward"), formatNumber(names.length - LISTED))
-          }
-        </p>
-      )}
-    </>
-  );
 }
 
 /** Whether blocking is on; changed at once, the rules stay. */
