@@ -199,7 +199,7 @@ class SuggestionTest extends TestCase {
 
 	/** @dataProvider starting_policies */
 	public function test_policy( $stored, $enforcing, array $start ) {
-		$policy = Suggestion::policy( $stored, $enforcing, array( 'gptbot' ) );
+		$policy = Suggestion::policy( $stored, $enforcing, array( 'gptbot' ), false );
 		$this->assertTrue( Policy::is_valid( $policy ) );
 		$expected                        = $start;
 		$expected['customized']          = true;
@@ -226,5 +226,14 @@ class SuggestionTest extends TestCase {
 			'corrupt'                       => array( 'x', true, $open ),
 			'corrupt, watching'             => array( null, false, $open ),
 		);
+	}
+
+	public function test_confirmed_balanced_is_kept() {
+		$balanced = Policy::preset( 'balanced' );
+		$this->assertSame( $balanced, Suggestion::base( $balanced, false, true ) );
+		$this->assertSame( Policy::preset( 'open' ), Suggestion::base( $balanced, false, false ) );
+		$policy = Suggestion::policy( $balanced, false, array( 'perplexitybot' ), true );
+		$this->assertSame( 'block', $policy['categories']['training'] );
+		$this->assertSame( array( 'perplexitybot' => 'block' ), $policy['overrides'] );
 	}
 }

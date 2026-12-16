@@ -77,20 +77,33 @@ class Suggestion {
 	}
 
 	/**
-	 * The policy to save (with blocking switched on) when the owner accepts: blocks exactly these bots on top of the
-	 * rules the owner chose. The untouched default is not such a choice while blocking is off: it would also block
-	 * bots the owner was never asked about.
+	 * The rules a one-bot change starts from: those in force, or those the owner saved earlier. The default nobody
+	 * chose is not such a choice while blocking is off: it would also block bots the owner was never asked about.
+	 *
+	 * @param mixed $stored    Stored policy.
+	 * @param bool  $enforcing Whether blocking is switched on.
+	 * @param bool  $confirmed Whether the owner ever chose rules.
+	 * @return array
+	 */
+	public static function base( $stored, $enforcing, $confirmed ) {
+		$policy = Policy::effective( $stored );
+		if ( ! $enforcing && ! $confirmed && Policy::preset( 'balanced' ) == $policy ) { // phpcs:ignore Universal.Operators.StrictComparisons.LooseEqual -- key order does not matter.
+			return Policy::preset( 'open' );
+		}
+		return $policy;
+	}
+
+	/**
+	 * The policy to save (with blocking switched on) when the owner accepts: blocks exactly these bots on top of base().
 	 *
 	 * @param mixed    $stored    Stored policy.
 	 * @param bool     $enforcing Whether blocking is switched on.
 	 * @param string[] $bot_ids   Bots to block.
+	 * @param bool     $confirmed Whether the owner ever chose rules.
 	 * @return array
 	 */
-	public static function policy( $stored, $enforcing, array $bot_ids ) {
-		$policy = Policy::effective( $stored );
-		if ( ! $enforcing && Policy::preset( 'balanced' ) == $policy ) { // phpcs:ignore Universal.Operators.StrictComparisons.LooseEqual -- key order does not matter.
-			$policy = Policy::preset( 'open' );
-		}
+	public static function policy( $stored, $enforcing, array $bot_ids, $confirmed ) {
+		$policy               = self::base( $stored, $enforcing, $confirmed );
 		$policy['customized'] = true;
 		$policy['overrides']  = array_replace( $policy['overrides'], array_fill_keys( $bot_ids, 'block' ) );
 		return $policy;

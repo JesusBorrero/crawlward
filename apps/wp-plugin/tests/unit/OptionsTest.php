@@ -82,6 +82,7 @@ class OptionsTest extends TestCase {
 				'registry_sync'     => true,
 				'cache_autoconfig'  => false,
 				'referral_tracking' => true,
+				'rules_confirmed'   => false,
 			),
 			$d[ Options::SETTINGS ]['value']
 		);

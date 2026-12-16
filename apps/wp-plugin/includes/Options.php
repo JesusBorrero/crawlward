@@ -100,6 +100,22 @@ class Options {
 	}
 
 	/**
+	 * Changes some settings and checks that they were stored. Creates the option first when it is missing: what reacts
+	 * to a settings change listens to updates only.
+	 *
+	 * @param array $changes Setting => value.
+	 * @return bool
+	 */
+	public static function update_settings( array $changes ) {
+		if ( false === get_option( self::SETTINGS ) ) {
+			add_option( self::SETTINGS, self::default_settings(), '', true );
+		}
+		$settings = array_merge( self::settings(), $changes );
+		update_option( self::SETTINGS, $settings );
+		return get_option( self::SETTINGS ) === $settings;
+	}
+
+	/**
 	 * Whether blocking is switched on. Accepts the strings WP-CLI writes ('true', '1', 'on', 'yes').
 	 *
 	 * @param array $settings Settings (see settings()).
@@ -146,6 +162,7 @@ class Options {
 			'registry_sync'     => true,
 			'cache_autoconfig'  => false,
 			'referral_tracking' => true,
+			'rules_confirmed'   => false, // The owner chose rules at least once (Policy\Writer).
 		);
 	}
 }
