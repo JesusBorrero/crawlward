@@ -12,6 +12,7 @@ use Crawlward\Cache\Integration;
 use Crawlward\Cache\SelfTest;
 use Crawlward\Data\Scheduler;
 use Crawlward\Db\Migrator;
+use Crawlward\Email\State;
 use Crawlward\Options;
 use Crawlward\Registry\Store;
 
@@ -50,6 +51,7 @@ class Activator {
 		// Bot detection data. A failure is recorded in the transient and does not stop activation.
 		delete_transient( Store::FAILED_TRANSIENT );
 		Store::install_bundled_if_newer();
+		State::activated( time() );
 		Scheduler::ensure();
 		Integration::hook(); // Puts the cache exclusions back when the switch is still on.
 		Setup::on_activation();

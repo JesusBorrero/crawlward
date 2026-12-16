@@ -38,6 +38,9 @@ class Options {
 	/** completed_at: Unix time. */
 	const ONBOARDING = 'crawlward_onboarding';
 
+	/** What the weekly email remembers (Email\State). */
+	const EMAIL = 'crawlward_email';
+
 	/** Operator => first local day its visitors could be recognised, for those a registry update added. */
 	const REFERRAL_OPERATORS_SINCE = 'crawlward_referral_operators_since';
 
