@@ -16,7 +16,7 @@ interface Props {
   anchor?: string;
   /** The state in one sentence. */
   state: ReactNode;
-  /** When it was last tested; leave it out for parts that are not tested. */
+  /** When it was last tested; null if never, which the state then says. */
   time?: number | null;
   check?: CheckName;
   onChange: (health: HealthResponse) => void;
@@ -42,12 +42,12 @@ export function HealthSection({ title, anchor, state, time, check, onChange, chi
           <p>
             <strong>{state}</strong>
           </p>
-          {time !== undefined && (
+          {typeof time === "number" && (
             <p className="cw-footnote">
-              {time === null
-                ? __("Not tested yet.", "crawlward")
-                : /* translators: %s: e.g. "2 hours ago" */
-                  sprintf(__("Last checked %s.", "crawlward"), ago(time))}
+              {
+                /* translators: %s: e.g. "2 hours ago" */
+                sprintf(__("Last checked %s.", "crawlward"), ago(time))
+              }
             </p>
           )}
         </div>

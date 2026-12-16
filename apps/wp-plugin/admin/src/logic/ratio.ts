@@ -19,14 +19,15 @@ export function ratioText(row: AdminRatioRow | null, counting: AdminMeta["counti
   if (row.search_excluded) about.push(__("without its search engine", "crawlward"));
   if (row.since) about.push(sinceText(row.since));
   const text = (visits: string, perVisitor = none, link: Tab | null = null, notes: string[] = []): RatioText => ({ visits, perVisitor, notes: [...notes, ...about], link });
+  const unknown = (visits: string, link: Tab | null = null): RatioText => ({ visits, perVisitor: none, notes: [], link });
 
   switch (row.state) {
     case "tracking_off":
-      return text(__("Counting is off", "crawlward"), none, "settings");
+      return unknown(__("Counting is off", "crawlward"), "settings");
     case "not_measurable":
-      return text(__("Can't be recognised", "crawlward"));
+      return unknown(__("Can't be recognised", "crawlward"));
     case "not_working":
-      return text(__("Not counted: counting is broken", "crawlward"), none, "health");
+      return unknown(__("Not counted: counting is broken", "crawlward"), "health");
     case "unconfirmed":
       return text(formatNumber(0), none, "health", [__("not confirmed: we could not test the counting", "crawlward")]);
     case "no_visitors":

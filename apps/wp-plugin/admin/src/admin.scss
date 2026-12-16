@@ -465,6 +465,10 @@ $small: 782px;
   }
 }
 
+.cw-bot .cw-access {
+  min-width: 0;
+}
+
 .cw-bot {
   display: flex;
   flex-wrap: wrap;
@@ -724,6 +728,7 @@ $small: 782px;
 }
 
 .cw-turn {
+  margin-bottom: 8px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;

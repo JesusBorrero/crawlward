@@ -55,6 +55,9 @@ class Suggestion {
 				continue;
 			}
 			if ( 'training' === $bot['category'] ) {
+				if ( isset( $policy['overrides'][ $id ] ) && 'allow' === $policy['overrides'][ $id ] ) {
+					continue; // The owner allowed it by name.
+				}
 				$block[] = $id;
 				$read   += isset( $delivered[ $id ] ) ? $delivered[ $id ] : 0;
 			} elseif ( in_array( $bot['category'], array( 'ai_search', 'user_fetch' ), true ) ) {

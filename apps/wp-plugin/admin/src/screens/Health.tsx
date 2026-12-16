@@ -132,7 +132,7 @@ function Addresses({ health: { ip }, reload }: { health: HealthResponse; reload:
 
 function Fakes({ health: { spoof_gate } }: { health: HealthResponse }) {
   const { on, companies } = spoof_gate;
-  const active = on ? __("Blocked", "crawlward") : __("Ready", "crawlward");
+  const active = on ? __("Blocked", "crawlward") : __("Can be blocked", "crawlward");
   return (
     <Part title={__("Fake bots", "crawlward")}>
       <p>

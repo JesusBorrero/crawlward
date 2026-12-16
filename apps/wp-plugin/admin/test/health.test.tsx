@@ -193,11 +193,20 @@ it("fake bots: active or waiting, per company", async () => {
   expect(table.getByRole("row", { name: /Google/ })).toHaveTextContent("Waiting for a real visit");
 });
 
+it("a part that was never tested says so once", async () => {
+  await show((h) => {
+    well(h);
+    h.referrals = { status: "unconfirmed", result: "unknown", time: null, broken: null };
+  });
+  expect(within(part("Counting visitors")).getAllByText(/Not tested yet/)).toHaveLength(1);
+});
+
 it("fake bots while nothing is blocked", async () => {
   await show((h) => {
     well(h);
     h.spoof_gate.on = false;
   });
+  expect(within(part("Fake bots")).getByRole("row", { name: /OpenAI/ })).toHaveTextContent("Can be blocked");
   expect(part("Fake bots")).toHaveTextContent("counted, not blocked");
 });
 

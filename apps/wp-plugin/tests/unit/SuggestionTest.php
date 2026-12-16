@@ -136,6 +136,17 @@ class SuggestionTest extends TestCase {
 		$this->assertSame( array( 'chatgpt-agent', 'chatgpt-user' ), self::evaluate( array(), array( 'policy' => $policy ) )['keep'] );
 	}
 
+	/** The owner decided about this bot; suggesting the opposite would only nag, also while blocking is paused. */
+	public function test_never_a_bot_the_owner_allowed_by_name() {
+		foreach ( array( true, false ) as $enforcing ) {
+			$with = array(
+				'policy'    => self::overriding( 'allow' ),
+				'enforcing' => $enforcing,
+			);
+			$this->assertNull( self::evaluate( array(), $with ) );
+		}
+	}
+
 	public function test_training_bot_must_have_read_something() {
 		$this->assertNull( self::evaluate( array(), array( 'delivered' => array( 'gptbot' => 0 ) ) ) );
 		$this->assertNull( self::evaluate( array(), array( 'delivered' => array( 'oai-searchbot' => 500 ) ) ) );

@@ -176,8 +176,10 @@ function State({ rules, waiting, nothing, onChange }: { rules: RulesResponse; wa
         <p>
           {on
             ? __("Bots are allowed or blocked by the rules below.", "crawlward")
-            : __("Crawlward only watches. Start blocking to use your saved rules.", "crawlward")}{" "}
-          {nothing && !rules.policy_invalid && __("Your saved rules allow every bot.", "crawlward")}{" "}
+            : rules.policy_invalid
+              ? __("Crawlward only watches.", "crawlward")
+              : __("Crawlward only watches. Start blocking to use the rules below.", "crawlward")}{" "}
+          {nothing && !rules.policy_invalid && __("They allow every bot.", "crawlward")}{" "}
           {!on && waiting && __("Save your changes first.", "crawlward")}
         </p>
         {on ? (

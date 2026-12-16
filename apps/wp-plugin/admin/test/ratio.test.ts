@@ -43,3 +43,7 @@ it("says what a row leaves out", () => {
 it("a company with only a search engine has no ratio", () => {
   expect(ratioText(null, "working")).toEqual({ visits: "—", perVisitor: "—", notes: [], link: null });
 });
+
+it.each(["tracking_off", "not_working", "not_measurable"] as const)("%s: no remarks about a number that is not there", (state) => {
+  expect(text({ state, visits: null, ratio: null, search_excluded: true, since: "2026-12-03" }).notes).toEqual([]);
+});

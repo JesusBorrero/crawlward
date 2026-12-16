@@ -167,6 +167,7 @@ it("damaged rules can be replaced, also by what the form shows", async () => {
     r.policy = r.presets.open;
   });
   expect(screen.getByText(/Your saved rules are damaged, so nothing is blocked/)).toBeInTheDocument();
+  expect(part("Nothing is blocked")).not.toHaveTextContent("Start blocking to use");
   expect(button("Start blocking")).toBeDisabled();
   await user.click(button("Save without blocking"));
   expect(save).toHaveBeenCalledWith(expect.objectContaining({ preset: "open" }));
