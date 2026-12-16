@@ -203,6 +203,7 @@ const Health = z.strictObject({
     suggested_header: TrustedHeader.nullable(),
   }),
   spoof_gate: z.strictObject({
+    /** Fakes are being blocked now: the switch is set and blocking is on. */
     on: z.boolean(),
     companies: z
       .array(
