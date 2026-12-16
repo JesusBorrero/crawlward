@@ -13,6 +13,7 @@ use Crawlward\Policy\Writer;
 use Crawlward\Referrals\Dismissals;
 use Crawlward\Referrals\Report;
 use Crawlward\Referrals\Suggestion;
+use Crawlward\Registry\Index;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -52,7 +53,7 @@ class Suggestions {
 		}
 		$settings = Options::settings();
 		$policy   = Suggestion::policy( get_option( Options::POLICY ), Options::enforcing( $settings ), $block, Options::flag( $settings, 'rules_confirmed' ) );
-		$saved    = Writer::save( $policy, true, ! empty( $body['confirm_seo_block'] ) );
+		$saved    = Writer::save( $policy, true, isset( $body['confirm_seo_block'] ) ? $body['confirm_seo_block'] : array() );
 		return is_wp_error( $saved ) ? $saved : self::response();
 	}
 
@@ -106,7 +107,7 @@ class Suggestions {
 	public static function current( $now ) {
 		$stored    = get_option( Options::POLICY );
 		$settings  = Options::settings();
-		$index     = get_option( Options::REGISTRY_INDEX );
+		$index     = Index::read();
 		$dismissed = Dismissals::active( $now );
 		$out       = array();
 		foreach ( Report::suggestions( $now ) as $suggestion ) {

@@ -8,7 +8,7 @@
 namespace Crawlward\Data;
 
 use Crawlward\Db\Schema;
-use Crawlward\Options;
+use Crawlward\Registry\Index;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -89,7 +89,7 @@ class Csv {
 	 * @throws \RuntimeException When the temporary file cannot be written.
 	 */
 	public static function build( $file, $from, $to ) {
-		$index  = get_option( Options::REGISTRY_INDEX );
+		$index  = Index::read();
 		$stream = fopen( 'php://temp', 'w+b' ); // phpcs:ignore WordPress.WP.AlternativeFunctions -- not a file of the site.
 		self::write( $stream, self::BYTE_ORDER_MARK . implode( ',', self::HEADERS[ $file ] ) . "\r\n" );
 		$last = null;

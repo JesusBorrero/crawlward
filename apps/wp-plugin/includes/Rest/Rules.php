@@ -15,6 +15,7 @@ use Crawlward\Policy\Policy;
 use Crawlward\Policy\Robots;
 use Crawlward\Policy\Writer;
 use Crawlward\Referrals\Suggestion;
+use Crawlward\Registry\Index;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -42,7 +43,7 @@ class Rules {
 	public static function response() {
 		$stored  = get_option( Options::POLICY );
 		$policy  = Policy::effective( $stored );
-		$catalog = new Catalog( get_option( Options::REGISTRY_INDEX ), $policy );
+		$catalog = new Catalog( Index::read(), $policy );
 		$bots    = array();
 		foreach ( $catalog->bots() as $id => $bot ) {
 			$bots[] = array(
@@ -161,7 +162,7 @@ class Rules {
 	 * @return array|\WP_Error
 	 */
 	private static function write( array $policy, $on, array $body ) {
-		$saved = Writer::save( $policy, $on, ! empty( $body['confirm_seo_block'] ) );
+		$saved = Writer::save( $policy, $on, isset( $body['confirm_seo_block'] ) ? $body['confirm_seo_block'] : array() );
 		return is_wp_error( $saved ) ? $saved : self::response();
 	}
 
@@ -216,7 +217,7 @@ class Rules {
 	 * @return bool
 	 */
 	private static function known( $bot_id, array $policy ) {
-		$index = get_option( Options::REGISTRY_INDEX );
+		$index = Index::read();
 		return isset( $index['bots'][ $bot_id ] ) || isset( $policy['overrides'][ $bot_id ] );
 	}
 

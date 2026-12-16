@@ -44,8 +44,8 @@ class RestRulesTest extends RestCase {
 		sort( $asked );
 		$this->assertSame( $names, $asked );
 		$this->assertSame( $before, self::stored() );
-		$this->assert_error( 409, 'crawlward_confirm_seo_block', $this->post( $path, array( 'confirm_seo_block' => false ) + $body ) );
-		return $this->ok( 'rules', $this->post( $path, array( 'confirm_seo_block' => true ) + $body ) );
+		$this->assert_error( 409, 'crawlward_confirm_seo_block', $this->post( $path, array( 'confirm_seo_block' => array( 'yandexbot' ) ) + $body ) );
+		return $this->ok( 'rules', $this->post( $path, array( 'confirm_seo_block' => array_column( $response->get_data()['data']['bots'], 'id' ) ) + $body ) );
 	}
 
 	public function test_new_site() {
@@ -109,14 +109,14 @@ class RestRulesTest extends RestCase {
 	}
 
 	public function test_preset_clears_exceptions_and_turns_on() {
-		Writer::save( array_merge( Policy::preset( 'balanced' ), array( 'overrides' => array( 'gptbot' => 'allow' ) ) ), false, false );
+		Writer::save( array_merge( Policy::preset( 'balanced' ), array( 'overrides' => array( 'gptbot' => 'allow' ) ) ), false, array() );
 		$data = $this->ok( 'rules', $this->post( '/rules/preset', array( 'preset' => 'strict' ) ) );
 		$this->assertTrue( $data['enforcement']['on'] );
 		$this->assertSame( Policy::preset( 'strict' ), get_option( Options::POLICY ) );
 	}
 
 	public function test_one_bot_while_on() {
-		Writer::save( Policy::preset( 'open' ), true, false );
+		Writer::save( Policy::preset( 'open' ), true, array() );
 		$data = $this->ok( 'rules', $this->post( '/rules/bots/ccbot', array( 'action' => 'block' ) ) );
 		$this->assertSame( 'override', self::bot( $data, 'ccbot' )['rule']['reason'] );
 		$this->assertTrue( $data['policy']['customized'] );
@@ -165,7 +165,7 @@ class RestRulesTest extends RestCase {
 		$form = self::form( Policy::preset( 'open' ), true, array( 'overrides' => array( 'nobody' => 'block' ) ) );
 		$this->assert_error( 400, 'crawlward_unknown_bot', $this->post( '/rules', $form ) );
 
-		Writer::save( array_merge( Policy::preset( 'open' ), array( 'overrides' => array( 'nobody' => 'block' ) ) ), true, false );
+		Writer::save( array_merge( Policy::preset( 'open' ), array( 'overrides' => array( 'nobody' => 'block' ) ) ), true, array() );
 		$this->ok( 'rules', $this->post( '/rules', $form ) );
 		$data = $this->ok( 'rules', $this->post( '/rules/bots/nobody', array( 'action' => null ) ) );
 		$this->assertSame( array(), (array) $data['policy']['overrides'] );
@@ -180,13 +180,13 @@ class RestRulesTest extends RestCase {
 	}
 
 	public function test_search_engines_one_bot() {
-		Writer::save( Policy::preset( 'open' ), true, false );
+		Writer::save( Policy::preset( 'open' ), true, array() );
 		$this->assert_asks( '/rules/bots/googlebot', array( 'action' => 'block' ), array( 'Googlebot' ) );
 		$this->ok( 'rules', $this->post( '/rules/bots/ccbot', array( 'action' => 'block' ) ) );
 	}
 
 	public function test_search_engines_on_resume_and_with_dormant_rules() {
-		Writer::save( array_merge( Policy::preset( 'open' ), array( 'overrides' => array( 'googlebot' => 'block' ) ) ), true, true );
+		Writer::save( array_merge( Policy::preset( 'open' ), array( 'overrides' => array( 'googlebot' => 'block' ) ) ), true, array( 'googlebot' ) );
 		$this->ok( 'rules', $this->post( '/rules/enforcement', array( 'on' => false ) ) );
 		$this->assert_asks( '/rules/enforcement', array( 'on' => true ), array( 'Googlebot' ) );
 		$this->ok( 'rules', $this->post( '/rules/enforcement', array( 'on' => false ) ) );
@@ -194,7 +194,7 @@ class RestRulesTest extends RestCase {
 	}
 
 	public function test_pause_and_resume_keep_rules() {
-		Writer::save( array_merge( Policy::preset( 'strict' ), array( 'overrides' => array( 'gptbot' => 'allow' ) ) ), true, false );
+		Writer::save( array_merge( Policy::preset( 'strict' ), array( 'overrides' => array( 'gptbot' => 'allow' ) ) ), true, array() );
 		$policy = get_option( Options::POLICY );
 		$this->assertFalse( $this->ok( 'rules', $this->post( '/rules/enforcement', array( 'on' => false ) ) )['enforcement']['on'] );
 		$this->assertSame( $policy, get_option( Options::POLICY ) );
@@ -272,7 +272,7 @@ class RestRulesTest extends RestCase {
 	}
 
 	public function test_answers_without_tables() {
-		Writer::save( Policy::preset( 'balanced' ), true, false );
+		Writer::save( Policy::preset( 'balanced' ), true, array() );
 		delete_transient( Content::CACHE );
 		$repair = array_map( array( $this, 'break_table' ), array( 'events', 'daily_bot', 'daily_page', 'daily_referral' ) );
 		$read   = $this->get( '/rules' );
@@ -313,5 +313,70 @@ class RestRulesTest extends RestCase {
 		$this->assertStringContainsString( 'open-post', $preview );
 		$this->assertStringNotContainsString( 'private-post', $preview );
 		$this->assertStringNotContainsString( 'draft-post', $preview );
+	}
+
+	public function test_confirming_one_search_engine_does_not_cover_others() {
+		Writer::save( Policy::preset( 'open' ), true, array() );
+		$block = array( 'action' => 'block' );
+		$this->assert_error( 409, 'crawlward_confirm_seo_block', $this->post( '/rules/bots/bingbot', $block ) );
+
+		// Meanwhile, in another tab: saved without a question, because blocking is off.
+		$policy                             = Policy::preset( 'open' );
+		$policy['categories']['seo_search'] = 'block';
+		$this->ok( 'rules', $this->post( '/rules', self::form( $policy, false ) ) );
+
+		$before   = self::stored();
+		$response = $this->post( '/rules/bots/bingbot', $block + array( 'confirm_seo_block' => array( 'bingbot' ) ) );
+		$this->assert_error( 409, 'crawlward_confirm_seo_block', $response );
+		$this->assertCount( 4, $response->get_data()['data']['bots'], 'The question lists all of them.' );
+		$this->assertSame( $before, self::stored() );
+	}
+
+	/** @dataProvider damages */
+	public function test_damaged_bot_list( callable $damage ) {
+		update_option( Options::REGISTRY_INDEX, $damage( get_option( Options::REGISTRY_INDEX ) ) );
+		foreach ( array( 'overview', 'operators', 'bots', 'pages', 'rules', 'health' ) as $screen ) {
+			$this->ok( $screen, $this->get( '/' . $screen ) );
+		}
+		$this->ok( 'bot', $this->get( '/bots/ccbot' ) );
+		$this->assertSame( 200, $this->get( '/export/bots' )->get_status() );
+		$data = $this->ok( 'rules', $this->post( '/rules/preset', array( 'preset' => 'strict' ) ) );
+		$this->assertTrue( $data['enforcement']['on'] );
+		$this->assertContains( 'ccbot', array_column( $data['bots'], 'id' ) );
+	}
+
+	public static function damages() {
+		$set   = function ( $key, $value ) {
+			return array(
+				function ( $index ) use ( $key, $value ) {
+					$index['bots']['gptbot'][ $key ] = $value;
+					return $index;
+				},
+			);
+		};
+		$whole = function ( $part, $id, $value ) {
+			return array(
+				function ( $index ) use ( $part, $id, $value ) {
+					$index[ $part ][ $id ] = $value;
+					return $index;
+				},
+			);
+		};
+		return array(
+			'bot is text'            => $whole( 'bots', 'gptbot', 'x' ),
+			'name is a list'         => $set( 'name', array( 'x' ) ),
+			'operator is a list'     => $set( 'operator', array( 'x' ) ),
+			'category is a list'     => $set( 'category', array( 'x' ) ),
+			'link is a list'         => $set( 'docs_url', array( 'x' ) ),
+			'company is text'        => $whole( 'operators', 'openai', 'x' ),
+			'company name is a list' => $whole( 'operators', 'openai', array( 'name' => array( 'x' ) ) ),
+		);
+	}
+
+	public function test_bot_list_is_text() {
+		update_option( Options::REGISTRY_INDEX, 'x' );
+		foreach ( array( 'overview', 'operators', 'bots', 'pages', 'rules', 'health' ) as $screen ) {
+			$this->ok( $screen, $this->get( '/' . $screen ) );
+		}
 	}
 }

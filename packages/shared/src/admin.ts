@@ -331,8 +331,11 @@ export const ADMIN_RESPONSES = {
   check: z.strictObject({ outcome: z.string().min(1), health: Health }),
 } as const;
 
-/** Must be true when the change starts blocking a search engine; otherwise the answer is 409 `crawlward_confirm_seo_block`. */
-const confirm_seo_block = z.boolean().optional();
+/**
+ * Ids of the search engine bots the person was shown (`data.bots` of the 409 `crawlward_confirm_seo_block`) and confirmed.
+ * If the change would start blocking any other one, the answer is that 409 again, with the new list.
+ */
+const confirm_seo_block = z.array(Slug).min(1).optional();
 
 /** Request bodies by name; each is written to `dist/schemas/admin/request-<name>.schema.json`. */
 export const ADMIN_REQUESTS = {

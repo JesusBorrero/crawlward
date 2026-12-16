@@ -49,20 +49,20 @@ class PolicyWriterSaveTest extends WP_UnitTestCase {
 
 	public function test_saves_and_remembers_the_choice() {
 		$this->assertFalse( Options::flag( Options::settings(), 'rules_confirmed' ) );
-		$this->assertTrue( Writer::save( Policy::preset( 'strict' ), true, false ) );
+		$this->assertTrue( Writer::save( Policy::preset( 'strict' ), true, array() ) );
 		$this->assertSame( Policy::preset( 'strict' ), get_option( Options::POLICY ) );
 		$this->assertTrue( Options::enforcing( Options::settings() ) );
 		$this->assertTrue( Options::flag( Options::settings(), 'rules_confirmed' ) );
 	}
 
 	public function test_saving_the_same_again_is_fine() {
-		$this->assertTrue( Writer::save( Policy::preset( 'strict' ), true, false ) );
-		$this->assertTrue( Writer::save( Policy::preset( 'strict' ), true, false ) );
+		$this->assertTrue( Writer::save( Policy::preset( 'strict' ), true, array() ) );
+		$this->assertTrue( Writer::save( Policy::preset( 'strict' ), true, array() ) );
 	}
 
 	public function test_search_block_needs_confirmation() {
 		$before = self::raw();
-		$error  = Writer::save( self::without_googlebot(), true, false );
+		$error  = Writer::save( self::without_googlebot(), true, array() );
 		$this->assertWPError( $error );
 		$this->assertSame( 'crawlward_confirm_seo_block', $error->get_error_code() );
 		$this->assertSame( 409, $error->get_error_data()['status'] );
@@ -77,23 +77,23 @@ class PolicyWriterSaveTest extends WP_UnitTestCase {
 		);
 		$this->assertSame( $before, self::raw() );
 
-		$this->assertTrue( Writer::save( self::without_googlebot(), true, true ) );
+		$this->assertTrue( Writer::save( self::without_googlebot(), true, array( 'googlebot' ) ) );
 		$this->assertTrue( Evaluator::by_rule( get_option( Options::POLICY ), 'googlebot', 'seo_search' )['block'] );
-		$this->assertTrue( Writer::save( self::without_googlebot(), true, false ), 'Already blocked: not asked again.' );
+		$this->assertTrue( Writer::save( self::without_googlebot(), true, array() ), 'Already blocked: not asked again.' );
 	}
 
 	public function test_turning_on_writes_policy_first() {
 		$order = array();
 		$this->record_writes( $order );
-		Writer::save( Policy::preset( 'strict' ), true, false );
+		Writer::save( Policy::preset( 'strict' ), true, array() );
 		$this->assertSame( array( Options::POLICY, Options::SETTINGS ), $order );
 	}
 
 	public function test_turning_off_writes_switch_first() {
-		Writer::save( Policy::preset( 'strict' ), true, false );
+		Writer::save( Policy::preset( 'strict' ), true, array() );
 		$order = array();
 		$this->record_writes( $order );
-		Writer::save( Policy::preset( 'open' ), false, false );
+		Writer::save( Policy::preset( 'open' ), false, array() );
 		$this->assertSame( array( Options::SETTINGS, Options::POLICY ), $order );
 		$this->assertFalse( Options::enforcing( Options::settings() ) );
 	}
@@ -108,7 +108,7 @@ class PolicyWriterSaveTest extends WP_UnitTestCase {
 			2
 		);
 		$before = self::raw();
-		$error  = Writer::save( Policy::preset( 'strict' ), true, false );
+		$error  = Writer::save( Policy::preset( 'strict' ), true, array() );
 		$this->assertSame( 'crawlward_not_saved', $error->get_error_code() );
 		$this->assertSame( 500, $error->get_error_data()['status'] );
 		$this->assertSame( $before, self::raw() );
@@ -123,12 +123,12 @@ class PolicyWriterSaveTest extends WP_UnitTestCase {
 			10,
 			2
 		);
-		$this->assertSame( 'crawlward_not_saved', Writer::save( Policy::preset( 'strict' ), true, false )->get_error_code() );
+		$this->assertSame( 'crawlward_not_saved', Writer::save( Policy::preset( 'strict' ), true, array() )->get_error_code() );
 	}
 
 	public function test_works_when_settings_are_missing() {
 		delete_option( Options::SETTINGS );
-		$this->assertTrue( Writer::save( Policy::preset( 'strict' ), true, false ) );
+		$this->assertTrue( Writer::save( Policy::preset( 'strict' ), true, array() ) );
 		$this->assertTrue( Options::enforcing( Options::settings() ) );
 		$this->assertTrue( Options::flag( Options::settings(), 'registry_sync' ) );
 	}
@@ -141,15 +141,15 @@ class PolicyWriterSaveTest extends WP_UnitTestCase {
 			);
 		};
 		$this->assertSame( $state( false, false ), Writer::enforcement(), 'never chose rules' );
-		Writer::save( Policy::preset( 'balanced' ), true, false );
+		Writer::save( Policy::preset( 'balanced' ), true, array() );
 		$this->assertSame( $state( true, false ), Writer::enforcement() );
-		Writer::save( Policy::preset( 'balanced' ), false, false );
+		Writer::save( Policy::preset( 'balanced' ), false, array() );
 		$this->assertSame( $state( false, true ), Writer::enforcement(), 'paused' );
-		Writer::save( Policy::preset( 'open' ), false, false );
+		Writer::save( Policy::preset( 'open' ), false, array() );
 		$this->assertSame( $state( false, false ), Writer::enforcement() );
 		$fakes                  = Policy::preset( 'open' );
 		$fakes['block_spoofed'] = true;
-		Writer::save( $fakes, false, false );
+		Writer::save( $fakes, false, array() );
 		$this->assertSame( $state( false, true ), Writer::enforcement(), 'only fakes' );
 	}
 }

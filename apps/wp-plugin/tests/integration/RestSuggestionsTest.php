@@ -67,7 +67,7 @@ class RestSuggestionsTest extends RestCase {
 	public function test_accept_keeps_confirmed_rules() {
 		$policy                          = Policy::preset( 'open' );
 		$policy['categories']['scraper'] = 'block';
-		Writer::save( $policy, true, false );
+		Writer::save( $policy, true, array() );
 		Writer::pause();
 		$this->ok( 'suggestions', $this->accept( 'openai', array( 'block' => $this->shown( 'openai' ) ) ) );
 		$this->assertSame( 'block', get_option( Options::POLICY )['categories']['scraper'] );
@@ -77,13 +77,13 @@ class RestSuggestionsTest extends RestCase {
 	public function test_accept_asks_before_search_engines_come_back_blocked() {
 		$policy                           = Policy::preset( 'open' );
 		$policy['overrides']['googlebot'] = 'block';
-		Writer::save( $policy, true, true );
+		Writer::save( $policy, true, array( 'googlebot' ) );
 		Writer::pause();
 		$body   = array( 'block' => $this->shown( 'openai' ) );
 		$before = self::stored();
 		$this->assert_error( 409, 'crawlward_confirm_seo_block', $this->accept( 'openai', $body ) );
 		$this->assertSame( $before, self::stored() );
-		$this->ok( 'suggestions', $this->accept( 'openai', $body + array( 'confirm_seo_block' => true ) ) );
+		$this->ok( 'suggestions', $this->accept( 'openai', $body + array( 'confirm_seo_block' => array( 'googlebot' ) ) ) );
 	}
 
 	public function test_accept_changed_list() {

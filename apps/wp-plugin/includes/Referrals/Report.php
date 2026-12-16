@@ -11,6 +11,7 @@ use Crawlward\Data\Days;
 use Crawlward\Data\Repository;
 use Crawlward\Options;
 use Crawlward\Policy\Policy;
+use Crawlward\Registry\Index;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -70,7 +71,7 @@ class Report {
 			return array();
 		}
 		$first       = max( $first, (string) Tracking::since() );
-		$index       = self::index();
+		$index       = Index::read();
 		$policy      = Policy::effective( get_option( Options::POLICY ) );
 		$enforcing   = Options::enforcing( Options::settings() );
 		$suggestions = array();
@@ -134,20 +135,10 @@ class Report {
 				)
 			);
 		}
-		$rows = Ratio::rows( $bots, $visits, self::index(), $sources, $period['status'] );
+		$rows = Ratio::rows( $bots, $visits, Index::read(), $sources, $period['status'] );
 		foreach ( $rows as $i => $row ) {
 			$rows[ $i ]['since'] = isset( $late[ $row['operator_id'] ] ) ? $late[ $row['operator_id'] ] : null;
 		}
 		return array( $rows, $bots );
-	}
-
-	/**
-	 * Registry index, or an empty array.
-	 *
-	 * @return array
-	 */
-	private static function index() {
-		$index = get_option( Options::REGISTRY_INDEX );
-		return is_array( $index ) ? $index : array();
 	}
 }

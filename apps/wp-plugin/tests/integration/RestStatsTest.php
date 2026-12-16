@@ -474,7 +474,7 @@ class RestStatsTest extends RestCase {
 		$this->make_suggestion();
 		$policy                            = Policy::preset( 'open' );
 		$policy['categories']['ai_search'] = 'block';
-		Writer::save( $policy, true, false );
+		Writer::save( $policy, true, array() );
 		Writer::pause();
 		$suggestion = $this->screen( 'overview' )['suggestions'][0];
 		$this->assertSame( 'openai', $suggestion['operator_id'] );

@@ -38,11 +38,11 @@ class Input {
 
 	/** Optional fields and their types, by request. */
 	const OPTIONAL = array(
-		'rules-save'     => array( 'confirm_seo_block' => 'bool' ),
-		'preset'         => array( 'confirm_seo_block' => 'bool' ),
-		'bot-rule'       => array( 'confirm_seo_block' => 'bool' ),
-		'enforcement'    => array( 'confirm_seo_block' => 'bool' ),
-		'accept'         => array( 'confirm_seo_block' => 'bool' ),
+		'rules-save'     => array( 'confirm_seo_block' => 'slugs' ),
+		'preset'         => array( 'confirm_seo_block' => 'slugs' ),
+		'bot-rule'       => array( 'confirm_seo_block' => 'slugs' ),
+		'enforcement'    => array( 'confirm_seo_block' => 'slugs' ),
+		'accept'         => array( 'confirm_seo_block' => 'slugs' ),
 		'settings-patch' => array(
 			'retention_days'    => 'retention',
 			'email_enabled'     => 'bool',

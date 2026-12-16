@@ -9,6 +9,7 @@ namespace Crawlward\Policy;
 
 use Crawlward\Options;
 use Crawlward\Referrals\Suggestion;
+use Crawlward\Registry\Index;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -72,19 +73,20 @@ class Writer {
 	 * Saves rules and the blocking switch, and remembers that the owner chose them. Switching on writes the rules
 	 * first, switching off writes the switch first, so a failure in between never blocks by rules nobody chose.
 	 *
-	 * @param array $policy        Valid policy.
-	 * @param bool  $on            Whether blocking is to be on.
-	 * @param bool  $confirmed_seo Whether blocking search engines was confirmed.
+	 * @param array    $policy        Valid policy.
+	 * @param bool     $on            Whether blocking is to be on.
+	 * @param string[] $confirmed_seo Search engine bots the person was shown and confirmed. Any other one asks again: the
+	 *                                rules may have changed in another tab since.
 	 * @return true|\WP_Error
 	 */
-	public static function save( array $policy, $on, $confirmed_seo ) {
-		$index  = get_option( Options::REGISTRY_INDEX );
+	public static function save( array $policy, $on, array $confirmed_seo ) {
+		$index  = Index::read();
 		$policy = self::normalize( $policy, $index );
 		if ( ! Policy::is_valid( $policy ) ) { // Would block nothing at all once stored.
 			return self::not_saved();
 		}
 		$asks = self::new_search_blocks( Policy::effective( get_option( Options::POLICY ) ), Options::enforcing( Options::settings() ), $policy, $on, $index );
-		if ( array() !== $asks && ! $confirmed_seo ) {
+		if ( array() !== array_diff( $asks, $confirmed_seo ) ) {
 			$bots = array();
 			foreach ( $asks as $bot_id ) {
 				$bots[] = array(

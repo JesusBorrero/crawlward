@@ -16,6 +16,7 @@ use Crawlward\Options;
 use Crawlward\Policy\Evaluator;
 use Crawlward\Policy\Policy;
 use Crawlward\Referrals\Check;
+use Crawlward\Registry\Index;
 use Crawlward\Registry\Store;
 use Crawlward\Rest\Catalog;
 use Crawlward\Rest\Input;
@@ -42,7 +43,7 @@ class Status {
 	public static function get( $now, array $server ) {
 		$stored   = get_option( Options::POLICY );
 		$policy   = Policy::effective( $stored );
-		$index    = get_option( Options::REGISTRY_INDEX );
+		$index    = Index::read();
 		$catalog  = new Catalog( $index, $policy );
 		$settings = Settings::values();
 		$robots   = Rules::robots( $catalog );
@@ -81,7 +82,7 @@ class Status {
 				'conflicts' => $robots['conflicts'],
 			),
 			'ip'         => array( 'trusted_header' => $settings['trusted_header'] ) + array( 'visits' => $visits )
-				+ self::headers( $server, isset( $index['cloudflare'] ) && is_array( $index['cloudflare'] ) ? $index['cloudflare'] : array() ),
+				+ self::headers( $server, $index['cloudflare'] ),
 			'spoof_gate' => array(
 				'on'        => $enforcing && $policy['block_spoofed'], // In force now, not just chosen.
 				'companies' => null === $verified ? null : self::companies( $catalog, $verified, $now ),

@@ -13,7 +13,7 @@ use Crawlward\Policy\Policy;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Reads the installed registry index, which may be missing or damaged. Pure.
+ * Pure.
  */
 class Catalog {
 
@@ -41,20 +41,15 @@ class Catalog {
 	/**
 	 * Reads the index.
 	 *
-	 * @param mixed $index  Registry index (crawlward_registry_index).
+	 * @param array $index  Registry\Index::read().
 	 * @param array $policy Valid policy the rules shown come from.
 	 */
-	public function __construct( $index, array $policy ) {
+	public function __construct( array $index, array $policy ) {
 		$this->policy = $policy;
-		foreach ( isset( $index['operators'] ) && is_array( $index['operators'] ) ? $index['operators'] : array() as $id => $operator ) {
-			if ( isset( $operator['name'] ) ) {
-				$this->operators[ $id ] = (string) $operator['name'];
-			}
+		foreach ( $index['operators'] as $id => $operator ) {
+			$this->operators[ $id ] = $operator['name'];
 		}
-		foreach ( isset( $index['bots'] ) && is_array( $index['bots'] ) ? $index['bots'] : array() as $id => $bot ) {
-			if ( ! isset( $bot['name'], $bot['operator'], $bot['category'] ) ) {
-				continue;
-			}
+		foreach ( $index['bots'] as $id => $bot ) {
 			$this->bots[ $id ] = array(
 				'id'            => (string) $id,
 				'name'          => $bot['name'],

@@ -18,6 +18,7 @@ use Crawlward\Policy\Writer;
 use Crawlward\Referrals\Check;
 use Crawlward\Referrals\Ratio;
 use Crawlward\Referrals\Report;
+use Crawlward\Registry\Index;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -305,7 +306,7 @@ class Stats {
 	 * @return Catalog
 	 */
 	private static function catalog() {
-		return new Catalog( get_option( Options::REGISTRY_INDEX ), Policy::effective( get_option( Options::POLICY ) ) );
+		return new Catalog( Index::read(), Policy::effective( get_option( Options::POLICY ) ) );
 	}
 
 	/**
