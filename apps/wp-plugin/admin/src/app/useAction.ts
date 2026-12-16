@@ -45,6 +45,15 @@ function searchEngines(bots: { name: string }[]): Question {
   };
 }
 
+/** Browsers drop the focus of a button that gets disabled or goes away: give it back, or to the screen. */
+function keepFocus(from: Element | null): void {
+  setTimeout(() => {
+    if (document.activeElement !== document.body) return;
+    if (from instanceof HTMLElement && from.isConnected) from.focus();
+    if (document.activeElement === document.body) document.querySelector<HTMLElement>(".cw-screen")?.focus();
+  });
+}
+
 /** Runs one change at a time, with the questions that belong to it. */
 export function useAction() {
   const { confirm, say } = useShared();
@@ -63,6 +72,7 @@ export function useAction() {
     async <T>({ send, dormant, onDone, done, doneLink, onStale }: ActionOptions<T>): Promise<void> => {
       if (running.current) return;
       running.current = true;
+      const from = document.activeElement;
       setBusy(true);
       setError(null);
       try {
@@ -91,6 +101,7 @@ export function useAction() {
       } finally {
         running.current = false;
         setBusy(false);
+        keepFocus(from);
       }
     },
     [confirm, say],

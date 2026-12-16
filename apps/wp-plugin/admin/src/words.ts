@@ -1,7 +1,7 @@
 /** The words for every code the server sends. Each list is typed by its codes: a new code without words fails the type check. */
 import type { AdminEnforcement, Category, HealthResponse, OperatorsResponse, OverviewResponse, PresetName } from "@crawlward/shared";
 import { __, sprintf } from "@wordpress/i18n";
-import type { ApiError } from "./api.js";
+import type { ApiError, CheckName } from "./api.js";
 
 type Words<Code extends string> = Record<Code, () => string>;
 
@@ -111,3 +111,46 @@ export function errorText(error: ApiError): { text: string; next: Next } {
   const known = ERROR[error.code] ?? (error.status === 401 ? ERROR.rest_cookie_invalid_nonce : undefined);
   return known ? { text: known[0](), next: known[1] } : { text: error.message || wrong(), next: "retry" };
 }
+
+/** What a check found, for the short message after it. */
+export function checkText(check: CheckName, outcome: string): string {
+  switch (outcome) {
+    case "disabled":
+      return check === "llms" ? __("Nothing to test: llms.txt is switched off.", "crawlward") : check === "cache_config" ? __("Nothing to do: the switch is off.", "crawlward") : __("Nothing to check: this is switched off in Settings.", "crawlward");
+    case "busy":
+      return __("Another check is still running. Please try again in a minute.", "crawlward");
+    case "failed":
+      return __("That did not work. See below for the reason.", "crawlward");
+  }
+  if (check === "cache") return (CHECK_RESULT as Record<string, () => string>)[outcome]?.() ?? __("Checked.", "crawlward");
+  if (check === "referrals") return (COUNTING_RESULT as Record<string, () => string>)[outcome]?.() ?? __("Checked.", "crawlward");
+  return __("Checked.", "crawlward");
+}
+
+/** The switches of the Settings tab, some of them also in setup. */
+export const SWITCHES: { id: "email_enabled" | "referral_tracking" | "registry_sync" | "usage_ping"; label: () => string; help: () => string }[] = [
+  {
+    id: "email_enabled",
+    label: () => __("Weekly email", "crawlward"),
+    help: () => __("A short summary, sent to your site's admin address.", "crawlward"),
+  },
+  {
+    id: "referral_tracking",
+    label: () => __("Count visitors from AI companies", "crawlward"),
+    help: () => __("Anonymous, without cookies. Switching it off and on again starts the comparison from that day.", "crawlward"),
+  },
+  {
+    id: "registry_sync",
+    label: () => __("Keep the bot list up to date", "crawlward"),
+    help: () => __("Downloads new versions from registry.crawlward.com, so that new bots are recognised. Nothing about your site is sent.", "crawlward"),
+  },
+  {
+    id: "usage_ping",
+    label: () => __("Send anonymous usage numbers", "crawlward"),
+    help: () =>
+      __(
+        "Helps us improve Crawlward. Once a week: the versions of WordPress, PHP, Crawlward and the bot list, the starting point of your rules and whether you changed it, whether bot visits reach us, roughly how many bots came, and a random number for this site. Never your site's address, pages, visitors or email.",
+        "crawlward",
+      ),
+  },
+];

@@ -1,4 +1,5 @@
 import { screen, waitFor } from "@testing-library/react";
+import { useState } from "react";
 import { expect, it, vi } from "vitest";
 import { ApiError } from "../src/api.js";
 import { useAction } from "../src/app/useAction.js";
@@ -90,4 +91,22 @@ it.each(["crawlward_suggestion_changed", "crawlward_no_suggestion", "crawlward_n
   await user.click(go());
   await waitFor(() => expect(onStale).toHaveBeenCalled());
   expect(screen.getByRole("status")).not.toBeEmptyDOMElement();
+});
+
+it("the focus is not lost when the button that was used is gone or was disabled meanwhile", async () => {
+  const { user } = show({ send: vi.fn(async () => { (document.activeElement as HTMLElement).blur(); return "ok"; }) });
+  await user.click(go());
+  await waitFor(() => expect(go()).toHaveFocus());
+});
+
+it("if the button is gone, the screen gets the focus", async () => {
+  const Screen = () => {
+    const [done, setDone] = useState(false);
+    const { run, busy } = useAction();
+    return done ? <p>Done</p> : <button disabled={busy} onClick={() => run({ send: async () => "ok", onDone: () => setDone(true) })}>Go</button>;
+  };
+  const { user } = open(Screen);
+  await user.click(go());
+  await screen.findByText("Done");
+  await waitFor(() => expect(document.querySelector(".cw-screen")).toHaveFocus());
 });

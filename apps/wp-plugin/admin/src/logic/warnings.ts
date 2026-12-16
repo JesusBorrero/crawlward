@@ -41,6 +41,15 @@ export function cachedAdvice(plugins: Plugin[], hosts: string[]): { text: string
   return { text: __("The numbers are lower than reality.", "crawlward"), fix: { label: __("See Health", "crawlward"), to: "health" } };
 }
 
+/** On Health itself "See Health" leads nowhere. */
+export const isSeeHealth = (fix: Fix): boolean => fix.label === __("See Health", "crawlward");
+
+/** The raw message of a library or server: for whoever has to repair it. */
+const reason = (error: unknown): string =>
+  typeof error === "string" && error !== ""
+    ? /* translators: %s: technical error message */
+      sprintf(__("Technical reason: %s", "crawlward"), error)
+    : "";
 const list = <T>(value: unknown): T[] => (Array.isArray(value) ? (value as T[]) : []);
 const string = (value: unknown): string => (typeof value === "string" ? value : "");
 const sentences = (...parts: string[]): string => parts.filter(Boolean).join(" ");
@@ -64,7 +73,7 @@ const WARNING: Record<AdminWarning["code"], (data: Record<string, unknown>) => W
     return {
       /* translators: %s: name of a cache plugin */
       title: sprintf(__("%s could not be configured", "crawlward"), names(plugins) || __("Your cache plugin", "crawlward")),
-      text: sentences(__("Some bot visits may stay hidden.", "crawlward"), ...plugins.map((plugin) => plugin.error ?? "")),
+      text: sentences(__("Some bot visits may stay hidden.", "crawlward"), ...plugins.map((plugin) => reason(plugin.error))),
       fix: checkNow("cache_config"),
     };
   },
@@ -123,7 +132,7 @@ const WARNING: Record<AdminWarning["code"], (data: Record<string, unknown>) => W
   }),
   registry_install: (data) => ({
     title: __("The bot list could not be installed", "crawlward"),
-    text: sentences(__("An older list is used.", "crawlward"), string(data.error)),
+    text: sentences(__("An older list is used.", "crawlward"), reason(data.error)),
     fix: checkNow("registry"),
   }),
   registry_missing: () => ({
@@ -133,7 +142,7 @@ const WARNING: Record<AdminWarning["code"], (data: Record<string, unknown>) => W
   }),
   registry_stale: (data) => ({
     title: __("The bot list has not been updated for a while", "crawlward"),
-    text: sentences(__("New bots are missed.", "crawlward"), string(data.error)),
+    text: sentences(__("New bots are missed.", "crawlward"), reason(data.error)),
     fix: checkNow("registry"),
   }),
   database: () => ({
@@ -146,6 +155,14 @@ const WARNING: Record<AdminWarning["code"], (data: Record<string, unknown>) => W
     text: __("Totals are only updated when you open this page. Ask your host about WP-Cron.", "crawlward"),
     fix: null,
   }),
+};
+
+/** Where Health explains a problem; used for fixes that lead to Health when we are already there. */
+export const SECTION: Partial<Record<AdminWarning["code"], string>> = {
+  cache_cached: "cw-visits",
+  counting_broken: "cw-counting",
+  proxy: "cw-addresses",
+  only_fakes: "cw-addresses",
 };
 
 export const warningText = ({ code, data }: AdminWarning): WarningText => WARNING[code](data);
