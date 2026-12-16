@@ -1,11 +1,13 @@
 <?php
 /**
- * Schedules the rollup, retention, registry sync and coverage self-test jobs.
+ * Schedules the rollup, retention, registry sync and coverage self-test jobs, and the weekly email.
  *
  * @package Crawlward
  */
 
 namespace Crawlward\Data;
+
+use Crawlward\Email\Weekly;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -28,7 +30,7 @@ class Scheduler {
 	);
 
 	/**
-	 * Schedules each job that is not scheduled yet.
+	 * Schedules each job that is not scheduled yet, and the weekly email if it is switched on.
 	 */
 	public static function ensure() {
 		foreach ( self::SCHEDULES as $hook => $recurrence ) {
@@ -37,5 +39,6 @@ class Scheduler {
 				wp_schedule_event( time() + $jitter, $recurrence, $hook );
 			}
 		}
+		Weekly::ensure( time() );
 	}
 }

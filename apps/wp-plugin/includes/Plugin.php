@@ -16,6 +16,7 @@ use Crawlward\Data\Rollup;
 use Crawlward\Data\Scheduler;
 use Crawlward\Db\Migrator;
 use Crawlward\Detection\Classifier;
+use Crawlward\Email\Weekly;
 use Crawlward\Lifecycle\Activator;
 use Crawlward\Lifecycle\Deactivator;
 use Crawlward\Llms\Check;
@@ -77,6 +78,8 @@ class Plugin {
 		add_action( SelfTest::ONCE_HOOK, array( ReferralCheck::class, 'hook' ), 20 );
 		add_action( 'crawlward_retention', array( ReferralCheck::class, 'daily' ), 20 );
 		add_action( 'switch_theme', array( ReferralCheck::class, 'on_theme_switch' ) );
+		add_action( Weekly::HOOK, array( Weekly::class, 'hook' ) );
+		add_action( 'update_option_' . Options::SETTINGS, array( Weekly::class, 'on_settings_update' ), 10, 2 );
 		Server::register( $_SERVER );
 		Content::register_flush_hooks();
 	}
