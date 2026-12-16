@@ -48,6 +48,34 @@ class Tracking {
 	}
 
 	/**
+	 * Operators a registry update made recognisable, with the local day that happened: before it, their visitors were
+	 * not counted.
+	 *
+	 * @return array<string,string>
+	 */
+	public static function operators_since() {
+		$days = get_option( Options::REFERRAL_OPERATORS_SINCE );
+		return is_array( $days ) ? array_filter( $days, 'is_string' ) : array();
+	}
+
+	/**
+	 * Registry data is being replaced: remembers today for operators that had no source until now.
+	 *
+	 * @param mixed $old_matcher Stored matcher; without sources (first install) nothing is remembered.
+	 * @param array $new_matcher New matcher.
+	 */
+	public static function on_registry_change( $old_matcher, array $new_matcher ) {
+		if ( ! isset( $old_matcher['sources'] ) || ! is_array( $old_matcher['sources'] ) ) {
+			return;
+		}
+		$added = array_diff( $new_matcher['sources'], $old_matcher['sources'] );
+		if ( array() !== $added ) {
+			$today = Days::today( time(), wp_timezone() );
+			update_option( Options::REFERRAL_OPERATORS_SINCE, array_merge( self::operators_since(), array_fill_keys( $added, $today ) ), false );
+		}
+	}
+
+	/**
 	 * Settings changed: when counting went from off to on, reports restart today and the check runs soon.
 	 *
 	 * @param mixed $old_value Previous settings.

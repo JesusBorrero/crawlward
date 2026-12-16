@@ -21,7 +21,8 @@ defined( 'ABSPATH' ) || exit;
 class Report {
 
 	/**
-	 * One row per company (Ratio::rows()).
+	 * One row per company (Ratio::rows()), plus `since`: the day its numbers start when that is later than `from`,
+	 * because a registry update made its visitors recognisable only then; else null.
 	 *
 	 * @param int      $days Days.
 	 * @param int|null $now  Unix time.
@@ -29,7 +30,7 @@ class Report {
 	 */
 	public static function operators( $days, $now = null ) {
 		$report              = self::period( $days, $now );
-		$report['operators'] = self::rows( $report, Repository::bot_totals( $report['from'], $report['to'] ) );
+		$report['operators'] = self::rows( $report )[0];
 		return $report;
 	}
 
@@ -69,13 +70,15 @@ class Report {
 			return array();
 		}
 		$first       = max( $first, (string) Tracking::since() );
-		$covered     = (int) round( ( strtotime( $report['to'] . ' UTC' ) - strtotime( $first . ' UTC' ) ) / DAY_IN_SECONDS );
-		$bots        = Repository::bot_totals( $report['from'], $report['to'] );
 		$index       = self::index();
 		$policy      = Policy::effective( get_option( Options::POLICY ) );
 		$enforcing   = Options::enforcing( Options::settings() );
 		$suggestions = array();
-		foreach ( self::rows( $report, $bots ) as $row ) {
+
+		list( $rows, $bots ) = self::rows( $report );
+		foreach ( $rows as $row ) {
+			$start         = max( $first, (string) $row['since'] );
+			$covered       = (int) round( ( strtotime( $report['to'] . ' UTC' ) - strtotime( $start . ' UTC' ) ) / DAY_IN_SECONDS );
 			$suggestions[] = Suggestion::evaluate( $row, $bots, $index, $policy, $enforcing, $covered, $report['status'] );
 		}
 		return array_values( array_filter( $suggestions ) );
@@ -99,14 +102,43 @@ class Report {
 	}
 
 	/**
-	 * Company rows for a period.
+	 * Company rows for a period, and the bot totals behind them.
 	 *
-	 * @param array   $period See period().
-	 * @param array[] $bots   Repository::bot_totals() for it.
-	 * @return array[]
+	 * @param array $period See period().
+	 * @return array{0: array[], 1: array[]}
 	 */
-	private static function rows( array $period, array $bots ) {
-		return Ratio::rows( $bots, Repository::referral_totals( $period['from'], $period['to'] ), self::index(), Sources::all(), $period['status'] );
+	private static function rows( array $period ) {
+		$bots    = Repository::bot_totals( $period['from'], $period['to'] );
+		$visits  = Repository::referral_totals( $period['from'], $period['to'] );
+		$sources = Sources::all();
+		$late    = array();
+		foreach ( Tracking::operators_since() as $operator => $day ) {
+			if ( $day <= $period['from'] || ! in_array( $operator, $sources, true ) ) {
+				continue;
+			}
+			$late[ $operator ]   = min( $day, $period['to'] );
+			$own_visits          = Repository::referral_totals( $late[ $operator ], $period['to'] );
+			$visits[ $operator ] = isset( $own_visits[ $operator ] ) ? $own_visits[ $operator ] : 0;
+			$bots                = array_merge(
+				array_filter(
+					$bots,
+					function ( $bot ) use ( $operator ) {
+						return $operator !== $bot['operator_id'];
+					}
+				),
+				array_filter(
+					Repository::bot_totals( $late[ $operator ], $period['to'] ),
+					function ( $bot ) use ( $operator ) {
+						return $operator === $bot['operator_id'];
+					}
+				)
+			);
+		}
+		$rows = Ratio::rows( $bots, $visits, self::index(), $sources, $period['status'] );
+		foreach ( $rows as $i => $row ) {
+			$rows[ $i ]['since'] = isset( $late[ $row['operator_id'] ] ) ? $late[ $row['operator_id'] ] : null;
+		}
+		return array( $rows, $bots );
 	}
 
 	/**

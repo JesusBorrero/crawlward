@@ -202,6 +202,16 @@ class ReferralCheckRunTest extends WP_UnitTestCase {
 		$this->assertSame( '2026-12-14', Tracking::since() );
 	}
 
+	public function test_repair_never_moves_the_start_back() {
+		$this->without_script();
+		Check::run( $this->now );
+		Counter::add( 'openai', '/a', $this->days( 2 ) );
+		Tracking::restart( '2026-12-20' ); // Switched off after that visit, and on again on this day.
+		$this->healthy();
+		Check::run( $this->days( 8 ) );
+		$this->assertSame( '2026-12-20', Tracking::since() );
+	}
+
 	public function test_visits_prove_the_repair_even_when_the_check_still_fails() {
 		$this->without_script(); // E.g. only the home page is an old cached copy.
 		Check::run( $this->now );

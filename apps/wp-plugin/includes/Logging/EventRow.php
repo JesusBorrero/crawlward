@@ -124,16 +124,17 @@ class EventRow {
 
 	/**
 	 * Percent-encodes every byte outside printable ASCII, so the stored path is plain ASCII (valid in any
-	 * charset, and lets the insert skip wpdb's per-request column-charset lookup).
+	 * charset, and lets the insert skip wpdb's per-request column-charset lookup). Existing escapes get the same
+	 * upper-case spelling: WordPress links to /%d0%bf/, browsers may send /%D0%BF/ for the same page.
 	 *
 	 * @param string $s Input.
 	 * @return string
 	 */
 	private static function ascii( $s ) {
 		return (string) preg_replace_callback(
-			'/[^\x21-\x7e]/',
+			'/%[0-9a-f]{2}|[^\x21-\x7e]/i',
 			function ( $m ) {
-				return '%' . strtoupper( bin2hex( $m[0] ) );
+				return 3 === strlen( $m[0] ) ? strtoupper( $m[0] ) : '%' . strtoupper( bin2hex( $m[0] ) );
 			},
 			$s
 		);

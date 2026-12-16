@@ -43,6 +43,15 @@ class EventRowTest extends TestCase {
 		$this->assertSame( '/caf%C3%A9', EventRow::path( '/caf%C3%A9' ) );
 	}
 
+	public function test_escapes_have_one_spelling() {
+		// WordPress links to /%d0%bf/, browsers turn a typed /п/ into /%D0%BF/: the same page.
+		foreach ( array( '/%d0%bf/', '/%D0%BF/', '/%d0%Bf/', '/п/' ) as $uri ) {
+			$this->assertSame( '/%D0%BF/', EventRow::path( $uri ), $uri );
+		}
+		$this->assertSame( '/a%zz%2', EventRow::path( '/a%zz%2' ) );
+		$this->assertSame( '/Abc%2Fd', EventRow::path( '/Abc%2fd' ) );
+	}
+
 	public function test_path_capped_at_512_bytes_without_splitting_an_escape() {
 		foreach ( array( 0, 1, 2 ) as $shift ) {
 			$path = EventRow::path( '/' . str_repeat( 'x', $shift ) . str_repeat( 'é', 600 ) );

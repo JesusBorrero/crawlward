@@ -62,7 +62,7 @@ class ReferralCounterTest extends WP_UnitTestCase {
 		$this->insert_event(
 			array(
 				'ts'   => '2026-12-12 07:00:00',
-				'path' => EventRow::path( '/caf%C3%A9/' ),
+				'path' => EventRow::path( '/caf%c3%a9/' ), // As WordPress writes its links.
 			)
 		);
 		Rollup::run( $this->now );

@@ -147,6 +147,7 @@ class ReferralReportTest extends WP_UnitTestCase {
 					'ratio'           => 2.0,
 					'state'           => 'ratio',
 					'search_excluded' => false,
+					'since'           => null,
 				),
 			),
 			array_map(
@@ -231,6 +232,53 @@ class ReferralReportTest extends WP_UnitTestCase {
 		update_option( Options::REFERRAL_CHECK, array( 'result' => 'no_script' ) );
 		$this->assertSame( array(), Report::suggestions( $this->now ) );
 		$this->assertSame( 'broken', Report::operators( 7, $this->now )['status'] );
+	}
+
+	/** Registry where ByteDance's visitors can be recognised, as a later registry update may bring. */
+	private function install_with_bytedance_source( $version ) {
+		$registry            = Store::bundled( CRAWLWARD_DIR . 'data/registry.snapshot.json' );
+		$registry['version'] = $version;
+		foreach ( $registry['operators'] as $i => $operator ) {
+			if ( 'bytedance' === $operator['id'] ) {
+				$registry['operators'][ $i ]['referral_domains'] = array( 'doubao.com' );
+			}
+		}
+		Store::install( $registry, 'downloaded' );
+	}
+
+	private function bytedance( $days = 30 ) {
+		$rows = array_column( Report::operators( $days, $this->now )['operators'], null, 'operator_id' );
+		return isset( $rows['bytedance'] ) ? $rows['bytedance'] : null;
+	}
+
+	public function test_first_install_dates_no_company() {
+		$this->assertFalse( get_option( Options::REFERRAL_OPERATORS_SINCE ) );
+	}
+
+	public function test_company_recognised_later_starts_that_day() {
+		$today = Days::today( time(), wp_timezone() );
+		$this->install_with_bytedance_source( '2099.01.01' );
+		$this->assertSame( array( 'bytedance' => $today ), get_option( Options::REFERRAL_OPERATORS_SINCE ) );
+		update_option( Options::REFERRAL_OPERATORS_SINCE, array( 'bytedance' => '2026-12-01' ) );
+		$this->install_with_bytedance_source( '2099.01.02' ); // Already known: keeps its day.
+		$this->assertSame( array( 'bytedance' => '2026-12-01' ), get_option( Options::REFERRAL_OPERATORS_SINCE ) );
+	}
+
+	public function test_reads_before_a_company_was_recognised_are_left_out() {
+		$this->install_with_bytedance_source( '2099.01.01' );
+		update_option( Options::REFERRAL_OPERATORS_SINCE, array( 'bytedance' => self::day( 2 ) ) );
+		$this->crawled( 10, 900, 'bytespider', 'bytedance' );
+		$this->crawled( 10, 900 );
+		$this->assertNull( $this->bytedance() );
+		$this->crawled( 1, 60, 'bytespider', 'bytedance' );
+		$row = $this->bytedance();
+		$this->assertSame( array( 60, 0, 'no_visitors', self::day( 2 ) ), array( $row['read'], $row['visits'], $row['state'], $row['since'] ) );
+		$this->assertNull( $this->bytedance( 2 )['since'] ); // The whole period is covered.
+		$this->assertSame( array( 900, 0 ), $this->openai( 30 ) );
+		// 60 pages and nobody sent, but only 2 days of data for this company.
+		$this->assertSame( array( 'openai' ), array_column( Report::suggestions( $this->now ), 'operator_id' ) );
+		update_option( Options::REFERRAL_OPERATORS_SINCE, array( 'bytedance' => self::day( 7 ) ) );
+		$this->assertSame( array( 'openai', 'bytedance' ), array_column( Report::suggestions( $this->now ), 'operator_id' ) );
 	}
 
 	public function test_empty_site() {

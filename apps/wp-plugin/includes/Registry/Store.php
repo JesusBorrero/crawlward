@@ -8,6 +8,7 @@
 namespace Crawlward\Registry;
 
 use Crawlward\Options;
+use Crawlward\Referrals\Tracking;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -38,6 +39,7 @@ class Store {
 			}
 		}
 		update_option( Options::REGISTRY_INDEX, $compiled['index'], false );
+		Tracking::on_registry_change( get_option( Options::MATCHER ), $compiled['matcher'] );
 		self::write_matcher( $compiled['matcher'] );
 
 		$meta = get_option( Options::REGISTRY_META );

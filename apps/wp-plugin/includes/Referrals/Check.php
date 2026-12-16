@@ -44,7 +44,7 @@ class Check {
 		if ( null !== $broken ) {
 			$visit = Repository::first_referral_day( Days::today( $broken, wp_timezone() ) );
 			if ( null !== $visit || 'ok' === $result ) {
-				Tracking::restart( null === $visit ? Days::today( $now, wp_timezone() ) : $visit );
+				Tracking::restart( max( null === $visit ? Days::today( $now, wp_timezone() ) : $visit, (string) Tracking::since() ) );
 				$broken = null;
 			}
 		} elseif ( 'broken' === self::decide( true, $result, self::recent_visit( $now ) ) ) {

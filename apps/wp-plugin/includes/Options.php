@@ -29,6 +29,9 @@ class Options {
 	const REFERRALS_SINCE   = 'crawlward_referrals_since';
 	const REFERRAL_CHECK    = 'crawlward_referral_check';
 
+	/** Operator => first local day its visitors could be recognised, for those a registry update added. */
+	const REFERRAL_OPERATORS_SINCE = 'crawlward_referral_operators_since';
+
 	/**
 	 * Every option this plugin adds on activation, with its default value and autoload flag.
 	 *
