@@ -295,7 +295,7 @@ class EmailWeeklyTest extends RestCase {
 
 	public function failures() {
 		return array(
-			'a mail plugin says no'     => array( 'pre_wp_mail', '__return_false', 'WordPress gave no reason.' ),
+			'a mail plugin says no'     => array( 'pre_wp_mail', '__return_false', '' ),
 			'a mail plugin breaks'      => array(
 				'wp_mail',
 				function () {

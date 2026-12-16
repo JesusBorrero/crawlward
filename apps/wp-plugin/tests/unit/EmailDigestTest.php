@@ -128,6 +128,37 @@ class EmailDigestTest extends TestCase {
 		);
 	}
 
+	/** The first sentence must not promise a number the table does not have. */
+	public function test_visitors_in_the_lead_only_when_all_were_counted() {
+		foreach ( array(
+			'counted'                => array( 5, array() ),
+			'switched off'           => array( null, array( 'counting' => 'off' ) ),
+			'broken'                 => array( null, array( 'counting' => 'broken' ) ),
+			'unconfirmed'            => array( null, array( 'counting' => 'unconfirmed' ) ),
+			'counted since midweek'  => array( null, array( 'counting_since' => '2026-12-09' ) ),
+			'counted since long ago' => array( 5, array( 'counting_since' => '2026-12-07' ) ),
+			'one since midweek'      => array( null, array( 'companies_since' => array( 'openai' => '2026-12-09' ) ) ),
+			'another since midweek'  => array( null, array( 'companies_since' => array( 'anthropic' => '2026-12-09' ) ) ),
+		) as $case => list( $visitors, $facts ) ) {
+			$digest = self::digest( $facts + array( 'visits' => array( 'openai' => 5 ) ) );
+			$this->assertSame( array( 'visitors', $visitors ), array( $digest['lead'], $digest['visitors'] ), $case );
+		}
+	}
+
+	/** "Read you most" is only true for who is ahead of everyone, unidentified bots included. */
+	public function test_top_is_most_only_when_ahead_of_everyone() {
+		foreach ( array(
+			'alone'                   => array( true, 'OpenAI', array( self::bot( 'gptbot', 1 ) ) ),
+			'ahead'                   => array( true, 'OpenAI', array( self::bot( 'gptbot', 21 ), self::bot( 'claudebot', 20 ), self::bot( 'brightbot', 20 ) ) ),
+			'alike'                   => array( false, 'Anthropic', array( self::bot( 'gptbot', 20 ), self::bot( 'claudebot', 20 ) ) ),
+			'unidentified read more'  => array( false, 'OpenAI', array( self::bot( 'gptbot', 1 ), self::bot( 'brightbot', 90 ) ) ),
+			'unidentified read alike' => array( false, 'OpenAI', array( self::bot( 'gptbot', 5 ), self::bot( 'brightbot', 5 ) ) ),
+		) as $case => list( $most, $name, $bots ) ) {
+			$digest = self::digest( array( 'bots' => $bots ) );
+			$this->assertSame( array( $most, $name ), array( $digest['top_is_most'], $digest['top']['name'] ), $case );
+		}
+	}
+
 	public function test_unidentified_bot_of_the_fixture() {
 		$this->assertSame( 'unknown', self::$compiled['index']['bots']['brightbot']['operator'] );
 	}

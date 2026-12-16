@@ -66,6 +66,25 @@ it("a test WordPress refused is a failure, not a success", async () => {
   expect(screen.getByRole("status")).not.toHaveTextContent(HANDED_OVER);
 });
 
+it("without a reason it says that WordPress gave none", async () => {
+  await show((email) => (email.last = { time: TIME, ok: false, error: "" }));
+  expect(screen.getByText(/The last email could not be sent/)).toHaveTextContent("WordPress gave no reason.");
+});
+
+it("switching on while a test is on its way keeps the next email on the screen", async () => {
+  const { user, load, send } = await show((email) => Object.assign(email, { last: null, next: null }));
+  const answer = deferred<Awaited<ReturnType<typeof api.testEmail>>>();
+  send.mockReturnValueOnce(answer.promise);
+  await user.click(testButton());
+  load.mockResolvedValue(sample("email", (email) => Object.assign(email, { last: null, next: TIME })));
+  await user.click(screen.getByRole("checkbox", { name: "Weekly email" }));
+  await screen.findByText(`Next email: ${formatTime(TIME)}`);
+  // This request began before the switch: it knows of no next email.
+  await answer.resolve(sample("email-test", (email) => Object.assign(email, { ok: true, last: { time: TIME, ok: true, error: null }, next: null })));
+  expect(screen.getByText(`Last email: ${formatTime(TIME)}`)).toBeInTheDocument();
+  expect(screen.getByText(`Next email: ${formatTime(TIME)}`)).toBeInTheDocument();
+});
+
 it("without an answer the block stays and says so", async () => {
   const { user, send } = await show();
   send.mockRejectedValueOnce(new ApiError("network", "", 0));

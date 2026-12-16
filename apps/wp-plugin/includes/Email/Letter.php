@@ -110,6 +110,9 @@ class Letter {
 				/* translators: %s: e.g. "38 pages" */
 				return sprintf( __( 'AI bots read %s', 'crawlward' ), self::pages( $digest['read'] ) );
 			case 'visitors':
+				if ( null === $digest['visitors'] ) {
+					return __( 'AI companies sent visitors', 'crawlward' );
+				}
 				/* translators: %s: e.g. "5 visitors" */
 				return sprintf( __( 'AI companies sent %s', 'crawlward' ), self::visitors( $digest['visitors'] ) );
 			default:
@@ -154,13 +157,7 @@ class Letter {
 					in_array( $digest['blocking'], array( 'off', 'allows_all' ), true ) ? __( 'Nothing is being blocked at the moment.', 'crawlward' ) : null,
 				);
 			case 'company':
-				$top   = $digest['top'];
-				$first = 'number' === $top['visitors']['type']
-					/* translators: 1: company, 2: e.g. "last week", 3: e.g. "240 pages", 4: e.g. "3 visitors" or "no visitors" */
-					? sprintf( __( '%1$s read you most %2$s: %3$s, and it sent you %4$s.', 'crawlward' ), $top['name'], $when, self::pages( $top['read'] ), self::visitors( $top['visitors']['n'] ) )
-					/* translators: 1: company, 2: e.g. "last week", 3: e.g. "455 pages" */
-					: sprintf( __( '%1$s read you most %2$s: %3$s.', 'crawlward' ), $top['name'], $when, self::pages( $top['read'] ) );
-				return array( $first, self::blocking( $digest['blocking'] ) );
+				return array( self::company( $digest['top'], $digest['top_is_most'], $when ), self::blocking( $digest['blocking'] ) );
 			case 'bots':
 				return array(
 					/* translators: 1: number of pages, 2: e.g. "last week" */
@@ -169,13 +166,41 @@ class Letter {
 				);
 			case 'visitors':
 				return array(
-					/* translators: 1: e.g. "5 visitors", 2: e.g. "last week" */
-					sprintf( __( 'AI companies sent you %1$s %2$s.', 'crawlward' ), self::visitors( $digest['visitors'] ), $when ),
+					null === $digest['visitors']
+						/* translators: %s: e.g. "last week" or "since 10 December" */
+						? sprintf( __( 'AI companies sent you visitors %s.', 'crawlward' ), $when )
+						/* translators: 1: e.g. "5 visitors", 2: e.g. "last week" */
+						: sprintf( __( 'AI companies sent you %1$s %2$s.', 'crawlward' ), self::visitors( $digest['visitors'] ), $when ),
 					self::blocking( $digest['blocking'] ),
 				);
 			default:
 				return array( self::nobody( $digest['quiet_kind'], $when ), $test ? null : __( "We'll write again when one does.", 'crawlward' ) );
 		}
+	}
+
+	/**
+	 * What the company that read most did. "Read you most" only when nobody else read as much.
+	 *
+	 * @param array  $top  Digest's `top`.
+	 * @param bool   $most Digest's `top_is_most`.
+	 * @param string $when The period.
+	 * @return string
+	 */
+	private static function company( array $top, $most, $when ) {
+		if ( 'number' === $top['visitors']['type'] ) {
+			$text = $most
+				/* translators: 1: company, 2: e.g. "last week", 3: e.g. "240 pages", 4: e.g. "3 visitors" or "no visitors" */
+				? __( '%1$s read you most %2$s: %3$s, and it sent you %4$s.', 'crawlward' )
+				/* translators: 1: company, 2: e.g. "last week", 3: e.g. "240 pages", 4: e.g. "3 visitors" or "no visitors" */
+				: __( '%1$s read %3$s %2$s, and it sent you %4$s.', 'crawlward' );
+		} else {
+			$text = $most
+				/* translators: 1: company, 2: e.g. "last week", 3: e.g. "455 pages" */
+				? __( '%1$s read you most %2$s: %3$s.', 'crawlward' )
+				/* translators: 1: company, 2: e.g. "last week", 3: e.g. "455 pages" */
+				: __( '%1$s read %3$s %2$s.', 'crawlward' );
+		}
+		return sprintf( $text, $top['name'], $when, self::pages( $top['read'] ), self::visitors( $top['visitors']['n'] ) );
 	}
 
 	/**
@@ -427,8 +452,8 @@ class Letter {
 			/* translators: %s: number of visits */
 			$text = _n( '%s visit came from a bot using a false name. It was turned away.', '%s visits came from bots using a false name. All were turned away.', $total, 'crawlward' );
 		} else {
-			/* translators: 1: number of visits, 2: how many of them were turned away */
-			$text = _n( '%1$s visit came from bots using a false name; %2$s of them were turned away.', '%1$s visits came from bots using a false name; %2$s of them were turned away.', $total, 'crawlward' );
+			/* translators: 1: number of visits (always several), 2: how many of them were turned away */
+			$text = _n( '%1$s visits came from bots using a false name; %2$s of them was turned away.', '%1$s visits came from bots using a false name; %2$s of them were turned away.', $blocked, 'crawlward' );
 		}
 		return sprintf( $text, self::number( $total ), self::number( $blocked ) );
 	}

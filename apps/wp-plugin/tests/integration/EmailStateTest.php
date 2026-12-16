@@ -124,4 +124,24 @@ class EmailStateTest extends WP_UnitTestCase {
 		$this->assertSame( '2026-12-03', State::active_since( $now ) );
 		$this->assertSame( '2026-12-03', State::get()['active_since'] );
 	}
+
+	public function test_unreadable_data_says_nothing_about_the_first_day() {
+		$now    = strtotime( '2026-12-12 18:00:00 UTC' );
+		$repair = $this->break_table( 'daily_bot' );
+		$day    = State::active_since( $now );
+		$repair();
+		$this->assertSame( '', $day, 'before every week, so that the email reports the problem' );
+		$this->assertNull( State::get()['active_since'] );
+	}
+
+	public function test_a_change_keeps_what_another_request_stored() {
+		global $wpdb;
+		State::update( array( 'week' => '2026-11-30' ) );
+		State::get();
+		// The weekly run, while a slow test email is on its way in this request.
+		$other = array_merge( self::NOTHING, array( 'week' => '2026-12-07', 'suggested' => array( 'openai' ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing
+		$wpdb->update( $wpdb->options, array( 'option_value' => maybe_serialize( $other ) ), array( 'option_name' => Options::EMAIL ) );
+		State::update( array( 'active_since' => '2026-12-01' ) );
+		$this->assertSame( array( '2026-12-07', array( 'openai' ) ), array( State::get()['week'], State::get()['suggested'] ) );
+	}
 }

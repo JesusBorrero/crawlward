@@ -24,6 +24,7 @@ trait Digests {
 				'companies'        => array( self::company() ),
 				'more'             => 0,
 				'top'              => self::company(),
+				'top_is_most'      => true,
 				'show_turned_away' => true,
 				'show_changes'     => false,
 				'search_note'      => false,

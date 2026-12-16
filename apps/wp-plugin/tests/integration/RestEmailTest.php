@@ -63,11 +63,11 @@ class RestEmailTest extends RestCase {
 		$this->assertSame( $data['last'], $this->ok( 'email', $this->get( '/email' ) )['last'] );
 	}
 
-	public function test_a_refused_test_is_an_answer_with_the_reason() {
+	public function test_a_refused_test_without_a_reason_is_an_answer() {
 		add_filter( 'pre_wp_mail', '__return_false' );
 		$data = $this->ok( 'email-test', $this->post( '/email/test' ) );
 		$this->assertFalse( $data['ok'] );
-		$this->assertSame( 'WordPress gave no reason.', $data['last']['error'] );
+		$this->assertSame( '', $data['last']['error'] );
 	}
 
 	public function test_unreadable_data_is_still_an_email() {

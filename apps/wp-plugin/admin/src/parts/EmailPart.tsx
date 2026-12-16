@@ -16,12 +16,12 @@ export function EmailPart({ on }: { on: boolean }) {
   const load = useLoad(`email:${on}`, api.email);
   return (
     <div className="cw-email">
-      <Loaded load={load}>{(email) => <Body email={email} onChange={load.set} />}</Loaded>
+      <Loaded load={load}>{(email) => <Body email={email} onTest={(last) => load.change((now) => ({ ...now, last }))} />}</Loaded>
     </div>
   );
 }
 
-function Body({ email: { to, last, next }, onChange }: { email: EmailResponse; onChange: (email: EmailResponse) => void }) {
+function Body({ email: { to, last, next }, onTest }: { email: EmailResponse; onTest: (last: EmailResponse["last"]) => void }) {
   const { run, busy, error } = useAction();
   const { say } = useShared();
   const [refused, setRefused] = useState(false);
@@ -29,9 +29,10 @@ function Body({ email: { to, last, next }, onChange }: { email: EmailResponse; o
     setRefused(false);
     return run({
       send: api.testEmail,
-      onDone: ({ ok, ...email }) => {
+      // Only the result: the switch may have changed since this request began, so its `next` may be old.
+      onDone: ({ ok, last: result }) => {
         setRefused(!ok);
-        onChange(email);
+        onTest(result);
         if (ok) say(__("Test email handed over to your site's mail system.", "crawlward"));
       },
     });
@@ -53,7 +54,7 @@ function Body({ email: { to, last, next }, onChange }: { email: EmailResponse; o
             : [
                 /* translators: %s: date and time */
                 sprintf(__("The last email could not be sent (%s).", "crawlward"), formatTime(last.time)),
-                reason(last.error),
+                reason(last.error) || __("WordPress gave no reason.", "crawlward"),
               ].join(" ")}
         </p>
       )}

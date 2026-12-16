@@ -74,11 +74,12 @@ class Digest {
 			'companies'        => array_map( array( __CLASS__, 'public_row' ), $shown ),
 			'more'             => count( $rows ) - count( $shown ),
 			'top'              => null === $top ? null : self::public_row( $top ),
+			'top_is_most'      => null !== $top && self::is_most( $top, $rows ),
 			'show_turned_away' => ! $untrusted && ( $sums['blocked'] > 0 || $facts['enforcement']['on'] ),
 			'show_changes'     => array() !== array_filter( array_merge( array_column( $shown, 'read_change' ), array_column( $shown, 'visitors_change' ) ) ),
 			'search_note'      => in_array( true, array_column( $shown, 'search_excluded' ), true ),
 			'read'             => $sums['read'],
-			'visitors'         => $visitors,
+			'visitors'         => self::all_counted( $facts ) ? $visitors : null,
 			'search_visits'    => $sums['search'],
 			'fakes'            => $untrusted || 0 === $sums['fakes'] ? null : array(
 				'total'   => $sums['fakes'],
@@ -304,6 +305,32 @@ class Digest {
 	private static function counted_since( $id, $day, array $facts ) {
 		$own = isset( $facts['companies_since'][ $id ] ) ? $facts['companies_since'][ $id ] : '';
 		return max( (string) $facts['counting_since'], $own ) <= $day;
+	}
+
+	/**
+	 * Whether the visitors of every company were counted during the whole period.
+	 *
+	 * @param array $facts Facts.
+	 * @return bool
+	 */
+	private static function all_counted( array $facts ) {
+		return 'working' === $facts['counting'] && max( array_merge( array( (string) $facts['counting_since'] ), array_values( $facts['companies_since'] ) ) ) <= $facts['from'];
+	}
+
+	/**
+	 * Whether a company read more than everyone else, unidentified bots included.
+	 *
+	 * @param array   $top  Row.
+	 * @param array[] $rows All rows.
+	 * @return bool
+	 */
+	private static function is_most( array $top, array $rows ) {
+		foreach ( $rows as $row ) {
+			if ( $row['id'] !== $top['id'] && $row['read'] >= $top['read'] ) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	/**

@@ -177,6 +177,28 @@ class EmailLetterTest extends WP_UnitTestCase {
 			),
 			'visitors not known'     => array( 'OpenAI read 240 pages', array( 'OpenAI read you most last week: 240 pages.', self::ON ), self::top( self::visitors( 'cant_tell' ) ) ),
 			'visitors not all known' => array( 'OpenAI read 240 pages', array( 'OpenAI read you most last week: 240 pages.', self::ON ), self::top( self::visitors( 'at_least', 3 ) ) ),
+			'others read as much'    => array(
+				'OpenAI read 240 pages, sent 3 visitors',
+				array( 'OpenAI read 240 pages last week, and it sent you 3 visitors.', self::ON ),
+				self::digest( array( 'top_is_most' => false ) ),
+			),
+			'the same, not known'    => array(
+				'OpenAI read 240 pages',
+				array( 'OpenAI read 240 pages last week.', self::ON ),
+				array( 'top_is_most' => false ) + self::top( self::visitors( 'cant_tell' ) ),
+			),
+			'visitors, not how many' => array(
+				'AI companies sent visitors',
+				array( 'AI companies sent you visitors last week.', self::ON ),
+				self::digest(
+					array(
+						'lead'     => 'visitors',
+						'top'      => null,
+						'read'     => 0,
+						'visitors' => null,
+					)
+				),
+			),
 			'a company in a test'    => array(
 				'Test: OpenAI read 240 pages, sent 3 visitors',
 				array( 'OpenAI read you most in the last 7 days: 240 pages, and it sent you 3 visitors.', self::ON ),
@@ -234,6 +256,7 @@ class EmailLetterTest extends WP_UnitTestCase {
 			return self::lines( self::digest( array( 'fakes' => $fakes ) ) )[0];
 		};
 		$this->assertSame( '41 visits came from bots using a false name; 30 of them were turned away.', $line( 41, 30 ) );
+		$this->assertSame( '41 visits came from bots using a false name; 1 of them was turned away.', $line( 41, 1 ) );
 		$this->assertSame( '41 visits came from bots using a false name. All were turned away.', $line( 41, 41 ) );
 		$this->assertSame( '41 visits came from bots using a false name. None was turned away.', $line( 41, 0 ) );
 		$this->assertSame( '1 visit came from a bot using a false name. It was turned away.', $line( 1, 1 ) );

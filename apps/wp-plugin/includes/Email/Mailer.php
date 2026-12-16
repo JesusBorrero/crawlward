@@ -23,7 +23,7 @@ class Mailer {
 	 *
 	 * @param string $to     Recipient.
 	 * @param array  $letter Letter::write().
-	 * @return string|null Null when WordPress accepted it, else the reason.
+	 * @return string|null Null when WordPress accepted it, else the reason, which may be empty.
 	 */
 	public static function send( $to, array $letter ) {
 		$text   = Render::text( $letter );
@@ -62,7 +62,6 @@ class Mailer {
 	 * @return string
 	 */
 	private static function reason( $reason ) {
-		$reason = mb_substr( wp_check_invalid_utf8( sanitize_text_field( wp_check_invalid_utf8( (string) $reason, true ) ), true ), 0, self::REASON, 'UTF-8' );
-		return '' === $reason ? __( 'WordPress gave no reason.', 'crawlward' ) : $reason;
+		return mb_substr( wp_check_invalid_utf8( sanitize_text_field( wp_check_invalid_utf8( (string) $reason, true ) ), true ), 0, self::REASON, 'UTF-8' );
 	}
 }

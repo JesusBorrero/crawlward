@@ -49,12 +49,14 @@ class State {
 	}
 
 	/**
-	 * Changes some parts and checks that they were stored.
+	 * Changes some parts and checks that they were stored. Reads the rest afresh: sending takes long enough for another
+	 * request to have changed it.
 	 *
 	 * @param array $changes Part => value.
 	 * @return bool
 	 */
 	public static function update( array $changes ) {
+		wp_cache_delete( Options::EMAIL, 'options' );
 		$state = array_merge( self::get(), $changes );
 		update_option( Options::EMAIL, $state, false );
 		return self::get() === $state;
@@ -65,13 +67,17 @@ class State {
 	 * data, or today.
 	 *
 	 * @param int $now Unix time.
-	 * @return string
+	 * @return string Empty, which is before every day, when the data could not be read.
 	 */
 	public static function active_since( $now ) {
 		$day = self::get()['active_since'];
 		if ( null === $day ) {
+			Repository::forget_failures();
 			$first = Repository::days_with_data()['first'];
-			$day   = null === $first ? Days::today( $now, wp_timezone() ) : $first;
+			if ( Repository::failed() ) {
+				return '';
+			}
+			$day = null === $first ? Days::today( $now, wp_timezone() ) : $first;
 			self::update( array( 'active_since' => $day ) );
 		}
 		return $day;
