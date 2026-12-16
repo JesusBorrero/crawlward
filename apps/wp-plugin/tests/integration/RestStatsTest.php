@@ -253,6 +253,16 @@ class RestStatsTest extends RestCase {
 		$this->assertArrayNotHasKey( 'anthropic', $rows );
 	}
 
+	public function test_operator_bots_say_what_they_are() {
+		$this->fill();
+		$rows   = self::by_id( $this->screen( 'operators' )['operators'], 'operator_id' );
+		$google = self::by_id( $rows['google']['bots'] );
+		$this->assertSame( array( true, true ), array( $google['google-extended']['robots_only'], $google['google-extended']['in_registry'] ) );
+		$this->assertFalse( $google['googlebot']['robots_only'] );
+		$gone = $rows['gone-company']['bots'][0];
+		$this->assertSame( array( false, false ), array( $gone['robots_only'], $gone['in_registry'] ) );
+	}
+
 	public function test_company_with_only_visitors() {
 		$this->visitors( 'perplexity', '/a/', 3 );
 		$rows = self::by_id( $this->screen( 'operators' )['operators'], 'operator_id' );

@@ -47,6 +47,7 @@ class ContractTest extends WP_UnitTestCase {
 
 	public function test_list_instead_of_map_is_refused() {
 		$body = array(
+			'preset'        => 'balanced',
 			'categories'    => array_fill_keys( array( 'training', 'ai_search', 'user_fetch', 'seo_search', 'ai_other', 'scraper' ), 'allow' ),
 			'overrides'     => new \stdClass(),
 			'block_spoofed' => false,

@@ -143,11 +143,13 @@ class Stats {
 			$bots = array();
 			foreach ( $row['bots'] as $bot_id => $bot ) {
 				$bots[] = array(
-					'id'       => $bot['id'],
-					'name'     => $bot['name'],
-					'category' => $bot['category'],
-					'visits'   => isset( $visits[ $bot_id ] ) ? $visits[ $bot_id ] : 0,
-					'rule'     => $catalog->rule( $bot_id, $bot['category'] ),
+					'id'          => $bot['id'],
+					'name'        => $bot['name'],
+					'category'    => $bot['category'],
+					'robots_only' => $bot['robots_only'],
+					'in_registry' => isset( $catalog->bots()[ $bot_id ] ),
+					'visits'      => isset( $visits[ $bot_id ] ) ? $visits[ $bot_id ] : 0,
+					'rule'        => $catalog->rule( $bot_id, $bot['category'] ),
 				);
 			}
 			$actions = array();

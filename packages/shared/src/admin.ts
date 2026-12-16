@@ -83,6 +83,9 @@ const Suggestion = z.strictObject({
   ratio: z.number().nullable(),
   block: z.array(BotRef).min(1),
   keep: z.array(BotRef),
+  /** The days its numbers cover: at most 30, fewer when the data or the company's own counting started later. */
+  period: Period,
+  search_excluded: z.boolean(),
 });
 
 export const WARNING_CODES = [
@@ -264,7 +267,17 @@ export const ADMIN_RESPONSES = {
         fake: Count,
         blocked: Count,
         policy: z.enum(["allowed", "blocked", "mixed"]),
-        bots: z.array(z.strictObject({ id: z.string(), name: z.string(), category: CategorySchema, visits: Count, rule: Rule })),
+        bots: z.array(
+          z.strictObject({
+            id: z.string(),
+            name: z.string(),
+            category: CategorySchema,
+            robots_only: z.boolean(),
+            in_registry: z.boolean(),
+            visits: Count,
+            rule: Rule,
+          }),
+        ),
         ratio: RatioRow.nullable(),
       }),
     ),
@@ -341,6 +354,8 @@ const confirm_seo_block = z.array(Slug).min(1).optional();
 /** Request bodies by name; each is written to `dist/schemas/admin/request-<name>.schema.json`. */
 export const ADMIN_REQUESTS = {
   "rules-save": z.strictObject({
+    /** The starting point the form was filled from; the server works out `customized`. */
+    preset: PresetNameSchema,
     categories: CategoryActions,
     overrides: z.record(Slug, RuleAction),
     block_spoofed: z.boolean(),
@@ -354,6 +369,14 @@ export const ADMIN_REQUESTS = {
   "settings-patch": Settings.partial().refine((s) => Object.keys(s).length > 0, "must change something"),
   onboarding: z.strictObject({ completed: z.boolean() }),
 } as const;
+
+export type AdminMeta = z.infer<typeof Meta>;
+export type AdminEnforcement = z.infer<typeof Enforcement>;
+export type AdminRule = z.infer<typeof Rule>;
+export type AdminRatioRow = z.infer<typeof RatioRow>;
+export type AdminSuggestion = z.infer<typeof Suggestion>;
+export type AdminBotRow = z.infer<typeof BotRow>;
+export type AdminCacheStatus = z.infer<typeof CacheStatus>;
 
 type Responses = { [K in keyof typeof ADMIN_RESPONSES]: z.infer<(typeof ADMIN_RESPONSES)[K]> };
 export type OverviewResponse = Responses["overview"];

@@ -18,6 +18,7 @@ class RestRulesTest extends RestCase {
 	private static function form( array $policy, $enforce, array $changes = array() ) {
 		return array_merge(
 			array(
+				'preset'        => $policy['preset'],
 				'categories'    => $policy['categories'],
 				'overrides'     => (object) $policy['overrides'],
 				'block_spoofed' => $policy['block_spoofed'],
@@ -93,6 +94,15 @@ class RestRulesTest extends RestCase {
 			self::bot( $data, 'gptbot' )['rule']
 		);
 		$this->assertSame( array( 'gptbot' => 'allow' ), get_option( Options::POLICY )['overrides'] );
+	}
+
+	public function test_strict_with_one_change_stays_strict() {
+		$this->ok( 'rules', $this->post( '/rules/preset', array( 'preset' => 'balanced' ) ) );
+		$strict = Policy::preset( 'strict' );
+		$policy = $this->ok( 'rules', $this->post( '/rules', self::form( $strict, true, array( 'overrides' => array( 'gptbot' => 'allow' ) ) ) ) )['policy'];
+		$this->assertSame( array( 'strict', true ), array( $policy['preset'], $policy['customized'] ) );
+		$policy = $this->ok( 'rules', $this->post( '/rules', self::form( $strict, true ) ) )['policy'];
+		$this->assertSame( array( 'strict', false ), array( $policy['preset'], $policy['customized'] ) );
 	}
 
 	public function test_invalid_bodies_change_nothing() {

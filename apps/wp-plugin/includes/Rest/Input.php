@@ -23,6 +23,7 @@ class Input {
 	/** Required fields and their types, by request. */
 	const REQUIRED = array(
 		'rules-save'     => array(
+			'preset'        => 'preset',
 			'categories'    => 'categories',
 			'overrides'     => 'overrides',
 			'block_spoofed' => 'bool',

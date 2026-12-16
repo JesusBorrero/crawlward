@@ -70,6 +70,11 @@ class Warnings {
 			'cron'                 => null === $facts['rollup_due'] || $now - $facts['rollup_due'] > self::CRON_LATE,
 		);
 		$data  = array(
+			'cache_cached'     => array(
+				'plugins' => $status['cache']['multisite_unsupported'] ? array() : self::configurable( $status['cache']['adapters'] ),
+				'hosts'   => $status['cache']['hosts'],
+			),
+			'counting_broken'  => array( 'result' => null === $status['referrals'] ? null : $status['referrals']['result'] ),
 			'cache_plugin'     => array( 'plugins' => $plugins ),
 			'proxy'            => (array) $visits + array( 'suggested_header' => $status['ip']['suggested_header'] ),
 			'only_fakes'       => array( 'fake' => $facts['fake_total'] ),
@@ -107,6 +112,25 @@ class Warnings {
 					'id'    => $adapter['id'],
 					'name'  => $adapter['name'],
 					'error' => $adapter['error'],
+				);
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Active cache plugins Crawlward can set up.
+	 *
+	 * @param array[] $adapters Adapters of Integration::status().
+	 * @return array[] id, name.
+	 */
+	private static function configurable( array $adapters ) {
+		$out = array();
+		foreach ( $adapters as $adapter ) {
+			if ( $adapter['active'] && $adapter['supported'] ) {
+				$out[] = array(
+					'id'   => $adapter['id'],
+					'name' => $adapter['name'],
 				);
 			}
 		}

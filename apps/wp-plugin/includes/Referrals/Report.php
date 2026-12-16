@@ -78,11 +78,19 @@ class Report {
 
 		list( $rows, $bots ) = self::rows( $report );
 		foreach ( $rows as $row ) {
-			$start         = max( $first, (string) $row['since'] );
-			$covered       = (int) round( ( strtotime( $report['to'] . ' UTC' ) - strtotime( $start . ' UTC' ) ) / DAY_IN_SECONDS );
-			$suggestions[] = Suggestion::evaluate( $row, $bots, $index, $policy, $enforcing, $covered, $report['status'] );
+			$start      = max( $first, (string) $row['since'] );
+			$covered    = (int) round( ( strtotime( $report['to'] . ' UTC' ) - strtotime( $start . ' UTC' ) ) / DAY_IN_SECONDS );
+			$suggestion = Suggestion::evaluate( $row, $bots, $index, $policy, $enforcing, $covered, $report['status'] );
+			if ( null !== $suggestion ) {
+				$suggestion['period']          = array(
+					'from' => max( $report['from'], $start ),
+					'to'   => $report['to'],
+				);
+				$suggestion['search_excluded'] = $row['search_excluded'];
+				$suggestions[]                 = $suggestion;
+			}
 		}
-		return array_values( array_filter( $suggestions ) );
+		return $suggestions;
 	}
 
 	/**

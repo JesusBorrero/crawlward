@@ -83,7 +83,7 @@ class Rules {
 				return self::unknown_bot( 400 );
 			}
 		}
-		foreach ( array( 'categories', 'overrides', 'block_spoofed' ) as $part ) {
+		foreach ( array( 'preset', 'categories', 'overrides', 'block_spoofed' ) as $part ) {
 			$policy[ $part ] = $body[ $part ];
 		}
 		return self::write( $policy, $body['enforce'], $body );

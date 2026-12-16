@@ -216,6 +216,33 @@ class ReferralReportTest extends WP_UnitTestCase {
 		$this->assertSame( array(), Report::suggestions( $this->now ) );
 	}
 
+	private function suggested_period( $operator ) {
+		$suggestions = array_column( Report::suggestions( $this->now ), null, 'operator_id' );
+		return $suggestions[ $operator ]['period'];
+	}
+
+	public function test_suggestion_period() {
+		$this->install_with_bytedance_source( '2099.01.01' );
+		$this->crawled( 10, 900 );
+		$this->crawled( 1, 900, 'bytespider', 'bytedance' );
+		$this->assertSame(
+			array(
+				'from' => self::day( 10 ),
+				'to'   => self::TODAY,
+			),
+			$this->suggested_period( 'openai' ),
+			'The first day with data.'
+		);
+		$this->crawled( 45, 1 );
+		$this->assertSame( self::day( 29 ), $this->suggested_period( 'openai' )['from'] );
+		update_option( Options::REFERRAL_OPERATORS_SINCE, array( 'bytedance' => self::day( 8 ) ) );
+		$this->assertSame( self::day( 8 ), $this->suggested_period( 'bytedance' )['from'] );
+		$this->assertSame( self::day( 29 ), $this->suggested_period( 'openai' )['from'] );
+		Tracking::restart( self::day( 12 ) );
+		$this->assertSame( self::day( 12 ), $this->suggested_period( 'openai' )['from'] );
+		$this->assertFalse( Report::suggestions( $this->now )[0]['search_excluded'] );
+	}
+
 	public function test_suggestion_respects_enforce_and_policy() {
 		$this->crawled( 8, 500 );
 		update_option( Options::POLICY, Policy::preset( 'balanced' ) );

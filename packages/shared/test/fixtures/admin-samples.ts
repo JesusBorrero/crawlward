@@ -8,6 +8,7 @@ const ratio = { operator_id: "openai", name: "OpenAI", read: 1240, blocked: 0, v
 const suggestion = {
   operator_id: "openai", name: "OpenAI", reason: "ratio", read: 1240, visits: 3, ratio: 413.3333,
   block: [{ id: "gptbot", name: "GPTBot" }], keep: [{ id: "oai-searchbot", name: "OAI-SearchBot" }],
+  period, search_excluded: false,
 };
 const botRow = {
   id: "gptbot", name: "GPTBot", operator_id: "openai", operator_name: "OpenAI", category: "training", docs_url: null,
@@ -50,7 +51,7 @@ export const ADMIN_SAMPLES = {
     meta, ratio_period: period, suggestions: [],
     operators: [{
       operator_id: "openai", name: "OpenAI", grouped: false, ai_visits: 8, search_visits: 0, fake: 2, blocked: 1, policy: "mixed",
-      bots: [{ id: "gptbot", name: "GPTBot", category: "training", visits: 8, rule }], ratio,
+      bots: [{ id: "gptbot", name: "GPTBot", category: "training", robots_only: false, in_registry: true, visits: 8, rule }], ratio,
     }],
   },
   bots: { meta, bots: [botRow] },

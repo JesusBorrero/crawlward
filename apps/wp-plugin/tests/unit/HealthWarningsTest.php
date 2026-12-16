@@ -18,11 +18,16 @@ class HealthWarningsTest extends TestCase {
 	private static function healthy() {
 		return array(
 			'cache'      => array(
-				'enabled'  => true,
-				'adapters' => array( self::adapter() ),
-				'selftest' => array( 'result' => 'ok' ),
+				'enabled'               => true,
+				'adapters'              => array( self::adapter() ),
+				'hosts'                 => array(),
+				'multisite_unsupported' => false,
+				'selftest'              => array( 'result' => 'ok' ),
 			),
-			'referrals'  => array( 'status' => 'working' ),
+			'referrals'  => array(
+				'status' => 'working',
+				'result' => 'ok',
+			),
 			'llms'       => array(
 				'enabled'   => true,
 				'mode'      => 'virtual',
@@ -66,6 +71,7 @@ class HealthWarningsTest extends TestCase {
 				'id'             => 'one',
 				'name'           => 'One',
 				'active'         => true,
+				'supported'      => true,
 				'error'          => null,
 				'pending_revert' => false,
 			),
@@ -224,6 +230,55 @@ class HealthWarningsTest extends TestCase {
 		$status['facts']['fake_total']     = null;
 		$status['facts']['read_failed']    = true;
 		$this->assertSame( array( 'database' ), array_column( Warnings::from( $status, self::NOW ), 'code' ) );
+	}
+
+	/** The data of the only warning. */
+	private static function data( array $changes ) {
+		$warnings = Warnings::from( array_replace_recursive( self::healthy(), $changes ), self::NOW );
+		self::assertCount( 1, $warnings );
+		return (array) $warnings[0]['data'];
+	}
+
+	public function test_causes() {
+		$broken = array(
+			'status' => 'broken',
+			'result' => 'no_script',
+		);
+		$this->assertSame( array( 'result' => 'no_script' ), self::data( array( 'referrals' => $broken ) ) );
+
+		$cache = array(
+			'selftest' => array( 'result' => 'cached' ),
+			'hosts'    => array( 'kinsta' ),
+			'adapters' => array(
+				self::adapter(),
+				self::adapter(
+					array(
+						'id'     => 'two',
+						'active' => false,
+					)
+				),
+				self::adapter(
+					array(
+						'id'        => 'three',
+						'supported' => false,
+					)
+				),
+			),
+		);
+		$one   = array(
+			array(
+				'id'   => 'one',
+				'name' => 'One',
+			),
+		);
+		$this->assertSame(
+			array(
+				'plugins' => $one,
+				'hosts'   => array( 'kinsta' ),
+			),
+			self::data( array( 'cache' => $cache ) )
+		);
+		$this->assertSame( array(), self::data( array( 'cache' => array( 'multisite_unsupported' => true ) + $cache ) )['plugins'] );
 	}
 
 	public function test_data_and_order() {
