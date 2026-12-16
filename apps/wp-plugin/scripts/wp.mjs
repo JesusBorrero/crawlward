@@ -29,6 +29,9 @@ function evalStep(file, ...args) {
   return JSON.parse(r.out.split(/\r?\n/).pop());
 }
 
+/** Writes .htaccess for the current permalinks. The browser tests leave it empty, and eval-file steps can't write it. */
+const writeHtaccess = () => wpCli(["rewrite", "flush", "--hard"]);
+
 function check(ok, msg) {
   if (!ok) throw new Error(msg);
 }
@@ -88,6 +91,7 @@ async function referralsE2e() {
 
   try {
     site = step("setup");
+    writeHtaccess();
     start = step("visits");
     let visits = start;
     let endpoint;
@@ -215,6 +219,7 @@ async function cacheE2e() {
   try {
     check(wpCli(["plugin", "install", WPSC, `--version=${WPSC_VERSION}`, "--force", "--activate"]).code === 0, "install WP Super Cache");
     ({ home, permalinks } = step("setup"));
+    writeHtaccess();
     const untouched = step("config");
     await twice(BROWSER);
     check((await visit(BROWSER)).cached, "WP Super Cache does not cache: the check proves nothing");
