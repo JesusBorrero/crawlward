@@ -1,4 +1,4 @@
-// WordPress integration checks in @wordpress/env. Usage: node scripts/wp.mjs integration|schemas|referrals|cache
+// WordPress integration checks in @wordpress/env. Usage: node scripts/wp.mjs integration|schemas|admin|referrals|cache
 import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -125,6 +125,40 @@ async function referralsE2e() {
   }
 }
 
+/** The admin API through the web server: login, JSON and a CSV download exactly as a browser gets them. */
+async function adminE2e() {
+  try {
+    const { api, user, password } = evalStep("admin-e2e.php", "setup");
+    const get = async (path, login = true) => {
+      const headers = { connection: "close", ...(login ? { authorization: `Basic ${Buffer.from(`${user}:${password}`).toString("base64")}` } : {}) };
+      const res = await fetch(api + path, { redirect: "manual", headers });
+      return { status: res.status, type: res.headers.get("content-type") ?? "", name: res.headers.get("content-disposition") ?? "", body: Buffer.from(await res.arrayBuffer()) };
+    };
+    const closed = await get("/overview", false);
+    check(closed.status === 401, `without a login: HTTP ${closed.status}`);
+    const overview = await get("/overview");
+    check(overview.status === 200, `overview: HTTP ${overview.status} ${overview.body.toString("utf8", 0, 200)}`);
+    check(typeof JSON.parse(overview.body.toString("utf8")).totals?.ai_visits === "number", "overview: not the expected JSON");
+    const refused = await get("/export/bots", false);
+    check(refused.status === 401 && !refused.type.includes("csv"), `export without a login: HTTP ${refused.status}`);
+    const csv = await get("/export/bots");
+    check(csv.status === 200 && csv.type === "text/csv; charset=utf-8", `export: HTTP ${csv.status}, ${csv.type}`);
+    check(/^attachment; filename="crawlward-bots-.*\.csv"$/.test(csv.name), `export: ${csv.name}`);
+    check(csv.body.toString("utf8").startsWith("\uFEFFday,bot_id,bot,"), "export: the file does not start with its header");
+    console.log("admin e2e: ok");
+    return 0;
+  } catch (e) {
+    console.error(`admin e2e: FAILED — ${e.message}${e.cause ? ` (${e.cause.code ?? e.cause.message})` : ""}`);
+    return 1;
+  } finally {
+    try {
+      evalStep("admin-e2e.php", "cleanup");
+    } catch {
+      console.error("admin e2e: cleanup failed");
+    }
+  }
+}
+
 /** Real WP Super Cache on the development site: bots reach WordPress while the switch is on, and only then. */
 async function cacheE2e() {
   const step = (...args) => evalStep("cache-e2e.php", ...args);
@@ -216,11 +250,13 @@ async function integration() {
   if (code.code !== 0) return code.code;
   const uninstall = uninstallCheck();
   if (uninstall !== 0) return uninstall;
+  const admin = await adminE2e();
+  if (admin !== 0) return admin;
   const referrals = await referralsE2e();
   return referrals !== 0 ? referrals : cacheE2e();
 }
 
-const tasks = { integration, schemas: copySchemas, referrals: referralsE2e, cache: cacheE2e };
+const tasks = { integration, schemas: copySchemas, admin: adminE2e, referrals: referralsE2e, cache: cacheE2e };
 const task = tasks[process.argv[2]];
 if (!task) {
   console.error(`usage: node scripts/wp.mjs <${Object.keys(tasks).join("|")}>`);
