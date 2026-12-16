@@ -174,7 +174,8 @@ class Rollup {
 				$wpdb->prepare(
 					"SELECT bot_id, MAX(operator_id) AS operator_id, MAX(category) AS category,
 						SUM(verification = 1) AS verified, SUM(verification = 0) AS unverifiable,
-						SUM(verification = 2) AS spoofed, SUM(action = 1) AS blocked, SUM({$delivered}) AS delivered
+						SUM(verification = 2) AS spoofed, SUM(action = 1) AS blocked, SUM({$delivered}) AS delivered,
+						SUM(action = 1 AND verification = 2) AS fake_blocked
 					FROM {$tables['events']} WHERE ts >= %s AND ts < %s GROUP BY bot_id",
 					$range['start'],
 					$range['end']
@@ -184,11 +185,11 @@ class Rollup {
 			self::check( is_array( $bots ) );
 			self::insert(
 				$tables['daily_bot'],
-				array( 'day', 'bot_id', 'operator_id', 'category', 'verified', 'unverifiable', 'spoofed', 'blocked', 'delivered' ),
-				array( '%s', '%s', '%s', '%s', '%d', '%d', '%d', '%d', '%d' ),
+				array( 'day', 'bot_id', 'operator_id', 'category', 'verified', 'unverifiable', 'spoofed', 'blocked', 'delivered', 'fake_blocked' ),
+				array( '%s', '%s', '%s', '%s', '%d', '%d', '%d', '%d', '%d', '%d' ),
 				array_map(
 					function ( $r ) use ( $day ) {
-						return array( $day, $r['bot_id'], $r['operator_id'], $r['category'], (int) $r['verified'], (int) $r['unverifiable'], (int) $r['spoofed'], (int) $r['blocked'], (int) $r['delivered'] );
+						return array( $day, $r['bot_id'], $r['operator_id'], $r['category'], (int) $r['verified'], (int) $r['unverifiable'], (int) $r['spoofed'], (int) $r['blocked'], (int) $r['delivered'], (int) $r['fake_blocked'] );
 					},
 					$bots
 				)

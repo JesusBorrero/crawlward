@@ -17,7 +17,7 @@ defined( 'ABSPATH' ) || exit;
  */
 class Repository {
 
-	const COUNTS = array( 'verified', 'unverifiable', 'spoofed', 'blocked', 'delivered' );
+	const COUNTS = array( 'verified', 'unverifiable', 'spoofed', 'blocked', 'delivered', 'fake_blocked' );
 
 	/**
 	 * Whether a read failed since forget_failures().
@@ -65,7 +65,7 @@ class Repository {
 					$wpdb->prepare(
 						"SELECT bot_id, MAX(operator_id) AS operator_id, MAX(category) AS category, SUM(verified) AS verified,
 						SUM(unverifiable) AS unverifiable, SUM(spoofed) AS spoofed, SUM(blocked) AS blocked,
-						SUM(delivered) AS delivered
+						SUM(delivered) AS delivered, SUM(fake_blocked) AS fake_blocked
 					FROM {$t['daily_bot']} WHERE day BETWEEN %s AND %s
 					GROUP BY bot_id ORDER BY SUM(verified + unverifiable + spoofed) DESC, bot_id",
 						$from,
@@ -92,7 +92,7 @@ class Repository {
 				$wpdb->get_results(
 					$wpdb->prepare(
 						"SELECT operator_id, SUM(verified) AS verified, SUM(unverifiable) AS unverifiable, SUM(spoofed) AS spoofed,
-						SUM(blocked) AS blocked, SUM(delivered) AS delivered
+						SUM(blocked) AS blocked, SUM(delivered) AS delivered, SUM(fake_blocked) AS fake_blocked
 					FROM {$t['daily_bot']} WHERE day BETWEEN %s AND %s
 					GROUP BY operator_id ORDER BY SUM(verified + unverifiable + spoofed) DESC, operator_id",
 						$from,
@@ -119,7 +119,7 @@ class Repository {
 			self::checked(
 				$wpdb->get_results(
 					$wpdb->prepare(
-						"SELECT day, verified, unverifiable, spoofed, blocked, delivered FROM {$t['daily_bot']}
+						"SELECT day, verified, unverifiable, spoofed, blocked, delivered, fake_blocked FROM {$t['daily_bot']}
 					WHERE bot_id = %s AND day BETWEEN %s AND %s ORDER BY day",
 						$bot_id,
 						$from,
@@ -266,7 +266,7 @@ class Repository {
 	}
 
 	/**
-	 * Bots whose first day in daily_bot falls within the range.
+	 * Bots whose first visit falls within the range. Fakes only use a name, so they do not count; search engines are left out.
 	 *
 	 * @param string $from First day.
 	 * @param string $to   Last day.
@@ -278,7 +278,8 @@ class Repository {
 		return self::checked(
 			$wpdb->get_col(
 				$wpdb->prepare(
-					"SELECT bot_id FROM {$t['daily_bot']} GROUP BY bot_id HAVING MIN(day) BETWEEN %s AND %s ORDER BY bot_id",
+					"SELECT bot_id FROM {$t['daily_bot']} WHERE verified + unverifiable > 0 AND category <> 'seo_search'
+				GROUP BY bot_id HAVING MIN(day) BETWEEN %s AND %s ORDER BY bot_id",
 					$from,
 					$to
 				)

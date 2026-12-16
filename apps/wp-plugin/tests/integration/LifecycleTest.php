@@ -97,7 +97,17 @@ class LifecycleTest extends WP_UnitTestCase {
 		update_option( Options::DB_VERSION, 2 );
 		Migrator::maybe_upgrade();
 		$this->assertSame( 'delivered', $wpdb->get_var( 'SHOW COLUMNS FROM ' . $this->table( 'daily_bot' ) . " LIKE 'delivered'" ) );
-		$this->assertSame( 3, (int) get_option( Options::DB_VERSION ) );
+		$this->assertSame( CRAWLWARD_DB_VERSION, (int) get_option( Options::DB_VERSION ) );
+	}
+
+	public function test_migration_4_adds_fake_blocked() {
+		global $wpdb;
+		Activator::activate( false );
+		$wpdb->query( 'ALTER TABLE ' . $this->table( 'daily_bot' ) . ' DROP COLUMN fake_blocked' );
+		update_option( Options::DB_VERSION, 3 );
+		Migrator::maybe_upgrade();
+		$this->assertSame( 'fake_blocked', $wpdb->get_var( 'SHOW COLUMNS FROM ' . $this->table( 'daily_bot' ) . " LIKE 'fake_blocked'" ) );
+		$this->assertSame( 4, (int) get_option( Options::DB_VERSION ) );
 	}
 
 	public function test_migration_missing_a_column_is_not_recorded() {

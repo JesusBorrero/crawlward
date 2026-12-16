@@ -84,6 +84,7 @@ class RollupTest extends WP_UnitTestCase {
 				'spoofed'      => '2',
 				'blocked'      => '1',
 				'delivered'    => '4',
+				'fake_blocked' => '1',
 			),
 			$this->bot_row( '2026-12-12', 'gptbot' )
 		);
@@ -127,6 +128,23 @@ class RollupTest extends WP_UnitTestCase {
 		) {
 			$this->insert_event( $ts + $visit );
 		}
+	}
+
+	public function test_fake_blocked() {
+		foreach ( array( array( 1, 0, 1 ), array( 1, 1, 2 ), array( 2, 0, 1 ), array( 2, 1, 3 ) ) as list( $verification, $action, $times ) ) {
+			for ( $i = 0; $i < $times; $i++ ) {
+				$this->insert_event(
+					array(
+						'ts'           => '2026-12-12 10:00:00',
+						'verification' => $verification,
+						'action'       => $action,
+					)
+				);
+			}
+		}
+		Rollup::run( $this->now );
+		$row = $this->bot_row( '2026-12-12', 'gptbot' );
+		$this->assertSame( array( '5', '3', '4' ), array( $row['blocked'], $row['fake_blocked'], $row['spoofed'] ) );
 	}
 
 	public function test_delivered_counts_only_read_pages() {

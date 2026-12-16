@@ -106,6 +106,7 @@ class SchemaTest extends TestCase {
 					'spoofed int(10) unsigned NOT NULL DEFAULT 0',
 					'blocked int(10) unsigned NOT NULL DEFAULT 0',
 					'delivered int(10) unsigned NOT NULL DEFAULT 0',
+					'fake_blocked int(10) unsigned NOT NULL DEFAULT 0',
 					'PRIMARY KEY  (day,bot_id)',
 				),
 			),

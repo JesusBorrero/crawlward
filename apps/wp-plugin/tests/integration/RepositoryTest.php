@@ -27,7 +27,7 @@ class RepositoryTest extends WP_UnitTestCase {
 		parent::tear_down();
 	}
 
-	private function bot( $day, $bot, $operator, $v, $u = 0, $s = 0, $b = 0, $d = 0 ) {
+	private function bot( $day, $bot, $operator, $v, $u = 0, $s = 0, $b = 0, $d = 0, $f = 0, $category = 'training' ) {
 		global $wpdb;
 		$wpdb->insert(
 			$this->table( 'daily_bot' ),
@@ -35,12 +35,13 @@ class RepositoryTest extends WP_UnitTestCase {
 				'day'          => $day,
 				'bot_id'       => $bot,
 				'operator_id'  => $operator,
-				'category'     => 'training',
+				'category'     => $category,
 				'verified'     => $v,
 				'unverifiable' => $u,
 				'spoofed'      => $s,
 				'blocked'      => $b,
 				'delivered'    => $d,
+				'fake_blocked' => $f,
 			)
 		);
 	}
@@ -62,7 +63,7 @@ class RepositoryTest extends WP_UnitTestCase {
 	private function seed_bots() {
 		$this->bot( '2026-12-01', 'gptbot', 'openai', 100 );
 		$this->bot( '2026-12-10', 'gptbot', 'openai', 2, 1, 0, 1, 2 );
-		$this->bot( '2026-12-11', 'gptbot', 'openai', 1, 0, 1, 0, 1 );
+		$this->bot( '2026-12-11', 'gptbot', 'openai', 1, 0, 1, 0, 1, 1 );
 		$this->bot( '2026-12-11', 'googlebot', 'google', 6 );
 		$this->bot( '2026-12-11', 'oai-searchbot', 'openai', 4 );
 	}
@@ -84,6 +85,7 @@ class RepositoryTest extends WP_UnitTestCase {
 					'spoofed'      => 0,
 					'blocked'      => 0,
 					'delivered'    => 0,
+					'fake_blocked' => 0,
 				),
 				array(
 					'bot_id'       => 'gptbot',
@@ -94,6 +96,7 @@ class RepositoryTest extends WP_UnitTestCase {
 					'spoofed'      => 1,
 					'blocked'      => 1,
 					'delivered'    => 3,
+					'fake_blocked' => 1,
 				),
 				array(
 					'bot_id'       => 'oai-searchbot',
@@ -104,6 +107,7 @@ class RepositoryTest extends WP_UnitTestCase {
 					'spoofed'      => 0,
 					'blocked'      => 0,
 					'delivered'    => 0,
+					'fake_blocked' => 0,
 				),
 			),
 			Repository::bot_totals( '2026-12-10', '2026-12-11' )
@@ -122,6 +126,7 @@ class RepositoryTest extends WP_UnitTestCase {
 					'spoofed'      => 1,
 					'blocked'      => 1,
 					'delivered'    => 3,
+					'fake_blocked' => 1,
 				),
 				array(
 					'operator_id'  => 'google',
@@ -130,6 +135,7 @@ class RepositoryTest extends WP_UnitTestCase {
 					'spoofed'      => 0,
 					'blocked'      => 0,
 					'delivered'    => 0,
+					'fake_blocked' => 0,
 				),
 			),
 			Repository::operator_totals( '2026-12-10', '2026-12-11' )
@@ -147,6 +153,7 @@ class RepositoryTest extends WP_UnitTestCase {
 					'spoofed'      => 0,
 					'blocked'      => 1,
 					'delivered'    => 2,
+					'fake_blocked' => 0,
 				),
 				array(
 					'day'          => '2026-12-11',
@@ -155,6 +162,7 @@ class RepositoryTest extends WP_UnitTestCase {
 					'spoofed'      => 1,
 					'blocked'      => 0,
 					'delivered'    => 1,
+					'fake_blocked' => 1,
 				),
 			),
 			Repository::bot_series( 'gptbot', '2026-12-10', '2026-12-12' )
@@ -276,8 +284,12 @@ class RepositoryTest extends WP_UnitTestCase {
 
 	public function test_first_seen_bots() {
 		$this->seed_bots();
-		$this->assertSame( array( 'googlebot', 'oai-searchbot' ), Repository::first_seen_bots( '2026-12-10', '2026-12-11' ) );
-		$this->assertSame( array(), Repository::first_seen_bots( '2026-12-12', '2026-12-12' ) );
+		$this->bot( '2026-12-10', 'claudebot', 'anthropic', 0, 0, 5 );
+		$this->bot( '2026-12-12', 'claudebot', 'anthropic', 0, 1 );
+		$this->bot( '2026-12-11', 'bytespider', 'bytedance', 0, 0, 5 );
+		$this->bot( '2026-12-11', 'bingbot', 'microsoft', 5, 0, 0, 0, 5, 0, 'seo_search' );
+		$this->assertSame( array( 'googlebot', 'oai-searchbot' ), Repository::first_seen_bots( '2026-12-10', '2026-12-11' ), 'no fakes, no search engine' );
+		$this->assertSame( array( 'claudebot' ), Repository::first_seen_bots( '2026-12-12', '2026-12-12' ), 'new with its first real visit' );
 	}
 
 	public function test_days_with_data() {

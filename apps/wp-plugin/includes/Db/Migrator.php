@@ -41,6 +41,7 @@ class Migrator {
 			1 => $delta,
 			2 => $delta, // events.behind_proxy (T05).
 			3 => $delta, // daily_bot.delivered (T10).
+			4 => $delta, // daily_bot.fake_blocked (T13).
 		);
 	}
 
