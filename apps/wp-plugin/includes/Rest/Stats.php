@@ -174,6 +174,7 @@ class Stats {
 		return array(
 			'meta'         => $meta,
 			'ratio_period' => self::period( $report ),
+			'bot_list'     => array() !== $catalog->bots(),
 			'operators'    => self::sort( $out, array( 'ai_visits' ), 'operator_id' ),
 			'suggestions'  => Suggestions::current( Api::now() ),
 		);

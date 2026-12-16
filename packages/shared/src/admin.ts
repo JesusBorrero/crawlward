@@ -47,8 +47,11 @@ const Rule = z.strictObject({
   override: RuleAction.nullable(),
 });
 
-/** `dormant_rules`: blocking one bot now would also bring back other rules the owner saved earlier. */
-const Enforcement = z.strictObject({ on: z.boolean(), dormant_rules: z.boolean() });
+/**
+ * `dormant_rules`: blocking one bot now would also bring back other rules the owner saved earlier.
+ * `allows_all`: blocking is on, but the rules block nothing.
+ */
+const Enforcement = z.strictObject({ on: z.boolean(), dormant_rules: z.boolean(), allows_all: z.boolean() });
 
 const Counting = z.enum(["off", "working", "broken", "unconfirmed"]);
 const Period = z.strictObject({ from: Day, to: Day });
@@ -256,6 +259,8 @@ export const ADMIN_RESPONSES = {
   operators: z.strictObject({
     meta: Meta,
     ratio_period: Period,
+    /** False when there is no usable bot list: then no bot is recognised. */
+    bot_list: z.boolean(),
     operators: z.array(
       z.strictObject({
         operator_id: z.string(),

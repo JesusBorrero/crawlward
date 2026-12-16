@@ -134,10 +134,11 @@ class PolicyWriterSaveTest extends WP_UnitTestCase {
 	}
 
 	public function test_enforcement_dormant() {
-		$state = function ( $on, $dormant ) {
+		$state = function ( $on, $dormant, $allows_all = false ) {
 			return array(
 				'on'            => $on,
 				'dormant_rules' => $dormant,
+				'allows_all'    => $allows_all,
 			);
 		};
 		$this->assertSame( $state( false, false ), Writer::enforcement(), 'never chose rules' );
@@ -147,9 +148,13 @@ class PolicyWriterSaveTest extends WP_UnitTestCase {
 		$this->assertSame( $state( false, true ), Writer::enforcement(), 'paused' );
 		Writer::save( Policy::preset( 'open' ), false, array() );
 		$this->assertSame( $state( false, false ), Writer::enforcement() );
+		Writer::save( Policy::preset( 'open' ), true, array() );
+		$this->assertSame( $state( true, false, true ), Writer::enforcement(), 'on, but nothing is blocked' );
 		$fakes                  = Policy::preset( 'open' );
 		$fakes['block_spoofed'] = true;
 		Writer::save( $fakes, false, array() );
 		$this->assertSame( $state( false, true ), Writer::enforcement(), 'only fakes' );
+		Writer::save( $fakes, true, array() );
+		$this->assertSame( $state( true, false ), Writer::enforcement(), 'only fakes, on' );
 	}
 }

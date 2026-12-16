@@ -102,6 +102,15 @@ class AdminSetupTest extends WP_UnitTestCase {
 		);
 	}
 
+	public function test_a_form_being_sent_is_not_interrupted() {
+		Setup::on_activation( false );
+		$method                    = isset( $_SERVER['REQUEST_METHOD'] ) ? $_SERVER['REQUEST_METHOD'] : 'GET';
+		$_SERVER['REQUEST_METHOD'] = 'POST';
+		$this->assertNull( Setup::maybe_open() );
+		$_SERVER['REQUEST_METHOD'] = $method;
+		$this->assertSame( Page::url(), Setup::maybe_open() );
+	}
+
 	public function test_waits_for_an_administrator() {
 		Setup::on_activation( false );
 		$admin = get_current_user_id();

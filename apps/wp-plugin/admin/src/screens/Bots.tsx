@@ -9,6 +9,7 @@ import { useStats } from "../app/useStats.js";
 import { formatNumber } from "../format.js";
 import { UNIDENTIFIED } from "../logic/headline.js";
 import { Access } from "../parts/Access.js";
+import { NoBotList } from "../parts/NoBotList.js";
 import { DataTable } from "../parts/DataTable.js";
 import type { Column } from "../parts/DataTable.js";
 import { Period } from "../parts/Period.js";
@@ -58,13 +59,7 @@ function Table({ data: { bots, meta }, reload }: { data: BotsResponse; reload: (
   const [all, setAll] = useState(false);
   const known = bots.filter((bot) => bot.in_registry).length;
 
-  if (known === 0) {
-    return (
-      <p>
-        {__("There is no usable bot list, so no bot is recognised.", "crawlward")} <Link to={{ tab: "health" }}>{__("See Health", "crawlward")}</Link>
-      </p>
-    );
-  }
+  if (known === 0) return <NoBotList />;
   const wanted = search.trim().toLowerCase();
   const rows = bots.filter(
     (bot) =>

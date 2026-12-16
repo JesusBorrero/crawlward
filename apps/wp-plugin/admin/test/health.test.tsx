@@ -1,5 +1,5 @@
 import type { HealthResponse } from "@crawlward/shared";
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { api, ApiError } from "../src/api.js";
 import { Health } from "../src/screens/Health.js";
@@ -219,4 +219,38 @@ it("counting switched off leads to Settings", async () => {
   expect(counting).toHaveTextContent("switched off");
   expect(within(counting).getByRole("link", { name: "Settings" })).toBeInTheDocument();
   expect(within(counting).queryByRole("button")).not.toBeInTheDocument();
+});
+
+it("a check that another one holds up asks again instead of showing the old result as new", async () => {
+  const { user } = await show((h) => {
+    well(h);
+    h.cache.selftest.result = "cached";
+  });
+  const run = vi.spyOn(api, "check").mockResolvedValueOnce({ outcome: "busy", health: health() }).mockResolvedValueOnce({ outcome: "ok", health: health() });
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  try {
+    await user.click(check("Seeing every visit"));
+    await act(() => vi.advanceTimersByTimeAsync(3000));
+    await waitFor(() => expect(run).toHaveBeenCalledTimes(2));
+    expect(await screen.findByRole("status")).toHaveTextContent("Bot visits reach us.");
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("a fix whose test never gets its turn does not claim the problem is still there", async () => {
+  const broken = (h: HealthResponse) => {
+    h.warnings = [{ code: "cache_cached", data: { plugins: [{ id: "wp-super-cache", name: "WP Super Cache" }], hosts: [] } }];
+  };
+  const { user } = await show(broken);
+  vi.spyOn(api, "saveSettings").mockResolvedValue(sample("settings-saved"));
+  vi.spyOn(api, "check").mockResolvedValue({ outcome: "busy", health: health(broken) });
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  try {
+    await user.click(screen.getByRole("button", { name: "Fix WP Super Cache" }));
+    await act(() => vi.advanceTimersByTimeAsync(9500));
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Another check is still running. Please try again in a minute."));
+  } finally {
+    vi.useRealTimers();
+  }
 });

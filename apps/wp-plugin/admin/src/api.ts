@@ -34,6 +34,7 @@ async function request<T>(path: string, data?: object): Promise<T> {
 }
 
 export type Days = 7 | 30;
+export type FileName = "bots" | "pages" | "visitors";
 export type CheckName = "cache" | "cache_config" | "referrals" | "llms" | "registry";
 
 export const api = {
@@ -58,7 +59,7 @@ export const api = {
 };
 
 /** Address of a CSV file. Made at the moment of the click: the session key in it is renewed while the page is open. */
-export function downloadUrl(file: "bots" | "pages" | "visitors", range: { from?: string; to?: string }): string {
+export function downloadUrl(file: FileName, range: { from?: string; to?: string }): string {
   const url = new URL(boot().restUrl);
   const path = `/export/${file}`;
   const route = url.searchParams.get("rest_route"); // Plain permalinks.
@@ -68,4 +69,19 @@ export function downloadUrl(file: "bots" | "pages" | "visitors", range: { from?:
   const { nonceMiddleware } = apiFetch as unknown as { nonceMiddleware?: { nonce: string } };
   url.searchParams.set("_wpnonce", nonceMiddleware?.nonce ?? "");
   return url.href;
+}
+
+/** Fetches a CSV file. A plain link would replace the screen with the server's raw answer when something is wrong. */
+export async function download(file: FileName, range: { from?: string; to?: string }): Promise<{ content: Blob; name: string }> {
+  let answer: Response;
+  try {
+    answer = await fetch(downloadUrl(file, range));
+    if (answer.ok) {
+      const name = /filename="([^"]+)"/.exec(answer.headers.get("content-disposition") ?? "")?.[1];
+      return { content: await answer.blob(), name: name ?? `crawlward-${file}.csv` };
+    }
+  } catch {
+    throw new ApiError("network", "", 0);
+  }
+  throw toApiError(await answer.json().catch(() => null));
 }

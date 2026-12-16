@@ -1,7 +1,7 @@
-import type { Category, PagesResponse } from "@crawlward/shared";
+import type { AdminMeta, Category, PagesResponse } from "@crawlward/shared";
 import { __, sprintf } from "@wordpress/i18n";
 import { api } from "../api.js";
-import { useRoute } from "../app/route.js";
+import { Link, useRoute } from "../app/route.js";
 import { Loaded } from "../app/useLoad.js";
 import { useStats } from "../app/useStats.js";
 import { formatDay, formatNumber } from "../format.js";
@@ -45,7 +45,34 @@ function Purposes({ reads }: { reads: ReadPage["by_category"] }) {
   );
 }
 
-function View({ data: { pages, visited, report_period } }: { data: PagesResponse }) {
+/** Nobody came, or nobody was counted: not the same. */
+function NoVisitors({ counting }: { counting: AdminMeta["counting"] }) {
+  const health = <Link to={{ tab: "health" }}>{__("See Health", "crawlward")}</Link>;
+  switch (counting) {
+    case "working":
+      return <p>{__("No visitors from AI companies in this period.", "crawlward")}</p>;
+    case "off":
+      return (
+        <p>
+          {__("Counting is off, so we can't tell.", "crawlward")} <Link to={{ tab: "settings" }}>{__("Settings", "crawlward")}</Link>
+        </p>
+      );
+    case "broken":
+      return (
+        <p>
+          {__("Not counted: counting is broken.", "crawlward")} {health}
+        </p>
+      );
+    case "unconfirmed":
+      return (
+        <p>
+          {__("No visitors seen so far, but we could not test the counting.", "crawlward")} {health}
+        </p>
+      );
+  }
+}
+
+function View({ data: { meta, pages, visited, report_period } }: { data: PagesResponse }) {
   const max = Math.max(0, ...pages.map((page) => page.reads));
   /* translators: 1 and 2: dates such as "Dec 6" */
   const period = sprintf(__("%1$s to %2$s. Links open in a new tab.", "crawlward"), formatDay(report_period.from), formatDay(report_period.to));
@@ -75,7 +102,7 @@ function View({ data: { pages, visited, report_period } }: { data: PagesResponse
       <section className="cw-card">
         <h2>{__("Pages that received AI visitors", "crawlward")}</h2>
         {visited.length === 0 ? (
-          <p>{__("No visitors from AI companies in this period.", "crawlward")}</p>
+          <NoVisitors counting={meta.counting} />
         ) : (
           <DataTable
             caption={__("Pages that received AI visitors", "crawlward")}

@@ -52,3 +52,18 @@ it("no pages, no visitors", async () => {
   expect(screen.getByText("No AI bot read a page in this period.")).toBeInTheDocument();
   expect(screen.getByText("No visitors from AI companies in this period.")).toBeInTheDocument();
 });
+
+it.each([
+  ["off", "Counting is off, so we can't tell.", "Settings"],
+  ["broken", "Not counted: counting is broken.", "See Health"],
+  ["unconfirmed", "No visitors seen so far, but we could not test the counting.", "See Health"],
+] as const)("no visitors while counting is %s is not a measured zero", async (counting, text, link) => {
+  await show((o) => {
+    o.visited = [];
+    o.meta.counting = counting;
+  });
+  const section = screen.getByRole("heading", { name: "Pages that received AI visitors" }).closest("section")!;
+  expect(section).toHaveTextContent(text);
+  expect(section).not.toHaveTextContent("No visitors from AI companies");
+  expect(within(section).getByRole("link", { name: link })).toBeInTheDocument();
+});

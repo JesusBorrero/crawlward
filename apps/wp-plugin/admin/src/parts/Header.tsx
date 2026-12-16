@@ -16,14 +16,15 @@ const NAME: Record<Tab, () => string> = {
 export const tabName = (tab: Tab): string => NAME[tab]();
 
 export function Header({ tabs, current }: { tabs: boolean; current: Tab | null }) {
-  const { on } = useShared().enforcement;
+  const { on, allows_all } = useShared().enforcement;
+  const state = !on ? __("Only watching, nothing is blocked", "crawlward") : allows_all ? __("Your rules allow every bot", "crawlward") : __("Blocking is on", "crawlward");
   return (
     <header className="cw-header">
       <div className="cw-title">
         <h1>Crawlward</h1>
         {tabs && (
-          <p className={on ? "cw-state is-on" : "cw-state"}>
-            <span>{on ? __("Blocking is on", "crawlward") : __("Only watching, nothing is blocked", "crawlward")}</span>
+          <p className={on && !allows_all ? "cw-state is-on" : "cw-state"}>
+            <span>{state}</span>
             {current !== "rules" && <Link to={{ tab: "rules" }}>{__("Change", "crawlward")}</Link>}
           </p>
         )}

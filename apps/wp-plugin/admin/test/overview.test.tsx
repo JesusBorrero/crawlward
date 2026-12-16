@@ -10,7 +10,7 @@ const bytedance = suggestion({ operator_id: "bytedance", name: "ByteDance", reas
 
 async function show(change: (o: OverviewResponse) => void = () => {}) {
   const body = sample("overview", (o) => {
-    o.meta.enforcement = { on: false, dormant_rules: false };
+    o.meta.enforcement = { on: false, dormant_rules: false, allows_all: false };
     o.meta.data_since = "2026-11-01";
     o.suggestions = [suggestion(), bytedance];
     o.operators = [ratioRow(), ratioRow({ operator_id: "bytedance", name: "ByteDance", read: 455, state: "not_measurable", visits: null, ratio: null })];
@@ -33,7 +33,7 @@ it("says exactly what the main button blocks", async () => {
 it("claims nothing about bots it does not keep, or about old rules", async () => {
   await show((o) => {
     o.suggestions = [bytedance];
-    o.meta.enforcement = { on: false, dormant_rules: true };
+    o.meta.enforcement = { on: false, dormant_rules: true, allows_all: false };
   });
   expect(card()).toHaveTextContent("Blocks Bytespider.");
   expect(card()).not.toHaveTextContent("stay allowed");
@@ -42,10 +42,10 @@ it("claims nothing about bots it does not keep, or about old rules", async () =>
 
 it("blocks with one click and shows the next state", async () => {
   const { user, load } = await show();
-  const accept = vi.spyOn(api, "accept").mockResolvedValue({ suggestions: [bytedance], enforcement: { on: true, dormant_rules: false } });
+  const accept = vi.spyOn(api, "accept").mockResolvedValue({ suggestions: [bytedance], enforcement: { on: true, dormant_rules: false, allows_all: false } });
   load.mockResolvedValue(sample("overview", (o) => {
     o.suggestions = [bytedance];
-    o.meta.enforcement = { on: true, dormant_rules: false };
+    o.meta.enforcement = { on: true, dormant_rules: false, allows_all: false };
   }));
   await user.click(screen.getByRole("button", { name: "Block OpenAI training" }));
   expect(accept).toHaveBeenCalledWith("openai", { block: ["gptbot"] });
@@ -62,7 +62,7 @@ it('"Not now" hides the suggestion', async () => {
     o.operators = [ratioRow()];
   });
   load.mockResolvedValue(none);
-  const dismiss = vi.spyOn(api, "dismiss").mockResolvedValue({ suggestions: [], enforcement: { on: false, dormant_rules: false } });
+  const dismiss = vi.spyOn(api, "dismiss").mockResolvedValue({ suggestions: [], enforcement: { on: false, dormant_rules: false, allows_all: false } });
   await user.click(screen.getByRole("button", { name: "Not now" }));
   expect(dismiss).toHaveBeenCalledWith("openai");
   expect(screen.getByRole("status")).toHaveTextContent("Hidden for 90 days.");

@@ -627,6 +627,11 @@ $small: 782px;
   font-size: 12px;
 }
 
+// Stands in for the table head on phones.
+.cw-sort {
+  display: none;
+}
+
 .cw-days-table {
   td,
   th {
@@ -640,6 +645,13 @@ $small: 782px;
     gap: 12px;
   }
 
+  .cw-sort {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 12px 0;
+  }
+
   .cw-table[role="table"] {
     &,
     caption,
@@ -651,11 +663,7 @@ $small: 782px;
     }
 
     thead {
-      position: absolute;
-      overflow: hidden;
-      width: 1px;
-      height: 1px;
-      clip-path: inset(50%);
+      display: none; // Each cell says its column, and .cw-sort does the sorting.
     }
 
     tbody {

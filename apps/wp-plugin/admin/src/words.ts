@@ -130,6 +130,9 @@ export function checkText(check: CheckName, outcome: string): string {
 export const PLUGINS_WE_SET_UP = (): string =>
   __("If you use WP Rocket, LiteSpeed Cache, W3 Total Cache, WP Super Cache or WP Fastest Cache, we can set it up for you.", "crawlward");
 
+/** In a network of sites. */
+export const EXCLUDE_YOURSELF = (): string => __("In a network of sites we can't configure cache plugins. Exclude AI bots in the plugin's own settings.", "crawlward");
+
 /** The switches of the Settings tab, some of them also in setup. */
 export const SWITCHES: { id: "email_enabled" | "referral_tracking" | "registry_sync" | "usage_ping"; label: () => string; help: () => string }[] = [
   {

@@ -89,6 +89,7 @@ class AdminPageTest extends WP_UnitTestCase {
 			array(
 				'on'            => false,
 				'dormant_rules' => false,
+				'allows_all'    => false,
 			),
 			$start['enforcement']
 		);

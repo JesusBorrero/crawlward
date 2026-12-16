@@ -1,4 +1,5 @@
-import { screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
+import { useEffect } from "react";
 import { expect, it, vi } from "vitest";
 import { useShared } from "../src/app/shared.js";
 import { open } from "./kit.js";
@@ -41,7 +42,7 @@ it("the header follows the blocking state, and messages are announced", async ()
     return (
       <button
         onClick={() => {
-          setEnforcement({ on: true, dormant_rules: false });
+          setEnforcement({ on: true, dormant_rules: false, allows_all: false });
           say("Done.");
         }}
       >
@@ -54,4 +55,40 @@ it("the header follows the blocking state, and messages are announced", async ()
   await user.click(screen.getByRole("button", { name: "Go" }));
   expect(screen.getByText("Blocking is on")).toBeInTheDocument();
   expect(screen.getByRole("status")).toHaveTextContent("Done.");
+});
+
+it("blocking is on, but the rules block nothing: the header does not claim otherwise", () => {
+  window.crawlwardAdmin.enforcement = { on: true, dormant_rules: false, allows_all: true };
+  open(() => null);
+  expect(screen.getByText("Your rules allow every bot")).toBeInTheDocument();
+  expect(screen.queryByText("Blocking is on")).not.toBeInTheDocument();
+});
+
+it("the same message twice is announced twice", async () => {
+  const Screen = () => {
+    const { say } = useShared();
+    return <button onClick={() => say("Saved.")}>Go</button>;
+  };
+  const { user } = open(Screen);
+  await user.click(screen.getByRole("button", { name: "Go" }));
+  const first = screen.getByText("Saved.");
+  await user.click(screen.getByRole("button", { name: "Go" }));
+  expect(first).not.toBeInTheDocument();
+  expect(screen.getByText("Saved.")).toBeInTheDocument();
+});
+
+it("a message with a link stays until something else happens", () => {
+  vi.useFakeTimers();
+  try {
+    const Screen = () => {
+      const { say } = useShared();
+      useEffect(() => say("Blocked.", { label: "See the rule", to: { tab: "rules" } }), [say]);
+      return null;
+    };
+    open({ overview: Screen });
+    act(() => vi.advanceTimersByTime(60_000));
+    expect(screen.getByRole("link", { name: "See the rule" })).toBeInTheDocument();
+  } finally {
+    vi.useRealTimers();
+  }
 });

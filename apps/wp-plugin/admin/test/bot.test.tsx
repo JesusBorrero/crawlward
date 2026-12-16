@@ -66,3 +66,8 @@ it("a bot nobody knows", async () => {
   expect(screen.getByRole("link", { name: /All bots/ })).toHaveAttribute("href", expect.not.stringContaining("bot="));
   expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
 });
+
+it("the chart adds no stops for the keyboard: the table has the same numbers", async () => {
+  await show();
+  expect(screen.getByRole("group", { name: /Visits per day/ }).querySelectorAll("[tabindex]")).toHaveLength(0);
+});

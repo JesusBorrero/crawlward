@@ -18,12 +18,12 @@ const rules = (change: (r: RulesResponse) => void = () => {}) =>
     r.robots.conflicts = [];
     change(r);
   });
-const off = (r: RulesResponse) => (r.enforcement = { on: false, dormant_rules: false });
+const off = (r: RulesResponse) => (r.enforcement = { on: false, dormant_rules: false, allows_all: false });
 
 async function show(change?: (r: RulesResponse) => void) {
   const load = vi.spyOn(api, "rules").mockResolvedValue(rules(change));
   const save = vi.spyOn(api, "saveRules").mockResolvedValue(rules());
-  const enforcement = vi.spyOn(api, "enforcement").mockImplementation(async ({ on }) => rules((r) => (r.enforcement = { on, dormant_rules: false })));
+  const enforcement = vi.spyOn(api, "enforcement").mockImplementation(async ({ on }) => rules((r) => (r.enforcement = { on, dormant_rules: false, allows_all: false })));
   const result = open({ rules: Rules }, "&tab=rules");
   await screen.findByRole("heading", { name: "Start from" });
   return { ...result, load, save, enforcement };
@@ -276,4 +276,42 @@ it("llms.txt is switched at once, then tested, and keeps unsaved rules", async (
   expect(await screen.findByText("Your llms.txt is online.")).toBeInTheDocument();
   expect(button("Save rules")).toBeInTheDocument();
   expect(load).toHaveBeenCalledTimes(1);
+});
+
+it("a late llms.txt answer does not bring back the rules from before saving", async () => {
+  const { user, save } = await show((r) => {
+    off(r);
+    llms({ enabled: false })(r);
+  });
+  const tested = deferred<Awaited<ReturnType<typeof api.check>>>();
+  vi.spyOn(api, "saveSettings").mockResolvedValue(sample("settings-saved"));
+  vi.spyOn(api, "check").mockReturnValue(tested.promise);
+  save.mockResolvedValue(rules((r) => (r.policy.categories = { ...r.policy.categories, ai_search: "block" })));
+  await user.click(screen.getByRole("checkbox", { name: /Offer an llms\.txt/ }));
+  await user.click(button("Block AI search"));
+  await user.click(button("Save and start blocking"));
+  await waitFor(() => noButton("Save and start blocking"));
+  await tested.resolve({ outcome: "ours", health: sample("health", (h) => (h.llms = { enabled: true, mode: "virtual", conflicts: [], check: { result: "ours", http: 200, time: 1 } })) });
+  expect(screen.getByText("Your llms.txt is online.")).toBeInTheDocument();
+  expect(button("Block AI search")).toHaveAttribute("aria-pressed", "true");
+  expect(button("Pause blocking")).toBeInTheDocument();
+  expect(within(screen.getByRole("banner")).getByText("Blocking is on")).toBeInTheDocument();
+});
+
+it("the header follows also when the screen was left before the answer", async () => {
+  const { user, enforcement } = await show();
+  const paused = deferred<RulesResponse>();
+  enforcement.mockReturnValue(paused.promise);
+  await user.click(button("Pause blocking"));
+  await user.click(screen.getByRole("link", { name: "Health" }));
+  await paused.resolve(rules(off));
+  expect(screen.getByText("Only watching, nothing is blocked")).toBeInTheDocument();
+});
+
+it("removing an exception or discarding keeps the focus on the screen", async () => {
+  const { user } = await show((r) => (r.policy.overrides = { ccbot: "allow" }));
+  await user.click(button("Remove the exception for CCBot"));
+  await waitFor(() => expect(part("Exceptions for single bots")).toContainElement(document.activeElement as HTMLElement));
+  await user.click(button("Discard"));
+  await waitFor(() => expect(document.activeElement).not.toBe(document.body));
 });

@@ -48,12 +48,21 @@ class Setup {
 	 */
 	public static function maybe_open() {
 		$options = wp_load_alloptions();
-		if ( ! isset( $options[ self::MARKER ] ) || wp_doing_ajax() || wp_doing_cron() || ! current_user_can( Page::CAPABILITY ) ) {
+		if ( ! isset( $options[ self::MARKER ] ) || self::sending() || wp_doing_ajax() || wp_doing_cron() || ! current_user_can( Page::CAPABILITY ) ) {
 			return null;
 		}
 		delete_option( self::MARKER );
 		$fresh = time() - (int) $options[ self::MARKER ] <= self::LIFETIME;
 		return $fresh && ! isset( $_GET['activate-multi'] ) ? Page::url() : null; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only its presence matters.
+	}
+
+	/**
+	 * Whether this request sends a form, which a redirect would lose.
+	 *
+	 * @return bool
+	 */
+	private static function sending() {
+		return isset( $_SERVER['REQUEST_METHOD'] ) && 'GET' !== $_SERVER['REQUEST_METHOD'];
 	}
 
 	/**

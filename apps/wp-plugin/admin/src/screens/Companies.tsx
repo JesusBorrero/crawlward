@@ -7,6 +7,7 @@ import { useStats } from "../app/useStats.js";
 import { formatNumber } from "../format.js";
 import { ratioText } from "../logic/ratio.js";
 import { Access } from "../parts/Access.js";
+import { NoBotList } from "../parts/NoBotList.js";
 import { DataTable } from "../parts/DataTable.js";
 import type { Column } from "../parts/DataTable.js";
 import { Period } from "../parts/Period.js";
@@ -57,7 +58,8 @@ function Visits({ company }: { company: Company }) {
   );
 }
 
-function Table({ data: { meta, operators, suggestions }, reload }: { data: OperatorsResponse; reload: () => void }) {
+function Table({ data: { meta, bot_list, operators, suggestions }, reload }: { data: OperatorsResponse; reload: () => void }) {
+  if (!bot_list) return <NoBotList />;
   if (operators.length === 0) return <p>{__("No bots in this period. They show up here as they visit.", "crawlward")}</p>;
   const action = (company: Company) => {
     const suggestion = suggestions.find((s) => s.operator_id === company.operator_id);

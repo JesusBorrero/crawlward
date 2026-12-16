@@ -21,7 +21,7 @@ const answer = (result: Cache["selftest"]["result"], change: (cache: Cache) => v
 });
 
 const blocking = (r: RulesResponse) => {
-  r.enforcement = { on: true, dormant_rules: false };
+  r.enforcement = { on: true, dormant_rules: false, allows_all: false };
   r.policy_invalid = false;
   r.policy.overrides = {};
 };
@@ -35,14 +35,14 @@ async function show({ again = false, onboarding, rules = blocking }: Start = {})
   window.crawlwardAdmin.setupDone = again;
   vi.spyOn(api, "onboarding").mockResolvedValue(
     sample("onboarding", (o) => {
-      o.enforcement = { on: again, dormant_rules: false };
+      o.enforcement = { on: again, dormant_rules: false, allows_all: false };
       onboarding?.(o);
     }),
   );
   const loadRules = vi.spyOn(api, "rules").mockResolvedValue(sample("rules", rules));
   const complete = vi.spyOn(api, "completeSetup").mockResolvedValue(sample("onboarding"));
   const preset = vi.spyOn(api, "preset").mockResolvedValue(sample("rules", blocking));
-  const enforcement = vi.spyOn(api, "enforcement").mockResolvedValue(sample("rules", (r) => (r.enforcement = { on: false, dormant_rules: true })));
+  const enforcement = vi.spyOn(api, "enforcement").mockResolvedValue(sample("rules", (r) => (r.enforcement = { on: false, dormant_rules: true, allows_all: false })));
   const save = vi.spyOn(api, "saveSettings").mockResolvedValue(sample("settings-saved"));
   const result = open({ setup: SetupWizard, overview: () => <p>the overview</p> }, again ? "&view=setup" : "");
   await screen.findByRole("heading", { name: "Can we see every bot visit?" });
@@ -122,11 +122,17 @@ it("copies kept by the host", async () => {
   expect(await screen.findByText("Your host, Kinsta, keeps copies of your pages. Ask its support to exclude AI bots from the page cache.")).toBeInTheDocument();
 });
 
-it.each([
-  ["an unknown cause", () => {}],
-  ["a network of sites", (cache: Cache) => Object.assign(cache, { multisite_unsupported: true, adapters: [plugin()] })],
-])("copies, with %s: the numbers are too low, and which plugins we can set up", async (_, change) => {
-  check.mockResolvedValue(answer("cached", change));
+it("copies in a network of sites: promises nothing we can't do there", async () => {
+  check.mockResolvedValue(answer("cached", (cache) => Object.assign(cache, { multisite_unsupported: true, adapters: [plugin()] })));
+  await show();
+  expect(await screen.findByText(/The numbers are lower than reality/)).toBeInTheDocument();
+  expect(screen.getByText("In a network of sites we can't configure cache plugins. Exclude AI bots in the plugin's own settings.")).toBeInTheDocument();
+  expect(screen.queryByText(/we can set it up for you/)).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /Fix/ })).not.toBeInTheDocument();
+});
+
+it("copies, with an unknown cause: the numbers are too low, and which plugins we can set up", async () => {
+  check.mockResolvedValue(answer("cached"));
   await show();
   expect(await screen.findByText(/The numbers are lower than reality/)).toBeInTheDocument();
   expect(screen.getByText(/WP Rocket, LiteSpeed Cache/)).toBeInTheDocument();
@@ -142,7 +148,7 @@ it("a host that does not let the site visit itself is no fault", async () => {
 });
 
 it("another check still running: asks again three times, 3 seconds apart", async () => {
-  check.mockResolvedValue(answer("unknown"));
+  check.mockResolvedValue({ ...answer("cached"), outcome: "busy" });
   vi.useFakeTimers({ shouldAdvanceTime: true });
   await show();
   expect(await screen.findByText("Still checking…")).toBeInTheDocument();
@@ -282,10 +288,10 @@ it("again: choosing a starting point asks before exceptions go", async () => {
 it("again, while only watching: one choice for changing nothing, not two", async () => {
   const { user } = await show({
     again: true,
-    onboarding: (o) => (o.enforcement = { on: false, dormant_rules: false }),
+    onboarding: (o) => (o.enforcement = { on: false, dormant_rules: false, allows_all: false }),
     rules: (r) => {
       blocking(r);
-      r.enforcement = { on: false, dormant_rules: false };
+      r.enforcement = { on: false, dormant_rules: false, allows_all: false };
     },
   });
   await toRules(user);
@@ -317,4 +323,49 @@ it("again: the switches show what is saved, and closing changes nothing", async 
   expect(await screen.findByText("the overview")).toBeInTheDocument();
   expect(complete).not.toHaveBeenCalled();
   expect(save).not.toHaveBeenCalled();
+});
+
+it("a fix while another test is running waits for an answer of its own", async () => {
+  const before = answer("cached", (cache) => (cache.adapters = [plugin()]));
+  check.mockResolvedValueOnce(before).mockResolvedValueOnce({ ...before, outcome: "busy" });
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  const { user } = await show();
+  await screen.findByText("Some bot visits are hidden from us.");
+  await press(user, "Fix WP Super Cache");
+  expect(screen.queryByText(/That did not work yet/)).not.toBeInTheDocument();
+  await act(() => vi.advanceTimersByTimeAsync(3000));
+  expect(await screen.findByText("Fixed. Bot visits reach us now.")).toBeInTheDocument();
+});
+
+it("a fix whose test never gets its turn is not called a failure", async () => {
+  const before = answer("cached", (cache) => (cache.adapters = [plugin()]));
+  check.mockResolvedValueOnce(before).mockResolvedValue({ ...before, outcome: "busy" });
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  const { user } = await show();
+  await screen.findByText("Some bot visits are hidden from us.");
+  await press(user, "Fix WP Super Cache");
+  await act(() => vi.advanceTimersByTimeAsync(9500));
+  expect(await screen.findByText(/taking longer than usual/)).toBeInTheDocument();
+  expect(screen.queryByText(/That did not work yet/)).not.toBeInTheDocument();
+});
+
+it("a failed fix is not offered again after going on and back", async () => {
+  check.mockResolvedValue(answer("cached", (cache) => (cache.adapters = [plugin()])));
+  const { user } = await show();
+  await screen.findByText("Some bot visits are hidden from us.");
+  await press(user, "Fix WP Super Cache");
+  await screen.findByText(/That did not work yet/);
+  await toRules(user);
+  await press(user, "Back");
+  expect(screen.getByText(/That did not work yet/)).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /Fix/ })).not.toBeInTheDocument();
+});
+
+it("Skip opens the tabs even when the site can't save it", async () => {
+  const { user, complete } = await show();
+  complete.mockRejectedValue(new ApiError("crawlward_not_saved", "", 500));
+  await press(user, "Skip setup");
+  expect(await screen.findByText("the overview")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Health" })).toBeInTheDocument();
+  expect(screen.getByRole("status")).toHaveTextContent("Your site did not save that you skipped setup, so it may open again.");
 });

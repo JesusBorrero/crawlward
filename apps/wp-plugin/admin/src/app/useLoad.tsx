@@ -11,6 +11,8 @@ export interface Load<T> {
   reload: () => void;
   /** Shows the answer to a change. An older request still on its way no longer counts. */
   set: (data: T) => void;
+  /** Changes a part of what is shown now, which can be newer than when the request was sent. */
+  change: (part: (data: T) => T) => void;
 }
 
 /** Loads whenever `key` changes; the old data stays until the new one is there. */
@@ -38,7 +40,8 @@ export function useLoad<T>(key: string, load: () => Promise<T>): Load<T> {
     current.current++;
     setState({ data, error: null, busy: false });
   }, []);
-  return { ...state, reload, set };
+  const change = useCallback((part: (data: T) => T) => setState((now) => (now.data === null ? now : { ...now, data: part(now.data) })), []);
+  return { ...state, reload, set, change };
 }
 
 /** Outlines, the error, or the content (dimmed while newer data is on its way). */

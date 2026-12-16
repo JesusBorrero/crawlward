@@ -1,6 +1,7 @@
-import type { HealthResponse } from "@crawlward/shared";
+import type { CheckResponse, HealthResponse } from "@crawlward/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, ApiError } from "../api.js";
+import { ApiError } from "../api.js";
+import { testCache } from "../logic/cacheTest.js";
 
 export type CacheState = HealthResponse["cache"];
 export type CacheCheck =
@@ -10,10 +11,9 @@ export type CacheCheck =
   | { state: "failed"; error: ApiError }
   | { state: "done"; cache: CacheState };
 
-const MORE = 3;
-const PAUSE = 3000;
+const result = ({ outcome, health }: CheckResponse): CacheCheck => (outcome === "busy" ? { state: "slow" } : { state: "done", cache: health.cache });
 
-/** Tests once, by itself, whether bot visits reach us; while another test is running it asks again a few times. */
+/** Tests once, by itself, whether bot visits reach us. */
 export function useCacheCheck() {
   const [check, setCheck] = useState<CacheCheck>({ state: "checking", again: false });
   const run = useRef(0);
@@ -23,14 +23,7 @@ export function useCacheCheck() {
     const show = (next: CacheCheck) => mine === run.current && setCheck(next);
     show({ state: "checking", again: false });
     try {
-      for (let asked = 0; asked <= MORE; asked++) {
-        if (asked > 0) await new Promise((resolve) => setTimeout(resolve, PAUSE));
-        if (mine !== run.current) return;
-        const { outcome, health } = await api.check("cache");
-        if (outcome !== "unknown") return void show({ state: "done", cache: health.cache });
-        if (asked < MORE) show({ state: "checking", again: true });
-      }
-      show({ state: "slow" });
+      show(result(await testCache(() => show({ state: "checking", again: true }), () => mine === run.current)));
     } catch (thrown) {
       show({ state: "failed", error: thrown instanceof ApiError ? thrown : new ApiError("crawlward_internal", "", 0) });
     }
@@ -43,9 +36,9 @@ export function useCacheCheck() {
     };
   }, [start]);
 
-  const set = useCallback((cache: CacheState) => {
+  const set = useCallback((answer: CheckResponse) => {
     run.current++;
-    setCheck({ state: "done", cache });
+    setCheck(result(answer));
   }, []);
   return { check, start, set };
 }

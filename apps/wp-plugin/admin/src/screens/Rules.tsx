@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { api } from "../api.js";
 import { Link, useLeaveGuard } from "../app/route.js";
 import { useShared } from "../app/shared.js";
-import { useAction } from "../app/useAction.js";
+import { keepFocus, useAction } from "../app/useAction.js";
 import { Loaded, useLoad } from "../app/useLoad.js";
 import { formatList, formatNumber } from "../format.js";
 import { blocksNothing, knownFirst, lostExceptions, presetState, sameDraft, toDraft, toRequest, withPreset } from "../logic/draft.js";
@@ -30,7 +30,11 @@ export function Rules() {
   useEffect(() => {
     if (enforcement) setEnforcement(enforcement);
   }, [enforcement, setEnforcement]);
-  return <Loaded load={load}>{(rules) => <Form rules={rules} draft={draft} setDraft={setDraft} setRules={load.set} />}</Loaded>;
+  const show = (rules: RulesResponse) => {
+    setEnforcement(rules.enforcement); // Also when this screen is gone by now.
+    load.set(rules);
+  };
+  return <Loaded load={load}>{(rules) => <Form rules={rules} draft={draft} setDraft={setDraft} setRules={show} setLlms={(llms) => load.change((rules) => ({ ...rules, llms }))} />}</Loaded>;
 }
 
 interface FormProps {
@@ -38,9 +42,10 @@ interface FormProps {
   draft: Draft | null;
   setDraft: (draft: Draft | null) => void;
   setRules: (rules: RulesResponse) => void;
+  setLlms: (llms: RulesResponse["llms"]) => void;
 }
 
-function Form({ rules, draft: changed, setDraft, setRules }: FormProps) {
+function Form({ rules, draft: changed, setDraft, setRules, setLlms }: FormProps) {
   const { confirm } = useShared();
   const saving = useAction();
   const saved = toDraft(rules);
@@ -52,6 +57,10 @@ function Form({ rules, draft: changed, setDraft, setRules }: FormProps) {
   const start = async (name: PresetName) => {
     const lost = lostExceptions(draft);
     if (lost.length === 0 || (await confirm(lostQuestion(name, lost, bots)))) setDraft(withPreset(name, presets));
+  };
+  const discard = () => {
+    setDraft(null);
+    keepFocus(null); // The bar goes away with its buttons.
   };
   const save = (enforce: boolean) =>
     saving.run({
@@ -125,13 +134,13 @@ function Form({ rules, draft: changed, setDraft, setRules }: FormProps) {
         <Exceptions bots={bots} draft={draft} onChange={(overrides) => setDraft({ ...draft, overrides })} />
       </fieldset>
       <RobotsPart robots={rules.robots} on={enforcement.on} dirty={dirty} />
-      <LlmsPart llms={rules.llms} onChange={(llms) => setRules({ ...rules, llms })} />
+      <LlmsPart llms={rules.llms} onChange={setLlms} />
       {(dirty || policy_invalid) && (
         <div className="cw-savebar" role="region" aria-label={__("Save your rules", "crawlward")}>
           <strong>{dirty ? __("You have unsaved changes", "crawlward") : __("Save to replace the damaged rules", "crawlward")}</strong>
           <div className="cw-buttons">
             {dirty && (
-              <Button variant="tertiary" disabled={saving.busy} onClick={() => setDraft(null)}>
+              <Button variant="tertiary" disabled={saving.busy} onClick={discard}>
                 {__("Discard", "crawlward")}
               </Button>
             )}

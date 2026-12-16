@@ -1,6 +1,7 @@
 import { createEvent, fireEvent, screen, waitFor } from "@testing-library/react";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { Link, parseRoute, routeUrl, useLeaveGuard, useRoute } from "../src/app/route.js";
+import { useShared } from "../src/app/shared.js";
 import { open } from "./kit.js";
 
 const route = (query: string) => parseRoute(`?page=crawlward${query}`);
@@ -70,4 +71,29 @@ it("asks before unsaved changes are lost, on a link and on Back", async () => {
   expect(window.location.search).toContain("tab=rules");
   await user.click(screen.getByRole("button", { name: "Leave without saving" }));
   expect(where()).toBe("overview");
+});
+
+it("a link to where you already are does not ask", async () => {
+  const Dirty = () => {
+    useLeaveGuard(true);
+    return <p>dirty</p>;
+  };
+  const { user } = open({ rules: Dirty }, "&tab=rules");
+  await user.click(screen.getByRole("link", { name: "Rules" }));
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+});
+
+it("Back while a question is open answers it with no", async () => {
+  const answered = vi.fn();
+  const Asking = () => {
+    const { confirm } = useShared();
+    return <button onClick={async () => answered(await confirm({ title: "Sure?", body: "", confirmLabel: "Yes" }))}>ask</button>;
+  };
+  const { user } = open({ overview: Where, rules: Asking });
+  await user.click(screen.getByRole("link", { name: "Rules" }));
+  await user.click(screen.getByRole("button", { name: "ask" }));
+  expect(screen.getByRole("dialog")).toBeInTheDocument();
+  window.history.back();
+  await waitFor(() => expect(answered).toHaveBeenCalledWith(false));
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });

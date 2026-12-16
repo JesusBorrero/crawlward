@@ -72,7 +72,7 @@ for (const permalinks of ["pretty", "plain"]) {
       await expect(page.getByRole("heading", { name: /^OpenAI read/ })).toBeVisible();
       await open(page, "settings");
       const started = page.waitForEvent("download");
-      await page.getByRole("link", { name: "Bots (CSV)" }).click();
+      await page.getByRole("button", { name: "Bots (CSV)" }).click();
       const file = await started;
       expect(file.suggestedFilename()).toMatch(/^crawlward-bots-.*\.csv$/);
       expect((await readFile(await file.path(), "utf8")).startsWith("﻿day,bot_id,bot,")).toBe(true);

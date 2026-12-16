@@ -7,6 +7,7 @@ import type { CheckName } from "../api.js";
 import { useShared } from "../app/shared.js";
 import { useAction } from "../app/useAction.js";
 import { ago } from "../format.js";
+import { testCache } from "../logic/cacheTest.js";
 import { checkText } from "../words.js";
 import { ActionError } from "./ErrorView.js";
 import { Part } from "./Part.js";
@@ -29,7 +30,7 @@ export function HealthSection({ title, anchor, state, time, check, onChange, chi
   const { run, busy, error } = useAction();
   const start = (name: CheckName) =>
     run({
-      send: () => api.check(name),
+      send: () => (name === "cache" ? testCache() : api.check(name)),
       onDone: ({ outcome, health }) => {
         say(checkText(name, outcome));
         onChange(health);

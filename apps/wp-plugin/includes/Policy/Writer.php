@@ -165,15 +165,17 @@ class Writer {
 	/**
 	 * Whether blocking is on and, if not, whether blocking a single bot would bring back rules saved earlier.
 	 *
-	 * @return array{on: bool, dormant_rules: bool}
+	 * @return array{on: bool, dormant_rules: bool, allows_all: bool}
 	 */
 	public static function enforcement() {
 		$settings = Options::settings();
 		$on       = Options::enforcing( $settings );
 		$base     = Suggestion::base( get_option( Options::POLICY ), $on, Options::flag( $settings, 'rules_confirmed' ) );
+		$blocks   = $base['block_spoofed'] || in_array( 'block', $base['categories'], true ) || in_array( 'block', $base['overrides'], true );
 		return array(
 			'on'            => $on,
-			'dormant_rules' => ! $on && ( $base['block_spoofed'] || in_array( 'block', $base['categories'], true ) || in_array( 'block', $base['overrides'], true ) ),
+			'dormant_rules' => ! $on && $blocks,
+			'allows_all'    => $on && ! $blocks,
 		);
 	}
 

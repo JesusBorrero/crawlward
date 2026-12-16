@@ -32,7 +32,7 @@ function describe({ day, counts }: Day): string {
       sprintf(__("%s: not updated yet", "crawlward"), formatDay(day));
 }
 
-/** Visits per day, stacked. The table below it has the same numbers. */
+/** Visits per day, stacked. The table below it has the same numbers, so the days are no stops for the keyboard. */
 export function DailyChart({ series }: { series: Day[] }) {
   const [at, setAt] = useState<number | null>(null);
   const top = ceiling(Math.max(...series.map(total)));
@@ -59,10 +59,7 @@ export function DailyChart({ series }: { series: Day[] }) {
               className={day.counts ? "cw-day" : "cw-day is-missing"}
               role="img"
               aria-label={describe(day)}
-              tabIndex={0}
               onMouseEnter={() => setAt(i)}
-              onFocus={() => setAt(i)}
-              onBlur={() => setAt(null)}
             >
               <Stack counts={day.counts} top={top} />
               {at === i && <Tip day={day} end={i > last / 2} />}

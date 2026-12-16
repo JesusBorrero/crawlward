@@ -1,7 +1,7 @@
 import type { AdminBotRow, BotsResponse } from "@crawlward/shared";
 import { screen, waitFor, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
-import { api } from "../src/api.js";
+import { api, ApiError } from "../src/api.js";
 import { Bots } from "../src/screens/Bots.js";
 import { open } from "./kit.js";
 import { sample } from "./samples.js";
@@ -63,7 +63,7 @@ it("rules: says which rule decides, and how to go back to it", async () => {
 });
 
 it("while only watching there is only Block, which turns blocking on", async () => {
-  const { user } = await show((o) => (o.meta.enforcement = { on: false, dormant_rules: true }));
+  const { user } = await show((o) => (o.meta.enforcement = { on: false, dormant_rules: true, allows_all: false }));
   const row = screen.getByRole("row", { name: /GPTBot/ });
   expect(within(row).queryByRole("button", { name: /Allow/ })).not.toBeInTheDocument();
   const botRule = vi.spyOn(api, "botRule").mockResolvedValue(sample("rules"));
@@ -89,4 +89,27 @@ it("without a bot list", async () => {
   await show((o) => (o.bots = []));
   expect(screen.getByText(/no usable bot list/)).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "See Health" })).toBeInTheDocument();
+});
+
+it("blocking was paused elsewhere: says so and loads the present state", async () => {
+  const { user, load } = await show();
+  vi.spyOn(api, "botRule").mockRejectedValue(new ApiError("crawlward_not_blocking", "", 409));
+  load.mockResolvedValue(sample("bots", (o) => {
+    o.bots = LIST;
+    o.meta.enforcement = { on: false, dormant_rules: true, allows_all: false };
+  }));
+  await user.click(screen.getByRole("button", { name: "Allow GPTBot" }));
+  expect(await screen.findByText("Only watching, nothing is blocked")).toBeInTheDocument();
+  expect(load).toHaveBeenCalledTimes(2);
+  expect(screen.getByRole("status")).toHaveTextContent("Nothing is blocked right now");
+});
+
+it("on a phone, where the table has no head, a list sorts it", async () => {
+  const { user } = await show();
+  await user.selectOptions(screen.getByRole("combobox", { name: "Sort by" }), "Bot");
+  expect(names()).toEqual(["Googlebot", "GPTBot"]);
+  await user.selectOptions(screen.getByRole("combobox", { name: "Sort by" }), "Company");
+  expect(names()).toEqual(["Googlebot", "GPTBot"]);
+  await user.click(screen.getByRole("button", { name: "Reverse the order" }));
+  expect(names()).toEqual(["GPTBot", "Googlebot"]);
 });

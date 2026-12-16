@@ -1,4 +1,4 @@
-import type { OnboardingResponse, PresetName, RulesResponse } from "@crawlward/shared";
+import type { CheckResponse, OnboardingResponse, PresetName, RulesResponse } from "@crawlward/shared";
 import { Button, ToggleControl } from "@wordpress/components";
 import { __, sprintf } from "@wordpress/i18n";
 import { useEffect, useId, useRef, useState } from "react";
@@ -33,11 +33,21 @@ async function load(again: boolean): Promise<Start> {
 }
 
 export function SetupWizard() {
-  const { setupDone, finishSetup } = useShared();
+  const { setupDone, finishSetup, say } = useShared();
   const [again] = useState(setupDone);
   const start = useLoad("setup", () => load(again));
   const leaving = useAction();
-  const skip = () => (again ? finishSetup() : leaving.run({ send: api.completeSetup, onDone: finishSetup }));
+  // Where the site can't save anything, setup must not be the only screen there is.
+  const skip = () =>
+    again
+      ? finishSetup()
+      : leaving.run({
+          send: () => api.completeSetup().then(() => true, () => false),
+          onDone: (kept) => {
+            finishSetup();
+            if (!kept) say(__("Your site did not save that you skipped setup, so it may open again.", "crawlward"));
+          },
+        });
   return (
     <div className="cw-setup">
       <Loaded load={start}>{(data) => <Steps {...data} again={again} />}</Loaded>
@@ -45,7 +55,6 @@ export function SetupWizard() {
         <Button variant="link" disabled={leaving.busy} onClick={skip}>
           {again ? __("Close setup", "crawlward") : __("Skip setup", "crawlward")}
         </Button>
-        <ActionError error={leaving.error} />
       </div>
     </div>
   );
@@ -54,6 +63,11 @@ export function SetupWizard() {
 function Steps({ onboarding, rules: before, again }: Start & { again: boolean }) {
   const { setEnforcement, confirm, finishSetup } = useShared();
   const cache = useCacheCheck();
+  const [tried, setTried] = useState(false);
+  const fixed = (answer: CheckResponse) => {
+    if (answer.outcome !== "busy") setTried(true);
+    cache.set(answer);
+  };
   const { run, busy, error } = useAction();
   const [step, show] = useState<Step>(1);
   const [moved, setMoved] = useState(false);
@@ -102,7 +116,7 @@ function Steps({ onboarding, rules: before, again }: Start & { again: boolean })
       return (
         <StepCard key={1} step={1} moved={moved} title={__("Can we see every bot visit?", "crawlward")}>
           <p>{__("We visit a few of your pages the way an AI bot would, to find out whether such visits reach us.", "crawlward")}</p>
-          <SetupCheck check={cache.check} retry={cache.start} onChange={cache.set} />
+          <SetupCheck check={cache.check} retry={cache.start} tried={tried} onFixed={fixed} />
           <div className="cw-buttons">
             <Button variant="primary" onClick={() => setStep(2)}>
               {__("Continue", "crawlward")}

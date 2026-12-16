@@ -1,7 +1,7 @@
 import { PRESETS } from "../../src/policy.js";
 
 const rule = { action: "block", reason: "category", override: null };
-const enforcement = { on: true, dormant_rules: false };
+const enforcement = { on: true, dormant_rules: false, allows_all: false };
 const period = { from: "2026-12-06", to: "2026-12-12" };
 const meta = { period: { ...period, days: 7 }, updated_at: 1765512000, data_since: "2026-12-01", counting: "working", enforcement };
 const ratio = { operator_id: "openai", name: "OpenAI", read: 1240, blocked: 0, visits: 3, ratio: 413.3333, state: "ratio", search_excluded: false, since: null };
@@ -48,7 +48,7 @@ export const ADMIN_SAMPLES = {
     coverage: { result: "ok", time: 1765512000 }, warnings: health.warnings,
   },
   operators: {
-    meta, ratio_period: period, suggestions: [],
+    meta, ratio_period: period, bot_list: true, suggestions: [],
     operators: [{
       operator_id: "openai", name: "OpenAI", grouped: false, ai_visits: 8, search_visits: 0, fake: 2, blocked: 1, policy: "mixed",
       bots: [{ id: "gptbot", name: "GPTBot", category: "training", robots_only: false, in_registry: true, visits: 8, rule }], ratio,

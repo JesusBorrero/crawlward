@@ -19,7 +19,7 @@ it("access is a word, and never says blocked while only watching", async () => {
 });
 
 it("not blocking", async () => {
-  await show((o) => (o.meta.enforcement = { on: false, dormant_rules: false }));
+  await show((o) => (o.meta.enforcement = { on: false, dormant_rules: false, allows_all: false }));
   expect(screen.getByRole("row", { name: /OpenAI/ })).toHaveTextContent("Not blocking");
 });
 
@@ -52,4 +52,11 @@ it("nobody came", async () => {
   await show((o) => (o.operators = []));
   expect(screen.getByText(/No bots in this period/)).toBeInTheDocument();
   expect(screen.queryByText(/Open a company/)).not.toBeInTheDocument();
+});
+
+it("without a bot list: says so instead of asking to wait", async () => {
+  await show((o) => (o.bot_list = false));
+  expect(screen.getByText("There is no usable bot list, so no bot is recognised.")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "See Health" })).toBeInTheDocument();
+  expect(screen.queryByRole("table")).not.toBeInTheDocument();
 });

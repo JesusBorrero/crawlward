@@ -27,26 +27,28 @@ export function App({ screens }: { screens: Screens }) {
   const [route, setRoute] = useState<Route>(() => parseRoute(window.location.search));
   const [enforcement, setEnforcement] = useState(() => boot().enforcement);
   const [setupDone, setSetupDone] = useState(() => boot().setupDone);
-  const [message, setMessage] = useState<{ text: string; link?: MessageLink | undefined } | null>(null);
+  const [message, setMessage] = useState<{ id: number; text: string; link?: MessageLink | undefined } | null>(null);
   const [dialog, setDialog] = useState<{ question: Question; answer: (yes: boolean) => void } | null>(null);
   const dirty = useRef(false);
+  const pending = useRef<((yes: boolean) => void) | null>(null);
   const shown = useRef(route);
   shown.current = route;
 
   const setDirty = useCallback((value: boolean) => {
     dirty.current = value;
   }, []);
-  const say = useCallback((text: string, link?: MessageLink) => setMessage({ text, link }), []);
+  const say = useCallback((text: string, link?: MessageLink) => setMessage((last) => ({ id: (last?.id ?? 0) + 1, text, link })), []);
   const confirm = useCallback(
     (question: Question) =>
       new Promise<boolean>((resolve) => {
-        setDialog({
-          question,
-          answer: (yes) => {
-            setDialog(null);
-            resolve(yes);
-          },
-        });
+        pending.current?.(false); // Only one question at a time.
+        const answer = (yes: boolean) => {
+          pending.current = null;
+          setDialog(null);
+          resolve(yes);
+        };
+        pending.current = answer;
+        setDialog({ question, answer });
       }),
     [],
   );
@@ -56,7 +58,8 @@ export function App({ screens }: { screens: Screens }) {
   }, []);
   const navigate = useCallback(
     async (to: Partial<Route>) => {
-      if (dirty.current && !(await confirm(unsaved()))) return;
+      const leaves = routeUrl(follow(shown.current, to)) !== routeUrl(shown.current);
+      if (leaves && dirty.current && !(await confirm(unsaved()))) return;
       go(follow(shown.current, to));
     },
     [confirm, go],
@@ -69,6 +72,7 @@ export function App({ screens }: { screens: Screens }) {
   useEffect(() => {
     const onBack = async () => {
       const target = parseRoute(window.location.search);
+      pending.current?.(false);
       if (!dirty.current) return setRoute(target);
       window.history.pushState(null, "", routeUrl(shown.current)); // Stay until the answer is known.
       if (await confirm(unsaved())) go(target);
@@ -78,7 +82,7 @@ export function App({ screens }: { screens: Screens }) {
   }, [confirm, go]);
 
   useEffect(() => {
-    if (!message) return undefined;
+    if (!message || message.link) return undefined; // A link needs time to be reached.
     const timer = setTimeout(() => setMessage(null), MESSAGE_SECONDS * 1000);
     return () => clearTimeout(timer);
   }, [message]);
@@ -95,6 +99,7 @@ export function App({ screens }: { screens: Screens }) {
       return;
     }
     window.scrollTo?.(0, 0);
+    setMessage((last) => (last?.link ? null : last));
     if (document.activeElement === document.body) screen.current?.focus(); // The link that led here is gone.
   }, [place, view]);
 
@@ -113,7 +118,7 @@ export function App({ screens }: { screens: Screens }) {
       </div>
       <div className="cw-message" role="status">
         {message && (
-          <p>
+          <p key={message.id}>
             {message.text} {message.link && <Link to={message.link.to}>{message.link.label}</Link>}
           </p>
         )}

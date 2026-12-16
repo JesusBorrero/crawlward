@@ -8,6 +8,7 @@ import { useAction } from "../app/useAction.js";
 import { repair } from "../logic/repair.js";
 import type { Repair } from "../logic/repair.js";
 import { isSeeHealth, SECTION, warningText } from "../logic/warnings.js";
+import { checkText } from "../words.js";
 import { ActionError } from "./ErrorView.js";
 
 /** One problem: what it means and what to do, with a button where we can do it ourselves. */
@@ -18,9 +19,9 @@ export function WarningNote({ warning, onFixed, children }: { warning: AdminWarn
   const start = (what: Repair) =>
     run({
       send: () => repair(what),
-      onDone: (health) => {
+      onDone: ({ outcome, health }) => {
         const still = health.warnings.some(({ code }) => code === warning.code);
-        say(still ? __("Checked: the problem is still there.", "crawlward") : __("Checked: this works now.", "crawlward"));
+        say(outcome === "busy" ? checkText("cache", outcome) : still ? __("Checked: the problem is still there.", "crawlward") : __("Checked: this works now.", "crawlward"));
         onFixed(health);
       },
     });

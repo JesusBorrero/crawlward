@@ -1,31 +1,25 @@
+import type { CheckResponse } from "@crawlward/shared";
 import { Button } from "@wordpress/components";
 import { __ } from "@wordpress/i18n";
-import { useState } from "react";
 import { useAction } from "../app/useAction.js";
 import type { CacheCheck, CacheState } from "../app/useCacheCheck.js";
 import { repair } from "../logic/repair.js";
 import { cachedAdvice, reason } from "../logic/warnings.js";
-import { CHECK_RESULT, COUNTING_RESULT, PLUGINS_WE_SET_UP } from "../words.js";
+import { CHECK_RESULT, COUNTING_RESULT, EXCLUDE_YOURSELF, PLUGINS_WE_SET_UP } from "../words.js";
 import { ActionError, ErrorView } from "./ErrorView.js";
 
 interface Props {
   check: CacheCheck;
   retry: () => void;
-  onChange: (cache: CacheState) => void;
+  /** Whether we already did what we can do: the same fix is not offered twice. */
+  tried: boolean;
+  onFixed: (answer: CheckResponse) => void;
 }
 
 /** First step of setup: what the test found, and the repair when we can do it. */
-export function SetupCheck({ check, retry, onChange }: Props) {
-  const [tried, setTried] = useState(false);
+export function SetupCheck({ check, retry, tried, onFixed }: Props) {
   const { run, busy, error } = useAction();
-  const fix = () =>
-    run({
-      send: () => repair("cache_switch"),
-      onDone: ({ cache }) => {
-        setTried(true);
-        onChange(cache);
-      },
-    });
+  const fix = () => run({ send: () => repair("cache_switch"), onDone: onFixed });
   return (
     <div className="cw-result" aria-live="polite" aria-busy={check.state === "checking" || busy}>
       <Result check={check} retry={retry} tried={tried} fix={fix} busy={busy} />
@@ -34,7 +28,7 @@ export function SetupCheck({ check, retry, onChange }: Props) {
   );
 }
 
-function Result({ check, retry, tried, fix, busy }: Omit<Props, "onChange"> & { tried: boolean; fix: () => void; busy: boolean }) {
+function Result({ check, retry, tried, fix, busy }: Omit<Props, "onFixed"> & { fix: () => void; busy: boolean }) {
   switch (check.state) {
     case "checking":
       return (
@@ -95,7 +89,7 @@ function Found({ cache, tried, fix, busy }: { cache: CacheState; tried: boolean;
               </Button>
             </>
           )}
-          {!repairable && hosts.length === 0 && <p>{PLUGINS_WE_SET_UP()}</p>}
+          {!repairable && hosts.length === 0 && <p>{multisite_unsupported ? EXCLUDE_YOURSELF() : PLUGINS_WE_SET_UP()}</p>}
         </>
       )}
     </>

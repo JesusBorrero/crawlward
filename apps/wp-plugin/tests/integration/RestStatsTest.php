@@ -169,6 +169,7 @@ class RestStatsTest extends RestCase {
 					'enforcement' => array(
 						'on'            => false,
 						'dormant_rules' => false,
+						'allows_all'    => false,
 					),
 				),
 				$this->screen( $name, array( 'days' => '30' ) )['meta']
@@ -428,7 +429,9 @@ class RestStatsTest extends RestCase {
 
 	public function test_without_registry() {
 		$this->fill();
+		$this->assertTrue( $this->screen( 'operators' )['bot_list'] );
 		delete_option( Options::REGISTRY_INDEX );
+		$this->assertFalse( $this->screen( 'operators' )['bot_list'] );
 		foreach ( self::SCREENS as $name ) {
 			$this->screen( $name );
 		}

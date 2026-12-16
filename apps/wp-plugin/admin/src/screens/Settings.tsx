@@ -1,13 +1,15 @@
 import type { SettingsPatchRequest, SettingsResponse } from "@crawlward/shared";
-import { SelectControl, ToggleControl } from "@wordpress/components";
+import { Button, SelectControl, ToggleControl } from "@wordpress/components";
 import { __, _n, sprintf } from "@wordpress/i18n";
-import { useState } from "react";
-import { api, downloadUrl } from "../api.js";
+import { useRef, useState } from "react";
+import { api, download } from "../api.js";
+import type { FileName } from "../api.js";
 import { Link } from "../app/route.js";
 import { useShared } from "../app/shared.js";
 import { useAction } from "../app/useAction.js";
 import { Loaded, useLoad } from "../app/useLoad.js";
 import { formatNumber } from "../format.js";
+import { saveFile } from "../logic/copy.js";
 import { ActionError } from "../parts/ErrorView.js";
 import { Part } from "../parts/Part.js";
 import { SWITCHES } from "../words.js";
@@ -16,6 +18,13 @@ const DAYS = [7, 14, 30, 60, 90];
 
 export function Settings() {
   const load = useLoad("settings", api.settings);
+  // One after the other: the server writes all settings at once, so two changes at the same time could undo each other.
+  const last = useRef<Promise<unknown>>(Promise.resolve());
+  const send = (patch: SettingsPatchRequest) => {
+    const mine = last.current.then(() => api.saveSettings(patch));
+    last.current = mine.catch(() => {});
+    return mine;
+  };
   return (
     <Loaded load={load}>
       {(settings) => (
@@ -23,9 +32,9 @@ export function Settings() {
           <Part title={__("Settings", "crawlward")}>
             <p>{__("Every change here is saved at once.", "crawlward")}</p>
             {SWITCHES.map((name) => (
-              <Switch key={name.id} {...name} settings={settings} onChange={load.set} />
+              <Switch key={name.id} {...name} settings={settings} send={send} onChange={load.set} />
             ))}
-            <Days settings={settings} onChange={load.set} />
+            <Days settings={settings} send={send} onChange={load.set} />
           </Part>
           <Downloads />
           <Part title={__("Setup", "crawlward")}>
@@ -42,28 +51,30 @@ export function Settings() {
 
 interface FieldProps {
   settings: SettingsResponse;
+  send: typeof api.saveSettings;
   onChange: (settings: SettingsResponse) => void;
 }
 
-function useSave(onChange: FieldProps["onChange"]) {
+function useSave({ send, onChange }: FieldProps) {
   const { run, busy, error } = useAction();
-  const save = (patch: SettingsPatchRequest) => run({ send: () => api.saveSettings(patch), done: __("Saved.", "crawlward"), onDone: ({ settings }) => onChange(settings) });
+  const save = (patch: SettingsPatchRequest) => run({ send: () => send(patch), done: __("Saved.", "crawlward"), onDone: ({ settings }) => onChange(settings) });
   return { save, busy, error };
 }
 
-function Switch({ id, label, help, settings, onChange }: (typeof SWITCHES)[number] & FieldProps) {
-  const { save, busy, error } = useSave(onChange);
+function Switch({ id, label, help, ...field }: (typeof SWITCHES)[number] & FieldProps) {
+  const { save, busy, error } = useSave(field);
   return (
     <div className="cw-setting">
-      <ToggleControl label={label()} help={help()} checked={settings[id]} disabled={busy} onChange={(on) => save({ [id]: on })} __nextHasNoMarginBottom />
+      <ToggleControl label={label()} help={help()} checked={field.settings[id]} disabled={busy} onChange={(on) => save({ [id]: on })} __nextHasNoMarginBottom />
       <ActionError error={error} />
     </div>
   );
 }
 
-function Days({ settings: { retention_days: current }, onChange }: FieldProps) {
+function Days(field: FieldProps) {
+  const { retention_days: current } = field.settings;
   const { confirm } = useShared();
-  const { save, busy, error } = useSave(onChange);
+  const { save, busy, error } = useSave(field);
   /* translators: %s: number of days */
   const text = (days: number) => sprintf(_n("%s day", "%s days", days, "crawlward"), formatNumber(days));
   const choose = async (days: number) => {
@@ -105,7 +116,10 @@ function DayField({ label, value, onChange }: { label: string; value: string; on
 function Downloads() {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
-  const reversed = from !== "" && to !== "" && from > to;
+  const { run, busy, error } = useAction();
+  const today = new Intl.DateTimeFormat("en-CA").format(); // YYYY-MM-DD
+  const problem = from !== "" && to !== "" && from > to ? __("The first day is after the last one.", "crawlward") : from > today ? __("The first day is in the future.", "crawlward") : null;
+  const start = (file: FileName) => run({ send: () => download(file, { from, to }), onDone: ({ content, name }) => saveFile(content, name) });
   const files = [
     ["bots", __("Bots (CSV)", "crawlward")],
     ["pages", __("Pages (CSV)", "crawlward")],
@@ -118,24 +132,18 @@ function Downloads() {
         <DayField label={__("From", "crawlward")} value={from} onChange={setFrom} />
         <DayField label={__("To", "crawlward")} value={to} onChange={setTo} />
       </div>
-      {reversed ? (
-        <p role="alert">{__("The first day is after the last one.", "crawlward")}</p>
+      {problem ? (
+        <p role="alert">{problem}</p>
       ) : (
         <div className="cw-buttons">
           {files.map(([file, label]) => (
-            <a
-              key={file}
-              className="button"
-              href={downloadUrl(file, { from, to })}
-              onClick={(event) => {
-                event.currentTarget.href = downloadUrl(file, { from, to }); // With the session key of this moment.
-              }}
-            >
+            <Button key={file} variant="secondary" disabled={busy} onClick={() => start(file)}>
               {label}
-            </a>
+            </Button>
           ))}
         </div>
       )}
+      <ActionError error={error} />
     </Part>
   );
 }

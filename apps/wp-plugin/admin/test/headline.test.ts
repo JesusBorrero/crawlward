@@ -82,7 +82,7 @@ it("the 7-day view does not start learning again", () => {
 it("all is well only when it was measured", () => {
   const well = "None of these companies takes much more than it gives.";
   expect(text()).toEqual({ kind: "plain", title: "OpenAI reads you most: 320 pages, and it sent 41 visitors.", detail: well });
-  expect(text((o) => (o.meta.counting = "broken")).detail).toBeNull();
+  expect(text((o) => (o.meta.counting = "broken")).detail).not.toBe(well);
   expect(text((o) => o.operators.push(ratioRow({ operator_id: "bytedance", state: "not_measurable", visits: null, ratio: null }))).detail).toBeNull();
 });
 
@@ -98,4 +98,8 @@ it("words the plain numbers by what is known", () => {
 it("unidentified bots are not a company", () => {
   expect(text((o) => o.operators.unshift(ratioRow({ operator_id: "unknown", name: "Unknown", read: 900, state: "not_measurable", visits: null, ratio: null }))).title).toContain("OpenAI");
   expect(text((o) => (o.operators = [ratioRow({ operator_id: "unknown", state: "not_measurable", visits: null, ratio: null })])).title).toBe("AI bots read 212 pages.");
+});
+
+it("visitors may be missing while counting is broken", () => {
+  expect(text((o) => (o.meta.counting = "broken")).detail).toBe("Some visitors may be missing, because counting is broken. Health says more.");
 });

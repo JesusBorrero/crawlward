@@ -60,6 +60,7 @@ function plain({ operators, totals, meta }: OverviewResponse): Pick<Headline, "t
         sprintf(__("%1$s reads you most: %2$s.", "crawlward"), first.name, pages(first.read));
   // Said only when it was measured for everyone in the table.
   const fair = meta.counting === "working" && operators.length > 0 && operators.every((row) => row.state === "ratio" && row.ratio !== null && row.ratio < MUCH);
+  if (known && meta.counting === "broken") return { title, detail: __("Some visitors may be missing, because counting is broken. Health says more.", "crawlward") };
   return { title, detail: fair ? __("None of these companies takes much more than it gives.", "crawlward") : null };
 }
 

@@ -2,8 +2,9 @@ import type { SettingsResponse } from "@crawlward/shared";
 import { screen, waitFor, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { api, ApiError } from "../src/api.js";
+import * as copy from "../src/logic/copy.js";
 import { Settings } from "../src/screens/Settings.js";
-import { open } from "./kit.js";
+import { deferred, open } from "./kit.js";
 import { sample } from "./samples.js";
 
 async function show(change?: (s: SettingsResponse) => void) {
@@ -64,14 +65,20 @@ it("a shorter time deletes for good, so it asks; a longer one does not", async (
 });
 
 it("downloads: everything, or from one day to another", async () => {
+  const saved = vi.spyOn(copy, "saveFile").mockImplementation(() => {});
+  const fetch = vi.spyOn(window, "fetch").mockImplementation(async () => new Response("day", { headers: { "content-disposition": 'attachment; filename="crawlward-bots-2026-12-12.csv"' } }));
   const { user } = await show();
-  const link = () => new URL(screen.getByRole("link", { name: "Bots (CSV)" }).getAttribute("href")!);
-  expect(link().pathname).toMatch(/\/export\/bots$/);
-  expect(link().searchParams.has("from")).toBe(false);
-  await user.type(screen.getByLabelText("From"), "2026-12-01");
-  await user.type(screen.getByLabelText("To"), "2026-12-10");
-  expect(link().searchParams.get("from")).toBe("2026-12-01");
-  expect(link().searchParams.get("to")).toBe("2026-12-10");
+  const asked = () => new URL(fetch.mock.lastCall![0] as string);
+  await user.click(screen.getByRole("button", { name: "Bots (CSV)" }));
+  await waitFor(() => expect(saved).toHaveBeenCalledWith(expect.any(Blob), "crawlward-bots-2026-12-12.csv"));
+  expect(asked().pathname).toMatch(/\/export\/bots$/);
+  expect(asked().searchParams.has("from")).toBe(false);
+  await user.type(screen.getByLabelText("From"), "2025-12-01");
+  await user.type(screen.getByLabelText("To"), "2025-12-10");
+  await user.click(screen.getByRole("button", { name: "Bots (CSV)" }));
+  await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+  expect(asked().searchParams.get("from")).toBe("2025-12-01");
+  expect(asked().searchParams.get("to")).toBe("2025-12-10");
 });
 
 it("reversed days are refused before any request", async () => {
@@ -79,10 +86,35 @@ it("reversed days are refused before any request", async () => {
   await user.type(screen.getByLabelText("From"), "2026-12-10");
   await user.type(screen.getByLabelText("To"), "2026-12-01");
   expect(screen.getByRole("alert")).toHaveTextContent("The first day is after the last one.");
-  expect(screen.queryByRole("link", { name: "Bots (CSV)" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Bots (CSV)" })).not.toBeInTheDocument();
 });
 
 it("runs setup again", async () => {
   await show();
   expect(screen.getByRole("link", { name: "Run setup again" })).toHaveAttribute("href", expect.stringContaining("view=setup"));
+});
+
+it("two quick changes are saved one after the other", async () => {
+  const { user, save } = await show();
+  const first = deferred<Awaited<ReturnType<typeof api.saveSettings>>>();
+  save.mockReturnValueOnce(first.promise);
+  await user.click(screen.getByRole("checkbox", { name: "Weekly email" }));
+  await user.click(screen.getByRole("checkbox", { name: "Send anonymous usage numbers" }));
+  expect(save).toHaveBeenCalledTimes(1);
+  await first.resolve(sample("settings-saved"));
+  await waitFor(() => expect(save).toHaveBeenLastCalledWith({ usage_ping: true }));
+});
+
+it("a first day in the future is refused before any request", async () => {
+  const { user } = await show();
+  await user.type(screen.getByLabelText("From"), "2999-01-01");
+  expect(screen.getByRole("alert")).toHaveTextContent("The first day is in the future.");
+});
+
+it("a download that fails says so here, and the page stays", async () => {
+  const fetch = vi.spyOn(window, "fetch").mockResolvedValue(new Response(JSON.stringify({ code: "rest_cookie_invalid_nonce", message: "", data: { status: 403 } }), { status: 403 }));
+  const { user } = await show();
+  await user.click(screen.getByRole("button", { name: "Bots (CSV)" }));
+  expect(await screen.findByText("Your session has ended.")).toBeInTheDocument();
+  expect(fetch).toHaveBeenCalledTimes(1);
 });

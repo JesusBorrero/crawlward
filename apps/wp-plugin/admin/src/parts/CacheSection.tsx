@@ -7,7 +7,7 @@ import { useAction } from "../app/useAction.js";
 import { ago, formatList, formatNumber } from "../format.js";
 import { repair } from "../logic/repair.js";
 import { cachedAdvice } from "../logic/warnings.js";
-import { CHECK_RESULT } from "../words.js";
+import { CHECK_RESULT, checkText, EXCLUDE_YOURSELF } from "../words.js";
 import { ActionError } from "./ErrorView.js";
 import { HealthSection } from "./HealthSection.js";
 
@@ -41,7 +41,7 @@ export function CacheSection({ cache, onChange }: { cache: Cache; onChange: (hea
         </details>
       )}
       {cache.multisite_unsupported ? (
-        <p>{__("In a network of sites we can't configure cache plugins. Exclude AI bots in the plugin's own settings.", "crawlward")}</p>
+        <p>{EXCLUDE_YOURSELF()}</p>
       ) : (
         <Switch cache={cache} onChange={onChange} />
       )}
@@ -86,10 +86,10 @@ function Switch({ cache: { enabled, adapters }, onChange }: { cache: Cache; onCh
       send: async () => {
         if (on) return repair("cache_switch");
         await api.saveSettings({ cache_autoconfig: false });
-        return api.health();
+        return { outcome: "off", health: await api.health() };
       },
-      onDone: (health) => {
-        say(on ? CHECK_RESULT[health.cache.selftest.result]() : __("Saved. Our changes are undone.", "crawlward"));
+      onDone: ({ outcome, health }) => {
+        say(on ? checkText("cache", outcome) : __("Saved. Our changes are undone.", "crawlward"));
         onChange(health);
       },
     });

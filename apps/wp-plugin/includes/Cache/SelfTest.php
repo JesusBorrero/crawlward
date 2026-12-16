@@ -84,7 +84,7 @@ class SelfTest {
 	 */
 	public static function run( $now = null ) {
 		if ( false !== get_transient( self::LOCK ) ) {
-			return self::result();
+			return array( 'result' => 'busy' ) + self::result(); // An older result would pass for the answer to this test.
 		}
 		set_transient( self::LOCK, 1, self::LOCK_TTL );
 		try {

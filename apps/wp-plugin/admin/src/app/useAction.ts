@@ -45,12 +45,13 @@ function searchEngines(bots: { name: string }[]): Question {
   };
 }
 
-/** Browsers drop the focus of a button that gets disabled or goes away: give it back, or to the screen. */
-function keepFocus(from: Element | null): void {
+/** Browsers drop the focus of a button that gets disabled or goes away: give it back, or to `home`, or to the screen. */
+export function keepFocus(from: Element | null, home: HTMLElement | null = null): void {
   setTimeout(() => {
     if (document.activeElement !== document.body) return;
     if (from instanceof HTMLElement && from.isConnected) from.focus();
-    if (document.activeElement === document.body) document.querySelector<HTMLElement>(".cw-screen")?.focus();
+    if (document.activeElement === document.body) home?.focus({ preventScroll: true });
+    if (document.activeElement === document.body) document.querySelector<HTMLElement>(".cw-screen")?.focus({ preventScroll: true });
   });
 }
 

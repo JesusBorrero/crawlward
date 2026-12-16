@@ -55,6 +55,7 @@ class RestRulesTest extends RestCase {
 			array(
 				'on'            => false,
 				'dormant_rules' => false,
+				'allows_all'    => false,
 			),
 			$data['enforcement']
 		);

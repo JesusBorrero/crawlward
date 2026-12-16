@@ -1,4 +1,4 @@
-import type { AdminEnforcement, AdminRule, Category, RulesResponse } from "@crawlward/shared";
+import type { AdminEnforcement, AdminRule, Category } from "@crawlward/shared";
 import { Button } from "@wordpress/components";
 import { __, sprintf } from "@wordpress/i18n";
 import { api } from "../api.js";
@@ -11,7 +11,8 @@ import { ActionError } from "./ErrorView.js";
 interface Props {
   bot: { id: string; name: string; category: Category; robots_only: boolean; in_registry: boolean; rule: AdminRule };
   enforcement: AdminEnforcement;
-  onChange: (rules: RulesResponse) => void;
+  /** What is shown no longer fits: load it again. */
+  onChange: () => void;
 }
 
 /** Allow or block one bot. While nothing is blocked there is nothing to allow, so only Block is offered. */
@@ -28,8 +29,9 @@ export function Access({ bot, enforcement, onChange }: Props) {
       done,
       onDone: (rules) => {
         setEnforcement(rules.enforcement);
-        onChange(rules);
+        onChange();
       },
+      onStale: onChange,
     });
   const blocked = rule.action === "block";
   const block = () =>

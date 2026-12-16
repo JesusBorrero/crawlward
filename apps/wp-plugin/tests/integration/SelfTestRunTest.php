@@ -155,8 +155,16 @@ class SelfTestRunTest extends WP_UnitTestCase {
 	public function test_lock() {
 		set_transient( SelfTest::LOCK, 1, 120 );
 		$this->site( self::live() );
-		$this->assertSame( 'unknown', SelfTest::run()['result'] );
+		$stored = array(
+			'result' => 'cached',
+			'time'   => 1700000000,
+			'pages'  => array(),
+			'hosts'  => array(),
+		);
+		update_option( SelfTest::OPTION, $stored );
+		$this->assertSame( 'busy', SelfTest::run()['result'], 'an older result is not the answer to this test' );
 		$this->assertSame( array(), $this->requests );
+		$this->assertSame( 'cached', SelfTest::result()['result'] );
 	}
 
 	public function test_lock_released_when_a_run_throws() {

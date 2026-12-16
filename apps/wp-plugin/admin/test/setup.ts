@@ -7,7 +7,7 @@ beforeEach(() => {
   window.history.replaceState(null, "", "/wp-admin/admin.php?page=crawlward");
   window.crawlwardAdmin = {
     setupDone: true,
-    enforcement: { on: false, dormant_rules: false },
+    enforcement: { on: false, dormant_rules: false, allows_all: false },
     restUrl: "http://site.test/wp-json/crawlward/v1",
     readingUrl: "http://site.test/wp-admin/options-reading.php",
     permalinkUrl: "http://site.test/wp-admin/options-permalink.php",
