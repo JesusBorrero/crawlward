@@ -277,13 +277,14 @@ async function cacheE2e() {
   }
 }
 
-/** The container sees only the plugin folder, so the admin API schemas the contract tests need are copied into it. */
+/** The container sees only the plugin folder, so the admin API and ping schemas the contract tests need are copied into it. */
 function copySchemas() {
   const build = run("pnpm", ["--filter", "@crawlward/shared", "build"]);
   if (build.code !== 0) return build.code;
   const to = `${PLUGIN_DIR}tests/integration/schemas`;
   rmSync(to, { recursive: true, force: true });
   cpSync(fileURLToPath(new URL("../../../packages/shared/dist/schemas/admin", import.meta.url)), to, { recursive: true });
+  cpSync(fileURLToPath(new URL("../../../packages/shared/dist/schemas/ping.schema.json", import.meta.url)), `${to}/ping.schema.json`);
   return 0;
 }
 

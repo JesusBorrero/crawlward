@@ -18,6 +18,8 @@ export const PingPayloadSchema = z.strictObject({
   /** Base preset the active policy started from. */
   preset: PresetNameSchema,
   policy_customized: z.boolean(),
+  /** Whether rules are enforced at all (`enforce`); false while the site only watches. */
+  blocking: z.boolean(),
   coverage: z.enum(COVERAGE_STATES),
   bot_hits_bucket: z.enum(BOT_HIT_BUCKETS),
   registry_version: VersionSchema,

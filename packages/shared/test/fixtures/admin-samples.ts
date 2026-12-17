@@ -75,4 +75,22 @@ export const ADMIN_SAMPLES = {
   email: { to: "anna@example.test", last: { time: 1765512000, ok: true, error: null }, next: 1765785600 },
   "email-test": { to: "anna@example.test", last: { time: 1765512000, ok: false, error: "No route to host" }, next: null, ok: false },
   check: { outcome: "ok", health },
+  "usage-ping": {
+    on: false,
+    payload: {
+      install_id: "3f1c2b8e-9a4d-4e6f-8b7a-1c2d3e4f5a6b",
+      plugin_version: "0.1.0",
+      wp_version: "6.7.1",
+      php_version: "8.3.14",
+      preset: "balanced",
+      policy_customized: false,
+      blocking: false,
+      coverage: "unknown",
+      bot_hits_bucket: "0",
+      registry_version: "2026.12.11-1",
+    },
+    example: true,
+    last: null,
+    next: null,
+  },
 };

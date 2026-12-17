@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { COVERAGE_STATES } from "./ping.js";
+import { COVERAGE_STATES, PingPayloadSchema } from "./ping.js";
 import { PresetNameSchema } from "./policy.js";
 import { CategorySchema } from "./registry.js";
 
@@ -357,6 +357,14 @@ export const ADMIN_RESPONSES = {
   "email-test": z.strictObject({ ...EMAIL_STATUS, ok: z.boolean() }),
   health: Health,
   check: z.strictObject({ outcome: z.string().min(1), health: Health }),
+  /** What the usage ping sends. While off, `payload` carries an example id that is not stored (`example`). */
+  "usage-ping": z.strictObject({
+    on: z.boolean(),
+    payload: PingPayloadSchema.nullable(),
+    example: z.boolean(),
+    last: z.strictObject({ time: Time, ok: z.boolean(), error: z.string().nullable() }).nullable(),
+    next: Time.nullable(),
+  }),
 } as const;
 
 /**
@@ -407,6 +415,7 @@ export type EmailResponse = Responses["email"];
 export type EmailTestResponse = Responses["email-test"];
 export type HealthResponse = Responses["health"];
 export type CheckResponse = Responses["check"];
+export type UsagePingResponse = Responses["usage-ping"];
 
 type Requests = { [K in keyof typeof ADMIN_REQUESTS]: z.infer<(typeof ADMIN_REQUESTS)[K]> };
 export type RulesSaveRequest = Requests["rules-save"];

@@ -8,6 +8,7 @@ const valid = {
   php_version: "8.3.14",
   preset: "balanced",
   policy_customized: false,
+  blocking: true,
   coverage: "ok",
   bot_hits_bucket: "100-1k",
   registry_version: "2026.12.11-1",
@@ -37,6 +38,13 @@ describe("PingPayloadSchema", () => {
   it("rejects a missing field", () => {
     const { coverage: _omit, ...rest } = valid;
     expect(PingPayloadSchema.safeParse(rest).success).toBe(false);
+  });
+
+  it("requires blocking as a boolean", () => {
+    const { blocking: _omit, ...rest } = valid;
+    expect(PingPayloadSchema.safeParse(rest).success).toBe(false);
+    expect(PingPayloadSchema.safeParse({ ...valid, blocking: "yes" }).success).toBe(false);
+    expect(PingPayloadSchema.safeParse({ ...valid, blocking: false }).success).toBe(true);
   });
 
   it("rejects overlong version strings", () => {
