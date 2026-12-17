@@ -14,6 +14,7 @@ use Crawlward\Data\Rollup;
 use Crawlward\Data\Scheduler;
 use Crawlward\Db\Schema;
 use Crawlward\Email\State as EmailState;
+use Crawlward\Email\Week;
 use Crawlward\Email\Weekly;
 use Crawlward\Llms\Check as LlmsCheck;
 use Crawlward\Options;
@@ -191,7 +192,8 @@ if ( 'blocking' === $scenario ) {
 	}
 }
 $problems      = 'problems' === $scenario;
-$blocked_since = Days::add( $today, -9 );
+// Rules on since before last week began, whatever the weekday: the email about last week must see them on every day.
+$blocked_since = min( Days::add( $today, -9 ), Days::add( Week::last( $now, $tz )['from'], -1 ) );
 
 /*
  * Days before yesterday go straight into the totals; yesterday and today are rebuilt from single visits whenever a screen
