@@ -17,6 +17,7 @@ interface Bodies {
   email: S.EmailResponse;
   "email-test": S.EmailTestResponse;
   check: S.CheckResponse;
+  "usage-ping": S.UsagePingResponse;
 }
 
 /** A body the server could really send: the shared sample with changes, refused when it breaks the schema. */

@@ -11,6 +11,7 @@ async function show(change?: (s: SettingsResponse) => void) {
   const settings = sample("settings", change);
   vi.spyOn(api, "settings").mockResolvedValue(settings);
   vi.spyOn(api, "email").mockResolvedValue(sample("email"));
+  vi.spyOn(api, "usagePing").mockResolvedValue(sample("usage-ping"));
   const save = vi.spyOn(api, "saveSettings").mockImplementation(async (patch) => ({ ...sample("settings-saved"), settings: { ...settings, ...patch } as SettingsResponse }));
   const result = open({ settings: Settings }, "&tab=settings");
   await screen.findByRole("region", { name: "Download your data" });

@@ -16,6 +16,7 @@ async function show(change?: (email: EmailResponse) => void, on = false) {
   vi.spyOn(api, "settings").mockResolvedValue(settings);
   vi.spyOn(api, "saveSettings").mockImplementation(async (patch) => ({ ...sample("settings-saved"), settings: { ...settings, ...patch } as SettingsResponse }));
   const load = vi.spyOn(api, "email").mockResolvedValue(sample("email", change));
+  vi.spyOn(api, "usagePing").mockResolvedValue(sample("usage-ping"));
   const send = vi.spyOn(api, "testEmail").mockResolvedValue(sample("email-test"));
   const result = open({ settings: Settings }, "&tab=settings");
   await screen.findByRole("button", { name: "Send a test email" });
