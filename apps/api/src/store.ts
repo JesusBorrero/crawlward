@@ -29,3 +29,12 @@ export async function savePing(db: D1Database, p: PingPayload, nowMs: number): P
     )
     .run();
 }
+
+/** Deletes the rows of weeks that began more than 730 days ago. Returns how many. */
+export async function deleteOld(db: D1Database, nowMs: number): Promise<number> {
+  const result = await db
+    .prepare("DELETE FROM pings WHERE week < date(?, 'unixepoch', '-730 days')")
+    .bind(Math.floor(nowMs / 1000))
+    .run();
+  return result.meta.changes;
+}

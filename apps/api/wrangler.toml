@@ -1,0 +1,25 @@
+# Opt-in usage ping (spec §4.11). Deployed by the owner in T16: no routes or account here.
+name = "crawlward-ping"
+main = "src/index.ts"
+compatibility_date = "2026-12-17"
+send_metrics = false # no Wrangler usage telemetry from this project
+
+[[d1_databases]]
+binding = "DB"
+database_name = "crawlward-ping"
+database_id = "00000000-0000-0000-0000-000000000000" # T16: id printed by `wrangler d1 create crawlward-ping`
+migrations_dir = "migrations"
+
+# 10 reports a minute per sending address. The address is only the limiter's key; nothing stores it.
+[[ratelimits]]
+name = "PING_LIMIT"
+namespace_id = "1001" # T16: any number not used by another rate limiter in the account
+simple = { limit = 10, period = 60 }
+
+# Daily clean-up of weeks older than two years.
+[triggers]
+crons = ["17 3 * * *"]
+
+# No request logs, so no address ends up in Cloudflare's logs.
+[observability]
+enabled = false
