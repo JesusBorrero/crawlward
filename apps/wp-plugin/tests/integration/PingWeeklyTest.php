@@ -23,6 +23,9 @@ class PingWeeklyTest extends RestCase {
 	/** @var array[] Requests made: url and args. */
 	private $requests = array();
 
+	/** @var callable|null The filter that moves the site. */
+	private $moved = null;
+
 	/** @var array|WP_Error Answer to every request. */
 	private $answer;
 
@@ -61,6 +64,10 @@ class PingWeeklyTest extends RestCase {
 		wp_clear_scheduled_hook( Weekly::HOOK );
 		delete_option( State::OPTION );
 		remove_all_filters( 'home_url' );
+		if ( null !== $this->moved ) {
+			remove_filter( 'option_home', $this->moved, 20 );
+		}
+		unset( $_SERVER['HTTPS'] );
 		parent::tear_down();
 	}
 
@@ -68,14 +75,12 @@ class PingWeeklyTest extends RestCase {
 		$this->assertTrue( Options::update_settings( array( 'usage_ping' => true ) ) );
 	}
 
-	/** The site now answers at another address, as a copy would (wp-env fixes WP_HOME, so the option cannot change). */
+	/** The site's stored address is now another, as on a copy (wp-env fixes WP_HOME, so the option itself cannot change). */
 	private function move_to( $url ) {
-		add_filter(
-			'home_url',
-			function () use ( $url ) {
-				return $url;
-			}
-		);
+		$this->moved = function ( $home ) use ( $url ) {
+			return is_callable( $url ) ? $url( $home ) : $url;
+		};
+		add_filter( 'option_home', $this->moved, 20 );
 	}
 
 	private function switch_off() {
@@ -248,6 +253,29 @@ class PingWeeklyTest extends RestCase {
 		$now = State::get();
 		$this->assertNotSame( $first['install_id'], $now['install_id'] );
 		$this->assertSame( $first['due'], $now['due'] );
+	}
+
+	public function test_same_site_keeps_its_id_over_https_and_url_filters() {
+		$this->switch_on();
+		$first            = State::get()['install_id'];
+		$_SERVER['HTTPS'] = 'on'; // Admin over HTTPS, home stored as http://.
+		Weekly::ensure( time() );
+		$this->assertSame( $first, State::get()['install_id'] );
+		add_filter(
+			'home_url',
+			function ( $url ) {
+				return $url . '/en'; // A language plugin, per request.
+			}
+		);
+		Weekly::ensure( time() );
+		$this->assertSame( $first, State::get()['install_id'] );
+		$this->move_to(
+			function ( $home ) {
+				return strtoupper( (string) $home ) . '/'; // Same address, written differently.
+			}
+		);
+		Weekly::ensure( time() );
+		$this->assertSame( $first, State::get()['install_id'] );
 	}
 
 	public function test_damaged_state_is_replaced() {

@@ -14,7 +14,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Parts:
  * - install_id: random UUID v4 for this site, made locally, never derived from the address.
- * - site: fingerprint of the site's address keyed with the ID, never sent. A copied site has another address, so it
+ * - site: fingerprint of the site's stored address keyed with the ID, never sent. A copied site has another address, so it
  *   gets its own ID.
  * - due: Unix time the next report is due.
  * - last: time, result and reason of the last try.
@@ -105,12 +105,15 @@ class State {
 	}
 
 	/**
-	 * The site's address, keyed with its ID: the stored value says nothing about the address by itself.
+	 * The site's stored address, keyed with its ID: the stored value says nothing about the address by itself. Not
+	 * home_url(): its scheme follows the request (HTTPS admin, HTTP cron) and language plugins filter it per request, so
+	 * the same site would keep getting new IDs. Scheme, case and a final slash are left out for the same reason.
 	 *
 	 * @param string $id Install ID.
 	 * @return string
 	 */
 	public static function fingerprint( $id ) {
-		return hash_hmac( 'sha256', home_url(), $id );
+		$home = strtolower( (string) preg_replace( '#^[a-z][a-z0-9+.-]*://#i', '', trim( (string) get_option( 'home' ) ) ) );
+		return hash_hmac( 'sha256', rtrim( $home, '/' ), $id );
 	}
 }
