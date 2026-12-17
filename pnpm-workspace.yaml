@@ -8,3 +8,4 @@ allowBuilds:
   core-js-pure: false
   esbuild: false
   fs-ext-extra-prebuilt: false
+  workerd: false
