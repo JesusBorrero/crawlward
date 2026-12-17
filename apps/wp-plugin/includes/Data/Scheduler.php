@@ -8,6 +8,7 @@
 namespace Crawlward\Data;
 
 use Crawlward\Email\Weekly;
+use Crawlward\Ping\Weekly as UsagePing;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -40,5 +41,6 @@ class Scheduler {
 			}
 		}
 		Weekly::ensure( time() );
+		UsagePing::ensure( time() );
 	}
 }

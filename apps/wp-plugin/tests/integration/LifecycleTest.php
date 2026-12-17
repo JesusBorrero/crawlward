@@ -397,4 +397,14 @@ class LifecycleTest extends WP_UnitTestCase {
 			$this->assertFalse( get_option( $name ), $name );
 		}
 	}
+
+	public function test_uninstall_removes_usage_ping_data() {
+		update_option( \Crawlward\Ping\State::OPTION, array( 'install_id' => wp_generate_uuid4() ), false );
+		Uninstaller::run();
+		$this->assertFalse( get_option( \Crawlward\Ping\State::OPTION ) );
+	}
+
+	public function test_usage_ping_is_a_cron_hook() {
+		$this->assertContains( 'crawlward_usage_ping', Cron::HOOKS );
+	}
 }

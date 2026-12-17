@@ -17,6 +17,7 @@ use Crawlward\Data\Scheduler;
 use Crawlward\Db\Migrator;
 use Crawlward\Detection\Classifier;
 use Crawlward\Email\Weekly;
+use Crawlward\Ping\Weekly as UsagePing;
 use Crawlward\Lifecycle\Activator;
 use Crawlward\Lifecycle\Deactivator;
 use Crawlward\Llms\Check;
@@ -80,6 +81,8 @@ class Plugin {
 		add_action( 'switch_theme', array( ReferralCheck::class, 'on_theme_switch' ) );
 		add_action( Weekly::HOOK, array( Weekly::class, 'hook' ) );
 		add_action( 'update_option_' . Options::SETTINGS, array( Weekly::class, 'on_settings_update' ), 10, 2 );
+		add_action( UsagePing::HOOK, array( UsagePing::class, 'hook' ) );
+		add_action( 'update_option_' . Options::SETTINGS, array( UsagePing::class, 'on_settings_update' ), 10, 2 );
 		Server::register( $_SERVER );
 		Content::register_flush_hooks();
 	}

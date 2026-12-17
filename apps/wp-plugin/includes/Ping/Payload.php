@@ -7,12 +7,16 @@
 
 namespace Crawlward\Ping;
 
+use Crawlward\Cache\SelfTest;
+use Crawlward\Data\Days;
+use Crawlward\Data\Repository;
+use Crawlward\Options;
 use Crawlward\Policy\Policy;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
- * build() is pure. Never a domain, URL, IP address or email.
+ * build() is pure; collect() reads the site. Never a domain, URL, IP address or email.
  */
 class Payload {
 
@@ -53,6 +57,52 @@ class Payload {
 			&& in_array( $payload['coverage'], self::COVERAGE, true )
 			&& null !== $payload['bot_hits_bucket'];
 		return $fits ? $payload : null;
+	}
+
+	/**
+	 * The report this site would send now.
+	 *
+	 * @param int    $now        Unix time.
+	 * @param string $install_id The site's ID.
+	 * @return array|null Null when something cannot be read.
+	 */
+	public static function collect( $now, $install_id ) {
+		$matcher = get_option( Options::MATCHER );
+		$policy  = Policy::effective( get_option( Options::POLICY ) );
+		return self::build(
+			array(
+				'install_id'       => $install_id,
+				'plugin_version'   => CRAWLWARD_VERSION,
+				'wp_version'       => get_bloginfo( 'version' ),
+				'php_version'      => self::php_version( PHP_MAJOR_VERSION, PHP_MINOR_VERSION, PHP_RELEASE_VERSION ),
+				'preset'           => $policy['preset'],
+				'customized'       => $policy['customized'],
+				'enforce'          => Options::enforcing( Options::settings() ),
+				'coverage'         => SelfTest::result()['result'],
+				'bot_hits'         => self::bot_hits( $now ),
+				'registry_version' => is_array( $matcher ) && isset( $matcher['registry_version'] ) && is_string( $matcher['registry_version'] ) ? $matcher['registry_version'] : null,
+			)
+		);
+	}
+
+	/**
+	 * Recognised bot visits (real, unconfirmed and fake, blocked or not) in the last 7 complete local days.
+	 *
+	 * @param int $now Unix time.
+	 * @return int|null Null when the totals cannot be read.
+	 */
+	private static function bot_hits( $now ) {
+		$today = Days::today( $now, wp_timezone() );
+		Repository::forget_failures();
+		$rows = Repository::bot_totals( Days::add( $today, -7 ), Days::add( $today, -1 ) );
+		if ( Repository::failed() ) {
+			return null;
+		}
+		$hits = 0;
+		foreach ( $rows as $row ) {
+			$hits += (int) $row['verified'] + (int) $row['unverifiable'] + (int) $row['spoofed'];
+		}
+		return $hits;
 	}
 
 	/**

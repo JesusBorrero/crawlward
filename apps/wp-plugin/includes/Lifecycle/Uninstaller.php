@@ -15,6 +15,7 @@ use Crawlward\Db\Schema;
 use Crawlward\FailSafe;
 use Crawlward\Llms\Check;
 use Crawlward\Options;
+use Crawlward\Ping\State as PingState;
 use Crawlward\Registry\Store;
 use Crawlward\Registry\Sync;
 
@@ -88,7 +89,7 @@ class Uninstaller {
 	 */
 	public static function delete_options() {
 		global $wpdb;
-		$names = array_merge( array_keys( Options::defaults() ), array( Options::DB_VERSION, Options::MATCHER, Options::REGISTRY_INDEX, Options::ROLLUP_LAST_DAY, Check::OPTION, Sync::LOCK, SelfTest::OPTION, SelfTest::NONCE, Options::REFERRALS_SINCE, Options::REFERRAL_CHECK, Options::REFERRAL_OPERATORS_SINCE, Options::ROLLUP_STATUS, Options::DISMISSED, Options::ONBOARDING, Options::EMAIL, Setup::MARKER ) );
+		$names = array_merge( array_keys( Options::defaults() ), array( Options::DB_VERSION, Options::MATCHER, Options::REGISTRY_INDEX, Options::ROLLUP_LAST_DAY, Check::OPTION, Sync::LOCK, SelfTest::OPTION, SelfTest::NONCE, Options::REFERRALS_SINCE, Options::REFERRAL_CHECK, Options::REFERRAL_OPERATORS_SINCE, Options::ROLLUP_STATUS, Options::DISMISSED, Options::ONBOARDING, Options::EMAIL, Setup::MARKER, PingState::OPTION ) );
 		foreach ( array_merge( $names, Store::stored_range_options() ) as $name ) {
 			delete_option( $name );
 		}
