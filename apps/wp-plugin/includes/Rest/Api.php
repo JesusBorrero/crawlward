@@ -20,7 +20,7 @@ defined( 'ABSPATH' ) || exit;
 class Api {
 
 	/** Classes with a static register(). */
-	const CONTROLLERS = array( Settings::class, Email::class, Rules::class, Health::class, Stats::class, Suggestions::class, Export::class );
+	const CONTROLLERS = array( Settings::class, Email::class, UsagePing::class, Rules::class, Health::class, Stats::class, Suggestions::class, Export::class );
 
 	/**
 	 * Unix time to use instead of the clock (tests).

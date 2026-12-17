@@ -47,6 +47,7 @@ class RestPermissionTest extends RestCase {
 		$this->assertContains( array( 'POST', '/crawlward/v1/settings' ), $routes );
 		$this->assertContains( array( 'GET', '/crawlward/v1/email' ), $routes );
 		$this->assertContains( array( 'POST', '/crawlward/v1/email/test' ), $routes );
+		$this->assertContains( array( 'GET', '/crawlward/v1/usage-ping' ), $routes );
 		foreach ( array(
 			401 => 0,
 			403 => self::$editor,
