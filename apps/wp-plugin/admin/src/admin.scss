@@ -915,7 +915,18 @@ $small: 782px;
   }
 }
 
-.cw-email {
+.cw-ping pre {
+  max-width: 100%;
+  margin: 0 0 8px;
+  padding: 8px 12px;
+  overflow-x: auto;
+  background: #f6f7f7;
+  font-family: Menlo, Consolas, monospace;
+  font-size: 12px;
+}
+
+.cw-email,
+.cw-ping {
   margin-top: 12px;
   // Level with the words of the switch above.
   padding-inline-start: 40px;

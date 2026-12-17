@@ -14,6 +14,7 @@ import { saveFile } from "../logic/copy.js";
 import { EmailPart } from "../parts/EmailPart.js";
 import { ActionError } from "../parts/ErrorView.js";
 import { Part } from "../parts/Part.js";
+import { PingPart } from "../parts/PingPart.js";
 import { SWITCHES } from "../words.js";
 
 const DAYS = [7, 14, 30, 60, 90];
@@ -36,6 +37,7 @@ export function Settings() {
             {SWITCHES.map((name) => (
               <Switch key={name.id} {...name} settings={settings} send={send} onChange={load.set}>
                 {name.id === "email_enabled" && <EmailPart on={settings.email_enabled} />}
+                {name.id === "usage_ping" && <PingPart on={settings.usage_ping} />}
               </Switch>
             ))}
             <Days settings={settings} send={send} onChange={load.set} />

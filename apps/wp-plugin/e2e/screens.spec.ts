@@ -83,6 +83,30 @@ for (const permalinks of ["pretty", "plain"]) {
   });
 }
 
+test("usage ping: see what is sent, before and after switching it on", async ({ page }) => {
+  demo("busy");
+  await open(page, "settings");
+  const toggle = page.getByRole("button", { name: "See what is sent" });
+  await toggle.click();
+  await expect(page.getByRole("button", { name: "Hide what is sent" })).toHaveAttribute("aria-expanded", "true");
+  const report = page.locator(".cw-ping pre");
+  await expect(report).toContainText('"blocking"');
+  await expect(page.getByText("The number is an example; a new one is made when you switch this on.")).toBeVisible();
+  const example = JSON.parse(await report.innerText()).install_id;
+
+  await page.getByRole("checkbox", { name: "Send anonymous usage numbers" }).click();
+  await expect(page.getByText("Not sent yet.")).toBeVisible();
+  await expect(page.getByText(/The number is an example/)).toHaveCount(0);
+  // The report stays open, so the change of number is visible.
+  const real = JSON.parse(await report.innerText()).install_id;
+  expect(real).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  expect(real).not.toBe(example);
+
+  await page.getByRole("checkbox", { name: "Send anonymous usage numbers" }).click();
+  await expect(page.getByText("Not sent yet.")).toHaveCount(0);
+  await expect(page.getByText("The number is an example; a new one is made when you switch this on.")).toBeVisible();
+});
+
 test("the weekly email: where it goes, when it comes, and a test that says what happened", async ({ page }) => {
   demo("busy");
   await open(page, "settings");

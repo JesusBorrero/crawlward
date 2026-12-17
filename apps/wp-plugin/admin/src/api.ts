@@ -56,6 +56,7 @@ export const api = {
   completeSetup: () => request<S.OnboardingResponse>("/onboarding", { completed: true }),
   email: () => request<S.EmailResponse>("/email"),
   testEmail: () => request<S.EmailTestResponse>("/email/test", {}),
+  usagePing: () => request<S.UsagePingResponse>("/usage-ping"),
   health: () => request<S.HealthResponse>("/health"),
   check: (name: CheckName) => request<S.CheckResponse>(`/health/checks/${name}`, {}),
 };

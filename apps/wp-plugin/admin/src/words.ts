@@ -155,7 +155,7 @@ export const SWITCHES: { id: "email_enabled" | "referral_tracking" | "registry_s
     label: () => __("Send anonymous usage numbers", "crawlward"),
     help: () =>
       __(
-        "Helps us improve Crawlward. Once a week: the versions of WordPress, PHP, Crawlward and the bot list, the starting point of your rules and whether you changed it, whether bot visits reach us, roughly how many bots came, and a random number for this site. Never your site's address, pages, visitors or email.",
+        "Helps us improve Crawlward. Once a week: the versions of WordPress, PHP, Crawlward and the bot list, the starting point of your rules, whether you changed it and whether blocking is on, whether bot visits reach us, roughly how many bots came, and a random number for this site. Never your site's address, pages, visitors or email.",
         "crawlward",
       ),
   },
