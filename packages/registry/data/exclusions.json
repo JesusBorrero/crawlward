@@ -1,0 +1,7 @@
+[
+  { "key": "facebookexternalhit", "reason": "Fetches link previews for Facebook, WhatsApp and Messenger; blocking it breaks them" },
+  { "key": "Spider", "reason": "Occurs inside Baiduspider, Sogou web spider, 360Spider and Screaming Frog SEO Spider" },
+  { "key": "nbot", "reason": "Occurs inside LinkedInBot and other names" },
+  { "key": "Dot", "reason": "Occurs inside DotBot" },
+  { "key": "Code", "reason": "An everyday word, not a crawler's name" }
+]

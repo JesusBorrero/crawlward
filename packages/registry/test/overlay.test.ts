@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { botIdOf, loadOverlay } from "../src/overlay.js";
+import { botIdOf, checkOverlay, loadOverlay } from "../src/overlay.js";
 import { IP_SOURCES, UPSTREAM_URL } from "../src/sources.js";
 
 const overlay = loadOverlay();
@@ -112,5 +112,12 @@ describe("curated tokens vs ordinary clients", () => {
       const b = byId.get(k.bot!)!;
       expect((b.ua_tokens ?? [b.key]).some((t) => matchesToken(t, k.ua)), k.ua).toBe(true);
     }
+  });
+});
+
+describe("names left out", () => {
+  it("cannot be curated as well", () => {
+    expect(() => checkOverlay(overlay)).not.toThrow();
+    expect(() => checkOverlay({ ...overlay, exclusions: [{ key: "gptBOT", reason: "test" }] })).toThrow(/exclusions\.json.*GPTBot/);
   });
 });

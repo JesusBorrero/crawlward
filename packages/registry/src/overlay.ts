@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { CategorySchema, OperatorSchema, type Operator } from "@crawlward/shared";
 import { z } from "zod";
+import { isExcluded, type Exclusion } from "./names.js";
 import { slugify } from "./parse.js";
 
 const Slug = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
@@ -20,6 +21,7 @@ export const OverlayBotSchema = z.strictObject({
 });
 export type OverlayBot = z.infer<typeof OverlayBotSchema>;
 export const KnownUserAgentSchema = z.strictObject({ bot: Slug.nullable(), ua: z.string().min(1) });
+const ExclusionSchema = z.strictObject({ key: Token, reason: z.string().min(1) });
 export type KnownUserAgent = z.infer<typeof KnownUserAgentSchema>;
 
 export interface Overlay {
@@ -29,6 +31,10 @@ export interface Overlay {
   aliases?: Record<string, string>;
   /** Real User-Agents of curated bots (`bot`) and of ordinary clients (`bot: null`) that no other token may match. */
   knownUserAgents?: KnownUserAgent[];
+  /** Community-list names we never publish. */
+  exclusions?: Exclusion[];
+  /** Names of well-known crawlers outside our list that no published robots.txt name may occur in. */
+  otherCrawlers?: string[];
 }
 export type LoadedOverlay = Required<Overlay>;
 
@@ -40,7 +46,7 @@ function readJson(file: string): unknown {
   return JSON.parse(readFileSync(new URL(`../data/${file}`, import.meta.url), "utf8"));
 }
 
-/** Reads and validates `data/operators.json` and `data/bots.json`. Throws with the failing path. */
+/** Reads and validates the files in `data/`. Throws with the failing path. */
 export function loadOverlay(): LoadedOverlay {
   const operators = z.array(OperatorSchema).safeParse(readJson("operators.json"));
   if (!operators.success) throw new Error(`data/operators.json: ${z.prettifyError(operators.error)}`);
@@ -50,15 +56,35 @@ export function loadOverlay(): LoadedOverlay {
   if (!aliases.success) throw new Error(`data/aliases.json: ${z.prettifyError(aliases.error)}`);
   const known = z.array(KnownUserAgentSchema).safeParse(readJson("known-user-agents.json"));
   if (!known.success) throw new Error(`data/known-user-agents.json: ${z.prettifyError(known.error)}`);
+  const exclusions = z.array(ExclusionSchema).safeParse(readJson("exclusions.json"));
+  if (!exclusions.success) throw new Error(`data/exclusions.json: ${z.prettifyError(exclusions.error)}`);
+  const others = z.array(Token).safeParse(readJson("other-crawlers.json"));
+  if (!others.success) throw new Error(`data/other-crawlers.json: ${z.prettifyError(others.error)}`);
 
-  const operatorIds = new Set(operators.data.map((o) => o.id));
-  for (const [alias, id] of Object.entries(aliases.data)) {
+  const overlay = {
+    operators: operators.data,
+    bots: bots.data,
+    aliases: aliases.data,
+    knownUserAgents: known.data,
+    exclusions: exclusions.data,
+    otherCrawlers: others.data,
+  };
+  checkOverlay(overlay);
+  return overlay;
+}
+
+/** Throws when the files contradict each other. */
+export function checkOverlay({ operators, bots, aliases, knownUserAgents, exclusions }: LoadedOverlay): void {
+  const operatorIds = new Set(operators.map((o) => o.id));
+  for (const [alias, id] of Object.entries(aliases)) {
     if (alias !== alias.toLowerCase()) throw new Error(`data/aliases.json: "${alias}" must be lowercase`);
     if (!operatorIds.has(id)) throw new Error(`data/aliases.json: "${alias}" → unknown operator "${id}"`);
   }
-  const botIds = new Set(bots.data.map(botIdOf));
-  for (const k of known.data) {
+  const botIds = new Set(bots.map(botIdOf));
+  for (const k of knownUserAgents) {
     if (k.bot !== null && !botIds.has(k.bot)) throw new Error(`data/known-user-agents.json: unknown bot "${k.bot}"`);
   }
-  return { operators: operators.data, bots: bots.data, aliases: aliases.data, knownUserAgents: known.data };
+  for (const { key } of bots) {
+    if (isExcluded(key, exclusions)) throw new Error(`data/exclusions.json: "${key}" is also in data/bots.json`);
+  }
 }

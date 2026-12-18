@@ -3,6 +3,7 @@ import { BotSchema, RegistrySchema, type Bot, type Operator, type Registry } fro
 import { resolveCollisions } from "./collisions.js";
 import { NoFallbackError, SHRINK_THRESHOLD, decideSource, type SourceResult } from "./guard.js";
 import { mergeRegistry } from "./merge.js";
+import { dropUnsafeNames, isExcluded } from "./names.js";
 import { botIdOf, loadOverlay } from "./overlay.js";
 import { parsePlainCidr, parsePrefixesJson, parseUpstream, slugify, type UpstreamBot } from "./parse.js";
 import { IP_SOURCES, UPSTREAM_URL, type IpSource } from "./sources.js";
@@ -99,9 +100,10 @@ interface ReportLists {
   generic: string[];
   collisions: string[];
   overlaps: string[];
+  dropped: string[];
 }
 
-function report({ warnings, uncurated, generic, collisions, overlaps }: ReportLists, registry: Registry, staleCount: number): string {
+function report({ warnings, uncurated, generic, collisions, overlaps, dropped }: ReportLists, registry: Registry, staleCount: number): string {
   const list = (xs: string[]) => (xs.length ? xs.map((x) => `- ${x}`).join("\n") : "- none");
   return [
     `# Registry build ${registry.version}`,
@@ -126,6 +128,10 @@ function report({ warnings, uncurated, generic, collisions, overlaps }: ReportLi
     "## Overlapping tokens",
     "One token occurs inside another; the plugin must prefer the longest match.",
     list(overlaps),
+    "",
+    "## Left out (unsafe robots.txt name)",
+    "Occurs inside another crawler's name, which would be blocked too. Add it to data/exclusions.json.",
+    list(dropped),
     "",
     "## Counts",
     `- operators: ${registry.operators.length}`,
@@ -157,11 +163,13 @@ export async function buildRegistry({ fetch, now, previous }: BuildOptions): Pro
     const before = previous ? previous.bots.filter((b) => !curatedIds.has(b.id)).length : 0;
     if (fresh === 0) throw new Error("returned no uncurated bots");
     if (before > 0 && fresh < before * (1 - SHRINK_THRESHOLD)) throw new Error(`shrank from ${before} to ${fresh} uncurated bots`);
-    upstream = parsed;
+    upstream = parsed.filter((u) => !isExcluded(u.key, overlay.exclusions));
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     if (!previous) throw new NoFallbackError(`community list: ${msg}, and there is no previously published data`);
-    fallbackBots = previous.bots.filter((b) => !curatedIds.has(b.id));
+    fallbackBots = previous.bots.filter(
+      (b) => !curatedIds.has(b.id) && !b.robots_tokens.some((t) => isExcluded(t, overlay.exclusions)),
+    );
     const used = new Set(fallbackBots.map((b) => b.operator));
     fallbackOperators = previous.operators.filter((o) => used.has(o.id));
     warnings.push(`community list: ${msg}; kept ${fallbackBots.length} previously published uncurated bots`);
@@ -179,23 +187,25 @@ export async function buildRegistry({ fetch, now, previous }: BuildOptions): Pro
   const merged = mergeRegistry({ upstream, overlay, ranges });
   if (upstream.length === 0 && previous) {
     // Without the community list, curated bots that take respects_robots from it keep the published value.
-    const published = new Map(previous.bots.map((b) => [b.id, b.respects_robots]));
+    const before = new Map(previous.bots.map((b) => [b.id, b.respects_robots]));
     for (const bot of merged.bots) {
-      if (bot.respects_robots === null && curatedIds.has(bot.id)) bot.respects_robots = published.get(bot.id) ?? null;
+      if (bot.respects_robots === null && curatedIds.has(bot.id)) bot.respects_robots = before.get(bot.id) ?? null;
     }
   }
   const operatorIds = new Set(merged.operators.map((o) => o.id));
-  const operators = [...merged.operators, ...fallbackOperators.filter((o) => !operatorIds.has(o.id))].sort((a, b) =>
-    a.id < b.id ? -1 : 1,
-  );
   const resolved = resolveCollisions(
     [...merged.bots, ...fallbackBots].sort((a, b) => (a.id < b.id ? -1 : 1)),
     curatedIds,
     overlay.knownUserAgents,
   );
-  const bots = resolved.bots;
-  const uncurated = upstream.length ? merged.uncurated : fallbackBots.map((b) => b.name).sort();
-  const generic = upstream.length ? merged.robotsOnlyGeneric : [];
+  const { bots, dropped } = dropUnsafeNames(resolved.bots, curatedIds, overlay.otherCrawlers);
+  const wanted = new Set([...overlay.operators.map((o) => o.id), ...bots.map((b) => b.operator)]);
+  const operators = [...merged.operators, ...fallbackOperators.filter((o) => !operatorIds.has(o.id))]
+    .filter((o) => wanted.has(o.id))
+    .sort((a, b) => (a.id < b.id ? -1 : 1));
+  const published = new Set(bots.flatMap((b) => b.robots_tokens));
+  const uncurated = upstream.length ? merged.uncurated.filter((k) => published.has(k)) : bots.filter((b) => !curatedIds.has(b.id)).map((b) => b.name).sort();
+  const generic = upstream.length ? merged.robotsOnlyGeneric.filter((k) => published.has(k)) : [];
 
   const content = { operators, bots, trusted_proxies: { cloudflare } };
   const registry = RegistrySchema.parse({
@@ -210,7 +220,7 @@ export async function buildRegistry({ fetch, now, previous }: BuildOptions): Pro
 
   const staleCount = warnings.filter((w) => w.includes(": stale")).length;
   return { registry, json, sha256: sha256Hex(json), report: report(
-      { warnings, uncurated, generic, collisions: resolved.collisions, overlaps: resolved.overlaps },
+      { warnings, uncurated, generic, collisions: resolved.collisions, overlaps: resolved.overlaps, dropped },
       registry,
       staleCount,
     ) };

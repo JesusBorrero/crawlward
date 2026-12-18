@@ -27,6 +27,11 @@ published data (`--previous`). Without previous data such a failure stops the bu
 - `data/known-user-agents.json`: real User-Agents of curated bots and of ordinary clients. Uncurated
   tokens matching any of them are dropped (**Token collisions** in the report); curated tokens must
   never match an ordinary client (tested).
+- `data/exclusions.json`: community-list names we never publish, with the reason (exact name, any case).
+- `data/other-crawlers.json`: well-known crawlers outside our list. Some crawlers look for a robots.txt name
+  anywhere inside their own, so a name that occurs inside one of these is left out (**Left out** in the report)
+  or, when curated, stops the build. Add crawlers that site owners must not lose; never a name that contains a
+  curated one (e.g. `Googlebot-Image`).
 
 ## Publish (owner, T16)
 

@@ -106,11 +106,11 @@ describe("report: generic names", () => {
   it("lists uncurated names shipped as robots-only", async () => {
     const bodies = sourceBodies();
     const robots = JSON.parse(bodies.get(UPSTREAM_URL)!.body) as Record<string, unknown>;
-    robots.Spider = { operator: "X", respect: "No", function: "AI Data Scrapers", frequency: "", description: "" };
+    robots.Muse = { operator: "X", respect: "No", function: "AI Data Scrapers", frequency: "", description: "" };
     bodies.set(UPSTREAM_URL, { status: 200, body: JSON.stringify(robots) });
     const { report, registry } = await build(bodies);
-    expect(report).toMatch(/## Robots-only \(generic name\)[\s\S]*- Spider/);
-    expect(registry.bots.find((b) => b.id === "spider")?.ua_tokens).toEqual([]);
+    expect(report).toMatch(/## Robots-only \(generic name\)[\s\S]*- Muse/);
+    expect(registry.bots.find((b) => b.id === "muse")?.ua_tokens).toEqual([]);
   });
 });
 
@@ -134,8 +134,11 @@ describe("review fixes", () => {
   });
 
   it("falls back when the community list shrinks by more than half", async () => {
-    const previous = (await build()).registry;
     const bodies = sourceBodies();
+    const upstream = JSON.parse(bodies.get(UPSTREAM_URL)!.body) as Record<string, unknown>;
+    upstream.ThirdBot = upstream.MysteryAgent;
+    bodies.set(UPSTREAM_URL, { status: 200, body: JSON.stringify(upstream) });
+    const previous = (await build(bodies)).registry;
     bodies.set(UPSTREAM_URL, {
       status: 200,
       body: JSON.stringify({ OnlyBot: { operator: "X", respect: "No", function: "AI Agents", frequency: "", description: "" } }),
@@ -211,5 +214,45 @@ describe("deferred minors from T02", () => {
   it("builds the same registry from CRLF bodies as from LF bodies", async () => {
     const crlf = new Map([...sourceBodies()].map(([url, r]) => [url, { ...r, body: r.body.replace(/\n/g, "\r\n") }]));
     expect((await build(crlf)).json).toBe((await build()).json);
+  });
+});
+
+describe("names that must not be in the list", () => {
+  const entry = { operator: "Someone", respect: "No", function: "AI Data Scrapers", frequency: "", description: "" };
+
+  it("leaves out excluded names and names inside another crawler's name", async () => {
+    const bodies = sourceBodies();
+    const upstream = JSON.parse(bodies.get(UPSTREAM_URL)!.body) as Record<string, unknown>;
+    expect(upstream).toHaveProperty("facebookexternalhit");
+    upstream.Spider = entry;
+    upstream.edinb = { ...entry, operator: "Only Edinb" };
+    bodies.set(UPSTREAM_URL, { status: 200, body: JSON.stringify(upstream) });
+    const { registry, report } = await build(bodies);
+    const ids = registry.bots.map((b) => b.id);
+    for (const id of ["facebookexternalhit", "spider", "edinb"]) expect(ids).not.toContain(id);
+    expect(registry.operators.map((o) => o.name)).not.toContain("Only Edinb");
+    expect(report).toContain("- edinb (edinb): inside LinkedInBot; left out");
+    expect(report).not.toMatch(/^- edinb$/m);
+  });
+
+  it("does not bring them back from the published list when the community list is down", async () => {
+    const { registry } = await build();
+    const old = registry.bots.find((b) => b.id === "newsearchbot")!;
+    const previous = {
+      ...registry,
+      operators: [...registry.operators, { ...registry.operators[0]!, id: "only-old", name: "Only Old" }],
+      bots: [
+        ...registry.bots,
+        { ...old, id: "facebookexternalhit", name: "facebookexternalhit", robots_tokens: ["facebookexternalhit"] },
+        { ...old, id: "spider", name: "Spider", robots_tokens: ["Spider"], ua_tokens: [] },
+        { ...old, id: "edinb", name: "edinb", operator: "only-old", robots_tokens: ["edinb"] },
+      ],
+    };
+    const bodies = sourceBodies();
+    bodies.set(UPSTREAM_URL, { status: 503, body: "" });
+    const result = await build(bodies, { previous });
+    expect(result.registry.bots.map((b) => b.id).sort()).toEqual(registry.bots.map((b) => b.id).sort());
+    expect(result.registry.operators.map((o) => o.id)).not.toContain("only-old");
+    expect(result.report).toContain("edinb (edinb): inside LinkedInBot; left out");
   });
 });
