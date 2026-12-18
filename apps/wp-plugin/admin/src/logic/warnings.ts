@@ -75,7 +75,7 @@ const WARNING: Record<AdminWarning["code"], (data: Record<string, unknown>) => W
       return {
         /* translators: %s: name of a cache plugin */
         title: sprintf(__("%s needs one more step", "crawlward"), names(waiting)),
-        text: __("Open any page of your site's admin to finish setting it up.", "crawlward"),
+        text: __("Open any page of your site's admin as an administrator to finish setting it up.", "crawlward"),
         fix: null,
       };
     }

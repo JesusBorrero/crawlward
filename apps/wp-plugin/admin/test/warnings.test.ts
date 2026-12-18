@@ -30,7 +30,7 @@ it("bot list: a failed signature check", () => {
 it("cache plugin: server rules waiting for an admin page", () => {
   const waiting = warningText(warn("cache_plugin", { plugins: [], pending: [{ id: "wp-rocket", name: "WP Rocket" }] }));
   expect(waiting.title).toBe("WP Rocket needs one more step");
-  expect(waiting.text).toBe("Open any page of your site's admin to finish setting it up.");
+  expect(waiting.text).toBe("Open any page of your site's admin as an administrator to finish setting it up.");
   expect(waiting.fix).toBeNull();
   expect(warningText(warn("cache_plugin", { plugins: DATA.cache_plugin?.plugins, pending: [{ id: "wp-rocket", name: "WP Rocket" }] })).title).toBe("WP Super Cache could not be configured");
 });

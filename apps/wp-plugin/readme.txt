@@ -15,7 +15,7 @@ See which AI bots crawl your site, verify them, choose who gets in, and compare 
 AI companies send bots to read your pages. Some of them train models, some answer questions in AI search and assistants, and some only pretend to be one of those. Crawlward answers three questions for your site:
 
 * **Who reads my site?** Every AI bot visit is counted per bot and per company, with the pages it read.
-* **Is it really them?** Bots that claim to be from OpenAI, Google, Anthropic and others are checked against the addresses those companies publish. Fake bots are counted apart, and can be blocked.
+* **Is it really them?** Bots that claim to be from OpenAI, Google, Microsoft, Perplexity, Apple and other companies that publish their addresses are checked against those addresses. Fake bots are counted apart, and can be blocked. A bot whose company publishes no addresses is counted as one that cannot be checked.
 * **What do I get back?** Visitors who arrive from ChatGPT, Perplexity, Gemini, Claude and other assistants are counted, so you can compare what each company reads with the visits it sends you.
 
 = Features =
@@ -27,7 +27,7 @@ AI companies send bots to read your pages. Some of them train models, some answe
 * **Cache coverage.** Page caches can hide bots from WordPress. Crawlward tests your pages, tells you how much it sees, and can keep supported cache plugins configured so bot visits reach it.
 * **robots.txt and llms.txt.** Your rules are added to the robots.txt WordPress makes. An optional /llms.txt lists your pages for AI tools.
 * **Weekly email.** A short summary to your site's admin address (off until you switch it on).
-* **Local first.** Everything is counted and stored on your own site. Visit data is kept for 30 days by default (7 to 90).
+* **Local first.** Everything is counted and stored on your own site. Single visits (with the shortened address) are kept for 30 days by default (7 to 90); daily totals are kept until you uninstall.
 * **Health.** One screen that says what works, what does not, and how to fix it.
 
 Questions, ideas or problems? Please tell us on the [support forum](https://wordpress.org/support/plugin/crawlward/). Settings has a "Send feedback" link to it too.
@@ -38,7 +38,7 @@ Crawlward stores what it counts on your own site. Visitor addresses are never st
 
 The plugin connects to two outside addresses, both run by Crawlward. Both can be switched off.
 
-**The bot list** (on by default; Settings → "Keep the bot list up to date"). Once a day the plugin downloads the public list of AI bots from `https://registry.crawlward.com/registry.json`, with its checksum (`registry.json.sha256`) and signature (`registry.json.sig`). The request carries only `User-Agent: Crawlward/<version>` and an `If-None-Match` tag: no site address, settings or visitor data. The host sees your server's IP address. When it is off, the list that came with the plugin is used.
+**The bot list** (on by default; Settings → "Keep the bot list up to date"). Once a day the plugin downloads the public list of AI bots from `https://registry.crawlward.com/registry.json`, with its checksum (`registry.json.sha256`) and signature (`registry.json.sig`). The request carries only `User-Agent: Crawlward/<version>` and an `If-None-Match` tag: no site address, settings or visitor data. The host sees your server's IP address. When it is off, the bot list you have stays in use.
 
 **Anonymous usage numbers** (off by default; Settings → "Send anonymous usage numbers"). Only if you switch it on, once a week the plugin sends a small report to `https://ping.crawlward.com/v1/ping`: a random number for the site (made on the site, never from its address), the versions of Crawlward, WordPress, PHP and the bot list, the starting point of the rules, whether they were changed and whether blocking is on, whether bot visits reach the plugin past the cache, and a range of bot visits in the last 7 days. Never the site's address, pages, visitors or email. The host sees your server's IP address but does not store it. Switching off deletes the site's random number. Settings → "See what is sent" shows the exact report.
 
@@ -57,6 +57,10 @@ Nothing else leaves your site:
 * All outside connections use HTTPS with certificate checks and refuse redirects.
 * The admin screens and their API are for administrators only.
 * Found a security problem? Please write to security@crawlward.com and do not post it on the forum.
+
+= Source code =
+
+The admin screens are written in TypeScript and React. Their readable source ships with the plugin: `admin/src`, with the shared types and checks in `admin/shared`. `build/index.js` is built from it with `@wordpress/scripts` (see `webpack.config.cjs`).
 
 == Installation ==
 
@@ -77,7 +81,7 @@ Caches outside WordPress (at your host or a CDN) cannot be changed by a plugin. 
 
 = I changed cache settings with WP-CLI. Is anything left to do? =
 
-Some cache plugins (WP Rocket, W3 Total Cache) write their server rules only when an admin page loads. If Crawlward's cache settings change from WP-CLI, Health says "needs one more step": open any page of your site's admin and it finishes.
+Some cache plugins (WP Rocket, W3 Total Cache) write their server rules only when an admin page loads. If Crawlward's cache settings change from WP-CLI, Health says "needs one more step": open any page of your site's admin as an administrator and it finishes.
 
 = Bots show up, but none is verified. Why? =
 
@@ -93,7 +97,7 @@ The email is sent by your site's own mail setup. Settings has "Send a test email
 
 = Can I turn off all outside connections? =
 
-Yes. Switch off "Keep the bot list up to date" (the list that came with the plugin is then used) and leave "Send anonymous usage numbers" off. Nothing else connects outside your site.
+Yes. Switch off "Keep the bot list up to date" (the bot list you have stays in use) and leave "Send anonymous usage numbers" off. Nothing else connects outside your site.
 
 = Where do I send feedback or ask for help? =
 

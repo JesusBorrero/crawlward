@@ -17,6 +17,8 @@ export const ALLOW = [
   "NOTICE.txt",
   "includes/**/*.php",
   "build/**",
+  "admin/src/**",
+  "webpack.config.cjs",
   "data/registry.snapshot.json",
   "data/registry.snapshot.json.sha256",
   "data/guard-user-agents.json",
@@ -163,14 +165,23 @@ export async function buildZip({ root = PLUGIN_DIR, release = false, build = tru
     const r = spawnSync("pnpm", ["run", "build"], { cwd: root, shell: true, stdio: "inherit" });
     if (r.status !== 0) throw new Error("the JS bundle could not be built");
   }
-  const { files, problems } = selectFiles(root);
-  if (problems.length > 0) throw new Error(problems.join("\n"));
-  for (const needed of ["crawlward.php", "readme.txt", "build/index.js", "data/registry.snapshot.json"]) {
+  const selected = selectFiles(root);
+  if (selected.problems.length > 0) throw new Error(selected.problems.join("\n"));
+  // The bundle is also built from the shared package (`@crawlward/shared`); its source ships beside admin/src.
+  const sharedDir = join(root, "..", "..", "packages", "shared", "src");
+  const shared = existsSync(sharedDir) ? [...walk(sharedDir, "")].filter((f) => !JUNK.some((re) => re.test(f))) : [];
+  if (shared.length === 0) throw new Error("missing from the zip: admin/shared (the source in packages/shared/src)");
+  const sources = new Map([
+    ...selected.files.map((f) => [f, join(root, f)]),
+    ...shared.map((f) => [`admin/shared/${f}`, join(sharedDir, f)]),
+  ]);
+  const files = [...sources.keys()].sort();
+  for (const needed of ["crawlward.php", "readme.txt", "build/index.js", "data/registry.snapshot.json", "admin/src/index.tsx"]) {
     if (!files.includes(needed)) throw new Error(`missing from the zip: ${needed}`);
   }
   const version = JSON.parse(readFileSync(join(root, "package.json"), "utf8")).version;
   const name = `crawlward-${version}.zip`;
-  const bytes = zipBytes(files.map((f) => [`crawlward/${f}`, readFileSync(join(root, f))]));
+  const bytes = zipBytes(files.map((f) => [`crawlward/${f}`, readFileSync(sources.get(f))]));
   const sha256 = createHash("sha256").update(bytes).digest("hex");
   mkdirSync(join(root, "dist"), { recursive: true });
   const zip = join(root, "dist", name);

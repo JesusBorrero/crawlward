@@ -8,6 +8,8 @@ import { wp } from "./demo.mjs";
 const PLUGIN_DIR = fileURLToPath(new URL("../", import.meta.url));
 /** WP-CLI reads no TypeScript: the admin screens are turned into plain JS here for the length of one run. */
 const JS_COPY = "pot-js";
+/** What WordPress loads the admin screens' strings from. */
+const BUNDLE = "build/index.js";
 
 const POT = "languages/crawlward.pot";
 const SITE = "wp-content/plugins/wp-plugin";
@@ -50,11 +52,16 @@ function copyAdminAsJs() {
   return map;
 }
 
-/** References to the JS copies name the TypeScript source instead, without a line (the copy's lines differ). */
+/**
+ * References to the JS copies name the bundle WordPress loads, once per line: `wp i18n make-json` and translation
+ * plugins name their JSON files after the referenced file, and WordPress looks for the bundle's. `map` (copy →
+ * TypeScript source) says which references are copies.
+ */
 export function pointAtSources(pot, map) {
-  return pot.replace(/^#: .*$/gm, (line) =>
-    line.replace(new RegExp(`${JS_COPY}/[^\\s:]+\\.js:\\d+`, "g"), (ref) => map.get(ref.replace(/:\d+$/, "")) ?? ref),
-  );
+  return pot.replace(/^#: .*$/gm, (line) => {
+    const refs = line.slice(3).split(" ").map((ref) => (map.has(ref.replace(/:\d+$/, "")) ? BUNDLE : ref));
+    return `#: ${[...new Set(refs)].join(" ")}`;
+  });
 }
 
 /** Sets HEADERS in the template (passing them to WP-CLI does not survive the Windows shell's quoting). */

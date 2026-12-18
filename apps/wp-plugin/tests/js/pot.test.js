@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { potWithoutVolatileHeaders, withoutLineNumbers } from "../../scripts/pot.mjs";
+import { pointAtSources, potWithoutVolatileHeaders, withoutLineNumbers } from "../../scripts/pot.mjs";
 
 const pot = readFileSync(new URL("../../languages/crawlward.pot", import.meta.url), "utf8");
 
@@ -22,6 +22,15 @@ describe("translation template", () => {
 
   it("sends translators to the forum and leaves test code out", () => {
     expect(pot).toContain('"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/crawlward/\\n"');
-    expect(pot).not.toMatch(/#: (tests|scripts|e2e|vendor|node_modules|build|email-preview)\//);
+    expect(pot).not.toMatch(/#: (tests|scripts|e2e|vendor|node_modules|email-preview)\//);
+  });
+
+  it("points the admin screens' strings at the bundle WordPress loads, so translations made from it are found", () => {
+    const map = new Map([["pot-js/screens/Health.js", "admin/src/screens/Health.tsx"], ["pot-js/words.js", "admin/src/words.ts"]]);
+    expect(pointAtSources("#: includes/A.php:3 pot-js/screens/Health.js:12 pot-js/words.js:4\nmsgid \"x\"\n", map)).toBe(
+      "#: includes/A.php:3 build/index.js\nmsgid \"x\"\n",
+    );
+    expect(pot).toContain("#: build/index.js");
+    expect(pot).not.toMatch(/#: .*admin\/src\//);
   });
 });

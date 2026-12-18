@@ -23,4 +23,20 @@ Bot names and descriptive fields are derived in part from the ai.robots.txt proj
   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 IP ranges are published by their operators (OpenAI, Google, Microsoft, Perplexity, Apple,
-Common Crawl, DuckDuckGo, Cloudflare) at the URLs listed in src/sources.ts.
+Common Crawl, DuckDuckGo, Cloudflare) at these addresses:
+
+  https://openai.com/gptbot.json
+  https://openai.com/searchbot.json
+  https://openai.com/chatgpt-user.json
+  https://developers.google.com/static/search/apis/ipranges/googlebot.json
+  https://developers.google.com/static/search/apis/ipranges/special-crawlers.json
+  https://www.bing.com/toolbox/bingbot.json
+  https://www.perplexity.ai/perplexitybot.json
+  https://www.perplexity.ai/perplexity-user.json
+  https://search.developer.apple.com/applebot.json
+  https://index.commoncrawl.org/ccbot.json
+  https://duckduckgo.com/duckduckbot.json
+  https://www.cloudflare.com/ips-v4
+  https://www.cloudflare.com/ips-v6
+
+The bot list itself starts from https://raw.githubusercontent.com/ai-robots-txt/ai.robots.txt/main/robots.json.

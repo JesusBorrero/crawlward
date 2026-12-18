@@ -80,8 +80,10 @@ pnpm --filter @crawlward/wp-plugin package --release   # the same, refused while
 pnpm --filter @crawlward/wp-plugin pot                 # languages/crawlward.pot from PHP and the admin TypeScript
 ```
 
-The zip takes only the paths in `scripts/package.mjs` `ALLOW`, so a new development file never ships by accident.
-`pnpm verify` ends with `release`: the zip is unpacked into its own fresh WordPress (`.wp-env.release.json`) with Plugin
-Check installed by WP-CLI. Any error fails, and so does any warning not listed with its reason in
+The zip takes only the paths in `scripts/package.mjs` `ALLOW`, so a new development file never ships by accident. It
+carries the readable source of the admin screens (`admin/src`, and `packages/shared/src` as `admin/shared`) beside the
+bundle, as WordPress.org asks. `pnpm verify` ends with `release`: the zip is unpacked into its own fresh WordPress
+(`.wp-env.release.json`) with Plugin Check installed by WP-CLI, runtime checks included. A run that does not finish
+fails, so does any error, and so does any warning beyond those listed with their count and reason in
 `scripts/plugin-check-accepted.json`. Then it uninstalls the plugin and checks nothing is left. The `.pot` check ignores
 line numbers in references, so only new or changed strings ask for `pnpm pot`.

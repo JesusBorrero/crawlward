@@ -12,15 +12,21 @@ afterEach(() => {
   for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
 });
 
-/** A plugin tree in a temp folder: the real top files plus `extra` files ({ path: text }). */
+/** A plugin tree in a temp folder laid out like the repository (apps/wp-plugin beside packages/shared): the real top
+ * files plus `extra` files ({ path: text }). */
 function tree(extra = {}) {
-  const root = mkdtempSync(join(tmpdir(), "cw-zip-"));
-  dirs.push(root);
-  for (const file of ["crawlward.php", "uninstall.php", "readme.txt", "LICENSE.txt", "NOTICE.txt", "package.json"]) {
+  const repo = mkdtempSync(join(tmpdir(), "cw-zip-"));
+  dirs.push(repo);
+  const root = join(repo, "apps", "wp-plugin");
+  mkdirSync(join(repo, "packages", "shared", "src"), { recursive: true });
+  writeFileSync(join(repo, "packages", "shared", "src", "index.ts"), "export const SHARED = 1;\n");
+  mkdirSync(root, { recursive: true });
+  for (const file of ["crawlward.php", "uninstall.php", "readme.txt", "LICENSE.txt", "NOTICE.txt", "package.json", "webpack.config.cjs"]) {
     cpSync(new URL(file, PLUGIN), join(root, file));
   }
   const files = {
     "includes/Plugin.php": "<?php",
+    "admin/src/index.tsx": "export {};",
     "includes/Registry/Keys.php": "<?php\n\tconst TRUSTED = array();\n",
     "build/index.js": "x",
     "build/index.asset.php": "<?php return array();",
@@ -65,10 +71,30 @@ describe("the plugin zip", () => {
     const { files, problems } = selectFiles(root);
     expect(problems).toEqual([]);
     expect(files).toEqual([
-      "LICENSE.txt", "NOTICE.txt", "build/index.asset.php", "build/index.js", "crawlward.php",
+      "LICENSE.txt", "NOTICE.txt", "admin/src/App.tsx", "admin/src/index.tsx", "build/index.asset.php", "build/index.js", "crawlward.php",
       "data/guard-user-agents.json", "data/registry.snapshot.json", "data/registry.snapshot.json.sha256",
       "includes/Plugin.php", "includes/Registry/Keys.php", "languages/crawlward.pot", "readme.txt", "uninstall.php",
+      "webpack.config.cjs",
     ]);
+  });
+
+  it("ships the readable source of the admin screens and how it is built, not their tests", () => {
+    const { files } = selectFiles(tree({ "admin/test/a.test.tsx": "x", "admin/src/screens/Health.tsx": "x" }));
+    expect(files).toEqual(expect.arrayContaining(["admin/src/index.tsx", "admin/src/screens/Health.tsx", "webpack.config.cjs"]));
+    expect(files.some((f) => f.startsWith("admin/test/"))).toBe(false);
+  });
+
+  it("adds the shared package's source as admin/shared", async () => {
+    const root = tree();
+    const { zip, files } = await buildZip({ root, build: false });
+    expect(files).toContain("admin/shared/index.ts");
+    expect(unzip(readFileSync(zip))["crawlward/admin/shared/index.ts"]).toBe("export const SHARED = 1;\n");
+  });
+
+  it("refuses a tree without the shared package's source", async () => {
+    const root = tree();
+    rmSync(join(root, "..", "..", "packages"), { recursive: true });
+    await expect(buildZip({ root, build: false })).rejects.toThrow("missing from the zip: admin/shared");
   });
 
   it("stops at a source map in the bundle", () => {

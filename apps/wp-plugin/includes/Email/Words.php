@@ -115,7 +115,7 @@ class Words {
 					return array(
 						/* translators: %s: name of a cache plugin */
 						sprintf( __( '%s needs one more step', 'crawlward' ), $waiting ),
-						__( "Open any page of your site's admin to finish setting it up.", 'crawlward' ),
+						__( "Open any page of your site's admin as an administrator to finish setting it up.", 'crawlward' ),
 						$health,
 						'health',
 					);

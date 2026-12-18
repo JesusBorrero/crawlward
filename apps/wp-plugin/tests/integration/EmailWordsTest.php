@@ -69,7 +69,7 @@ class EmailWordsTest extends WP_UnitTestCase {
 			)
 		);
 		$this->assertSame( 'WP Rocket needs one more step', $problem['title'] );
-		$this->assertSame( "Open any page of your site's admin to finish setting it up.", $problem['text'] );
+		$this->assertSame( "Open any page of your site's admin as an administrator to finish setting it up.", $problem['text'] );
 	}
 
 	public function test_signature_failure_is_worded() {
