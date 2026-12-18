@@ -46,6 +46,7 @@ class Email {
 	 */
 	public static function test() {
 		$ok = Weekly::test( Api::now() );
+		Api::saved(); // The email has gone: if the answer fails now, "try again" would send a second one.
 		return self::status() + array( 'ok' => $ok );
 	}
 }

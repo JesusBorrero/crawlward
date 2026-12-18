@@ -63,6 +63,24 @@ class RestEmailTest extends RestCase {
 		$this->assertSame( $data['last'], $this->ok( 'email', $this->get( '/email' ) )['last'] );
 	}
 
+	public function test_sent_but_the_answer_fails_does_not_say_try_again() {
+		add_action(
+			'phpmailer_init',
+			function () {
+				add_filter(
+					'pre_get_scheduled_event',
+					function () {
+						throw new \RuntimeException( 'tests' );
+					}
+				);
+			}
+		);
+		$answer = $this->post( '/email/test' );
+		remove_all_filters( 'pre_get_scheduled_event' );
+		remove_all_actions( 'phpmailer_init' );
+		$this->assert_error( 500, 'crawlward_saved', $answer ); // Not "try again": that would send a second email.
+	}
+
 	public function test_a_refused_test_without_a_reason_is_an_answer() {
 		add_filter( 'pre_wp_mail', '__return_false' );
 		$data = $this->ok( 'email-test', $this->post( '/email/test' ) );
