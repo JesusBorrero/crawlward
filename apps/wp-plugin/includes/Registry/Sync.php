@@ -9,6 +9,7 @@ namespace Crawlward\Registry;
 
 use Crawlward\FailSafe;
 use Crawlward\Lock;
+use Crawlward\Net\Outbound;
 use Crawlward\Options;
 
 defined( 'ABSPATH' ) || exit;
@@ -90,8 +91,8 @@ class Sync {
 	 */
 	private static function attempt( $now ) {
 		$url = self::url();
-		if ( 1 !== preg_match( '#^https?://[^\s/?\#]+#i', $url ) ) {
-			return self::fail( 'Registry URL must be http(s): ' . $url );
+		if ( ! Outbound::https_url( $url ) ) {
+			return self::fail( 'Registry URL must be https: ' . $url );
 		}
 		$meta    = self::meta();
 		$headers = array();
@@ -103,7 +104,11 @@ class Sync {
 		if ( is_wp_error( $response ) ) {
 			return self::fail( 'Download failed: ' . $response->get_error_message() );
 		}
-		$code = (int) wp_remote_retrieve_response_code( $response );
+		$code     = (int) wp_remote_retrieve_response_code( $response );
+		$redirect = Outbound::redirect_error( $code );
+		if ( null !== $redirect && 304 !== $code ) {
+			return self::fail( $redirect );
+		}
 		if ( 304 === $code ) {
 			return self::current( 'not_modified', $now );
 		}
@@ -114,7 +119,7 @@ class Sync {
 		$etag = wp_remote_retrieve_header( $response, 'etag' );
 		$etag = is_string( $etag ) && '' !== $etag ? $etag : null;
 
-		$sidecar = self::get( $url . '.sha256', array() );
+		$sidecar = self::get( Outbound::sibling( $url, '.sha256' ), array() );
 		if ( is_wp_error( $sidecar ) ) {
 			return self::fail( 'Checksum download failed: ' . $sidecar->get_error_message() );
 		}
@@ -182,7 +187,7 @@ class Sync {
 	}
 
 	/**
-	 * One GET with the plugin's privacy-preserving arguments.
+	 * One GET with the strict outside-call arguments (Outbound::ARGS).
 	 *
 	 * @param string $url     URL.
 	 * @param array  $headers Extra headers.
@@ -191,12 +196,14 @@ class Sync {
 	private static function get( $url, array $headers ) {
 		return wp_remote_get(
 			$url,
-			array(
-				'user-agent'          => 'Crawlward/' . CRAWLWARD_VERSION,
-				'timeout'             => self::TIMEOUT,
-				'limit_response_size' => self::MAX_BYTES,
-				'headers'             => $headers,
-				'cookies'             => array(),
+			array_merge(
+				Outbound::ARGS,
+				array(
+					'user-agent'          => 'Crawlward/' . CRAWLWARD_VERSION,
+					'timeout'             => self::TIMEOUT,
+					'limit_response_size' => self::MAX_BYTES,
+					'headers'             => $headers,
+				)
 			)
 		);
 	}

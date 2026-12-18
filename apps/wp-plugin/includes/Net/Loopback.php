@@ -17,7 +17,7 @@ class Loopback {
 	const ARGS = array(
 		'timeout'     => 5,
 		'redirection' => 0,
-		'sslverify'   => false,
+		'sslverify'   => false, // Only ever this site's own home_url()/rest_url(): local certificates are often self-signed.
 	);
 
 	/**

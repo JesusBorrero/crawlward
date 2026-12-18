@@ -7,6 +7,8 @@
 
 namespace Crawlward\Ping;
 
+use Crawlward\Net\Outbound;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -39,21 +41,30 @@ class Sender {
 	 * @return string|null Null when it was accepted, else a short reason.
 	 */
 	public static function send( array $payload ) {
+		$url = self::url();
+		if ( ! Outbound::https_url( $url ) ) {
+			return 'Ping URL must be https: ' . $url;
+		}
 		$response = wp_remote_post(
-			self::url(),
-			array(
-				'user-agent'  => 'Crawlward/' . CRAWLWARD_VERSION,
-				'timeout'     => self::TIMEOUT,
-				'redirection' => 0,
-				'cookies'     => array(),
-				'headers'     => array( 'Content-Type' => 'application/json' ),
-				'body'        => wp_json_encode( $payload ),
+			$url,
+			array_merge(
+				Outbound::ARGS,
+				array(
+					'user-agent' => 'Crawlward/' . CRAWLWARD_VERSION,
+					'timeout'    => self::TIMEOUT,
+					'headers'    => array( 'Content-Type' => 'application/json' ),
+					'body'       => wp_json_encode( $payload ),
+				)
 			)
 		);
 		if ( is_wp_error( $response ) ) {
 			return $response->get_error_message();
 		}
-		$code = (int) wp_remote_retrieve_response_code( $response );
+		$code     = (int) wp_remote_retrieve_response_code( $response );
+		$redirect = Outbound::redirect_error( $code );
+		if ( null !== $redirect ) {
+			return $redirect;
+		}
 		return $code >= 200 && $code < 300 ? null : 'HTTP ' . $code;
 	}
 }

@@ -214,6 +214,31 @@ class PingWeeklyTest extends RestCase {
 		$this->assertCount( 0, $this->requests );
 	}
 
+	public function test_http_ping_url_refused() {
+		$this->switch_on();
+		Sender::$url_override = 'http://ping.test/v1/ping';
+		$this->assertSame( 'failed', $this->run_due() );
+		$this->assertCount( 0, $this->requests );
+		$this->assertStringStartsWith( 'Ping URL must be https', State::get()['last']['error'] );
+	}
+
+	public function test_ping_strict_args() {
+		$this->switch_on();
+		$this->run_due();
+		$this->assertTrue( $this->requests[0]['args']['sslverify'] );
+		$this->assertSame( 0, $this->requests[0]['args']['redirection'] );
+	}
+
+	public function test_ping_redirect_is_a_failure() {
+		$this->switch_on();
+		$this->answer['response'] = array(
+			'code'    => 302,
+			'message' => 'Found',
+		);
+		$this->assertSame( 'failed', $this->run_due() );
+		$this->assertSame( 'Redirect refused: HTTP 302', State::get()['last']['error'] );
+	}
+
 	public function test_next_one_a_week_later() {
 		$this->switch_on();
 		$this->run_due();

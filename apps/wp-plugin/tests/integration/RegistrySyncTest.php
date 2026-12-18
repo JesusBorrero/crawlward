@@ -286,10 +286,42 @@ class RegistrySyncTest extends WP_UnitTestCase {
 	}
 
 	public function test_url_override() {
-		Sync::$url_override = 'http://localhost:8787/registry.json';
+		Sync::$url_override = 'https://staging.test/registry.json';
 		$this->serve( self::registry() );
 		$this->assertSame( 'installed', Sync::run( self::NOW ) );
-		$this->assertSame( 'http://localhost:8787/registry.json.sha256', $this->requests[1]['url'] );
+		$this->assertSame( 'https://staging.test/registry.json.sha256', $this->requests[1]['url'] );
+	}
+
+	public function test_http_url_refused() {
+		Sync::$url_override = 'http://localhost:8787/registry.json';
+		$this->assertSame( 'failed', Sync::run( self::NOW ) );
+		$this->assertSame( array(), $this->requests );
+		$this->assertStringStartsWith( 'Registry URL must be https', self::meta()['last_error'] );
+	}
+
+	public function test_redirect_refused() {
+		$this->queue[] = self::http( 301, '', array( 'Location' => 'https://elsewhere.test/registry.json' ) );
+		$this->assertSame( 'failed', Sync::run( self::NOW ) );
+		$this->assertSame( 'Redirect refused: HTTP 301', self::meta()['last_error'] );
+		$this->assertCount( 1, $this->requests );
+	}
+
+	public function test_strict_args() {
+		$this->serve( self::registry() );
+		Sync::run( self::NOW );
+		foreach ( $this->requests as $request ) {
+			$this->assertSame( 0, $request['args']['redirection'] );
+			$this->assertTrue( $request['args']['sslverify'] );
+			$this->assertSame( array(), $request['args']['cookies'] );
+			$this->assertSame( 'Crawlward/' . CRAWLWARD_VERSION, $request['args']['user-agent'] );
+		}
+	}
+
+	public function test_query_url_sidecars() {
+		Sync::$url_override = 'https://staging.test/registry.json?q=x';
+		$this->serve( self::registry() );
+		Sync::run( self::NOW );
+		$this->assertSame( 'https://staging.test/registry.json.sha256?q=x', $this->requests[1]['url'] );
 	}
 
 	public function test_lock() {

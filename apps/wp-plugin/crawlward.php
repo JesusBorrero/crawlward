@@ -20,10 +20,10 @@ define( 'CRAWLWARD_FILE', __FILE__ );
 define( 'CRAWLWARD_DIR', __DIR__ . '/' );
 define( 'CRAWLWARD_DB_VERSION', 4 );
 if ( ! defined( 'CRAWLWARD_REGISTRY_URL' ) ) {
-	define( 'CRAWLWARD_REGISTRY_URL', 'https://registry.crawlward.com/registry.json' ); // Override in wp-config.php for staging.
+	define( 'CRAWLWARD_REGISTRY_URL', 'https://registry.crawlward.com/registry.json' ); // Override in wp-config.php for staging (https only).
 }
 if ( ! defined( 'CRAWLWARD_PING_URL' ) ) {
-	define( 'CRAWLWARD_PING_URL', 'https://ping.crawlward.com/v1/ping' ); // Opt-in usage ping; override in wp-config.php for staging.
+	define( 'CRAWLWARD_PING_URL', 'https://ping.crawlward.com/v1/ping' ); // Opt-in usage ping; override in wp-config.php for staging (https only).
 }
 
 require_once CRAWLWARD_DIR . 'includes/Autoloader.php';
