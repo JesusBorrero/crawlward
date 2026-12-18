@@ -37,6 +37,20 @@ describe("limits", () => {
     expect(await count()).toBe(0);
   });
 
+  it.each([
+    ["2001:db8:1:2::1", "2001:db8:1:2::/64"],
+    ["2001:db8:1:2:ffff:ffff:ffff:ffff", "2001:db8:1:2::/64"],
+    ["2001:0DB8:0001:0002:0:0:0:9", "2001:db8:1:2::/64"],
+    ["::1", "0:0:0:0::/64"],
+    ["::ffff:203.0.113.7", "203.0.113.7"],
+    ["203.0.113.7", "203.0.113.7"],
+    ["not an address", "not an address"],
+  ])("an IPv6 sender is limited by its /64, which one customer holds: %s", async (address, key) => {
+    const PING_LIMIT = limiter(true);
+    await app.request("/v1/ping", { method: "POST", body: JSON.stringify(valid), headers: { "cf-connecting-ip": address } }, { DB: db, PING_LIMIT });
+    expect(PING_LIMIT.keys).toEqual([key]);
+  });
+
   it("uses one shared key when the address is missing", async () => {
     const PING_LIMIT = limiter(true);
     const res = await app.request(
