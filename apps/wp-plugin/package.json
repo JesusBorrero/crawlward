@@ -18,7 +18,8 @@
     "demo": "node scripts/demo.mjs",
     "demo:email": "node scripts/email-preview.mjs",
     "pot": "node scripts/pot.mjs",
-    "pot:check": "node scripts/pot.mjs --check"
+    "pot:check": "node scripts/pot.mjs --check",
+    "package": "node scripts/package.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
