@@ -22,12 +22,13 @@ Bot names and descriptive fields are derived in part from the ai.robots.txt proj
   DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-IP ranges are published by their operators (OpenAI, Google, Microsoft, Perplexity, Apple,
+IP ranges are published by their operators (OpenAI, Anthropic, Google, Microsoft, Perplexity, Apple,
 Common Crawl, DuckDuckGo, Cloudflare) at these addresses:
 
   https://openai.com/gptbot.json
   https://openai.com/searchbot.json
   https://openai.com/chatgpt-user.json
+  https://claude.com/crawling/bots.json
   https://developers.google.com/static/search/apis/ipranges/googlebot.json
   https://developers.google.com/static/search/apis/ipranges/special-crawlers.json
   https://www.bing.com/toolbox/bingbot.json
@@ -36,6 +37,7 @@ Common Crawl, DuckDuckGo, Cloudflare) at these addresses:
   https://search.developer.apple.com/applebot.json
   https://index.commoncrawl.org/ccbot.json
   https://duckduckgo.com/duckduckbot.json
+  https://duckduckgo.com/duckassistbot.json
   https://www.cloudflare.com/ips-v4
   https://www.cloudflare.com/ips-v6
 

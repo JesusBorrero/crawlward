@@ -15,7 +15,7 @@ See which AI bots crawl your site, verify them, choose who gets in, and compare 
 AI companies send bots to read your pages. Some of them train models, some answer questions in AI search and assistants, and some only pretend to be one of those. Crawlward answers three questions for your site:
 
 * **Who reads my site?** Every AI bot visit is counted per bot and per company, with the pages it read.
-* **Is it really them?** Bots that claim to be from OpenAI, Google, Microsoft, Perplexity, Apple and other companies that publish their addresses are checked against those addresses. Fake bots are counted apart, and can be blocked. A bot whose company publishes no addresses is counted as one that cannot be checked.
+* **Is it really them?** Bots that claim to be from OpenAI, Anthropic, Google, Microsoft, Perplexity, Apple and other companies that publish their addresses are checked against those addresses. Fake bots are counted apart, and can be blocked. A bot whose company publishes no addresses is counted as one that cannot be checked.
 * **What do I get back?** Visitors who arrive from ChatGPT, Perplexity, Gemini, Claude and other assistants are counted, so you can compare what each company reads with the visits it sends you.
 
 = Features =

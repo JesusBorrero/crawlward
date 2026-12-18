@@ -8,6 +8,20 @@ const site = read("../../../web/public/index.html");
 const registry = JSON.parse(read("../../data/registry.snapshot.json"));
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+/** The bundled list goes out with the plugin: a mistake in it reaches every site. */
+describe("the bundled bot list", () => {
+  it("cannot break link previews or ordinary crawlers", () => {
+    const names = registry.bots.filter((bot) => bot.category !== "seo_search").flatMap((bot) => bot.robots_tokens);
+    for (const other of JSON.parse(read("../../../../packages/registry/data/other-crawlers.json")))
+      expect(names.filter((name) => other.toLowerCase().includes(name.toLowerCase())), other).toEqual([]);
+    expect(names).not.toContain("Code");
+  });
+
+  it.each(["claudebot", "claude-user", "claude-searchbot", "duckassistbot"])("can verify %s", (id) => {
+    expect(registry.bots.find((bot) => bot.id === id).ip_ranges.length).toBeGreaterThan(0);
+  });
+});
+
 /** What readme.txt and the website say must be true of the code they describe. */
 describe("what the readme and the website promise", () => {
   it.each([
@@ -19,6 +33,13 @@ describe("what the readme and the website promise", () => {
     const named = registry.operators.filter((op) => new RegExp(`\\b${escape(op.name)}\\b`).test(line));
     expect(named.length).toBeGreaterThan(0);
     expect(named.filter((op) => !withRanges.has(op.id)).map((op) => op.name)).toEqual([]);
+  });
+
+  it.each([
+    ["readme.txt", readme],
+    ["the website", site],
+  ])("%s says Claude's bots are verified", (_, text) => {
+    expect(text.split("\n").find((l) => l.includes("checked against"))).toContain("Anthropic");
   });
 
   it("says the bot list you have stays in use when updates are off", () => {

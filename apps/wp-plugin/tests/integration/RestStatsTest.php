@@ -274,7 +274,7 @@ class RestStatsTest extends RestCase {
 	public function test_bots() {
 		$this->fill();
 		$data = $this->screen( 'bots' )['bots'];
-		$this->assertCount( 214, $data );
+		$this->assertCount( count( get_option( Options::REGISTRY_INDEX )['bots'] ), $data, 'All but our own test bot, and one that left the list.' );
 		$this->assertSame( array( 'gptbot', 'googlebot', 'duckduckbot', 'gone-bot' ), array_column( array_slice( $data, 0, 4 ), 'id' ) );
 		$rows = self::by_id( $data );
 		$this->assertEquals(

@@ -30,7 +30,7 @@ const WELL_KNOWN = [
   "oai-searchbot", "perplexitybot", "claude-searchbot",
   "chatgpt-user", "claude-user", "perplexity-user",
   "diffbot", "firecrawlagent", "tavilybot",
-  "facebookexternalhit", "googleother", "deepseekbot",
+  "googleother", "deepseekbot",
   "googlebot", "bingbot", "duckduckbot", "applebot",
 ];
 const rank = (id: string): number => (WELL_KNOWN.includes(id) ? WELL_KNOWN.indexOf(id) : WELL_KNOWN.length);

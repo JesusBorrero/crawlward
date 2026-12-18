@@ -58,6 +58,11 @@ describe("curated overlay", () => {
     expect(op("openai")?.utm_sources).toContain("chatgpt.com");
     expect(op("perplexity")?.referral_domains).toContain("perplexity.ai");
     expect(op("anthropic")?.referral_domains).toContain("claude.ai");
+    expect(op("microsoft")?.referral_domains).toEqual(["copilot.com", "copilot.microsoft.com"]);
+  });
+
+  it("files Brave's crawler under AI search", () => {
+    expect(byId.get("bravebot")).toMatchObject({ operator: "brave", category: "ai_search" });
   });
 });
 
@@ -66,6 +71,13 @@ describe("IP sources", () => {
     for (const s of IP_SOURCES) {
       if ("bots" in s.target) for (const id of s.target.bots) expect(byId.has(id), `${s.id} → ${id}`).toBe(true);
     }
+  });
+
+  it.each([
+    ["https://claude.com/crawling/bots.json", ["claudebot", "claude-user", "claude-searchbot"]],
+    ["https://duckduckgo.com/duckassistbot.json", ["duckassistbot"]],
+  ])("%s verifies its bots", (url, bots) => {
+    expect(IP_SOURCES.find((s) => s.urls.includes(url))).toMatchObject({ format: "prefixes-json", target: { bots } });
   });
 
   it("have unique ids, https URLs, and exactly one cloudflare proxy source", () => {

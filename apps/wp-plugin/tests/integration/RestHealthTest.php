@@ -106,7 +106,7 @@ class RestHealthTest extends RestCase {
 		);
 		$this->assertSame( 'waiting', $companies['google']['state'] );
 		$this->assertNull( $companies['google']['last_verified'] );
-		$this->assertCount( 7, $companies );
+		$this->assertCount( 8, $companies );
 		$this->settings( array( 'enforce' => true ) );
 		$this->assertTrue( $this->health()['spoof_gate']['on'] );
 	}

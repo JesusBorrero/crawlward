@@ -24,6 +24,7 @@ class ClassifierTest extends WP_UnitTestCase {
 	const CHROME       = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 	const GOOGLEBOT    = 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)';
 	const GPTBOT       = 'Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.2; +https://openai.com/gptbot)';
+	const CLAUDEBOT    = 'Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; ClaudeBot/1.0; +claudebot@anthropic.com)';
 	const CLOUDVERTEX  = 'Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Google-CloudVertexBot; +https://cloud.google.com/enterprise-search)';
 	const PUBLIC_OTHER = '9.9.9.9';
 
@@ -179,6 +180,16 @@ class ClassifierTest extends WP_UnitTestCase {
 		$c = Classifier::classify( self::server( self::GOOGLEBOT, self::PUBLIC_OTHER ) );
 		$this->assertSame( 'googlebot', $c->bot_id );
 		$this->assertSame( Verifier::SPOOFED, $c->verification );
+	}
+
+	public function test_claudebot_from_range_verified() {
+		$c = Classifier::classify( self::server( self::CLAUDEBOT, self::first_ip( 'claudebot', 4 ) ) );
+		$this->assertSame( 'claudebot', $c->bot_id );
+		$this->assertSame( Verifier::VERIFIED, $c->verification );
+	}
+
+	public function test_spoofed_claudebot() {
+		$this->assertSame( Verifier::SPOOFED, Classifier::classify( self::server( self::CLAUDEBOT, self::PUBLIC_OTHER ) )->verification );
 	}
 
 	public function test_googlebot_behind_unconfigured_proxy_is_unverifiable() {

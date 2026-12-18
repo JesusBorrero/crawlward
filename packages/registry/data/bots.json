@@ -17,6 +17,7 @@
   { "key": "Applebot-Extended", "operator": "apple", "category": "training", "ua_tokens": [], "respects_robots": true },
   { "key": "CCBot", "operator": "common-crawl", "category": "training", "respects_robots": true, "docs_url": "https://commoncrawl.org/ccbot" },
   { "key": "DuckDuckBot", "operator": "duckduckgo", "category": "seo_search", "respects_robots": true },
+  { "key": "Bravebot", "operator": "brave", "category": "ai_search" },
   { "key": "DuckAssistBot", "operator": "duckduckgo", "category": "ai_search", "respects_robots": true },
   { "key": "Bytespider", "operator": "bytedance", "category": "training", "respects_robots": false },
   { "key": "Amazonbot", "operator": "amazon", "category": "ai_search", "respects_robots": true },
