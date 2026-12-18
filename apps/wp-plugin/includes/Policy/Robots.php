@@ -9,6 +9,7 @@ namespace Crawlward\Policy;
 
 use Crawlward\FailSafe;
 use Crawlward\Options;
+use Crawlward\Registry\Validator;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -137,7 +138,7 @@ class Robots {
 			$category = isset( $bot['category'] ) && is_string( $bot['category'] ) ? $bot['category'] : 'ai_other';
 			$side     = Evaluator::by_rule( $policy, (string) $bot_id, $category )['block'] ? 'blocked' : 'allowed';
 			foreach ( $bot['robots'] as $name ) {
-				if ( ! is_string( $name ) || '' === trim( $name ) ) {
+				if ( ! Validator::is_token( $name ) ) { // No line breaks or control characters may reach robots.txt.
 					continue;
 				}
 				$key = strtolower( $name );

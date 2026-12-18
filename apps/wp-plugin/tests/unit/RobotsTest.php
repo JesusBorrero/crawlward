@@ -75,6 +75,24 @@ class RobotsTest extends TestCase {
 		$this->assertSame( Robots::block( Policy::preset( 'balanced' ), self::index() ), Robots::block( $p, self::index() ) );
 	}
 
+	public function test_names_with_line_breaks_or_control_characters_are_not_written() {
+		$index = array(
+			'bots' => array(
+				'evil-bot'  => array(
+					'category' => 'training',
+					'robots'   => array( "EvilBot\nDisallow: /", "Tab\tBot", ' Padded', "Nul\0Bot" ),
+				),
+				'agent-bot' => array(
+					'category' => 'training',
+					'robots'   => array( 'ChatGPT Agent' ),
+				),
+			),
+		);
+		$block = Robots::block( Policy::preset( 'strict' ), $index );
+		$this->assertSame( array( 'ChatGPT Agent' ), self::agents( $block ) );
+		$this->assertStringNotContainsString( 'EvilBot', $block );
+	}
+
 	public function test_index_without_robots_key_skips_bot() {
 		$index = array(
 			'bots' => array(

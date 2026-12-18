@@ -157,6 +157,12 @@ class EvaluatorTest extends TestCase {
 		$this->assertFalse( self::blocks( Policy::preset( 'balanced' ), 'new_kind' ) );
 	}
 
+	public function test_gate_time_in_the_future_is_closed() {
+		$this->assertTrue( Evaluator::gate_open( array( 'openai' => self::NOW + 3600 ), 'openai', self::NOW ) );
+		$this->assertFalse( Evaluator::gate_open( array( 'openai' => self::NOW + 3601 ), 'openai', self::NOW ) );
+		$this->assertFalse( Evaluator::gate_open( array( 'openai' => self::NOW + 86400 * 365 ), 'openai', self::NOW ) );
+	}
+
 	public function test_garbage_gate_entries_closed() {
 		$this->assertFalse( Evaluator::gate_open( 'x', 'openai', self::NOW ) );
 		$this->assertFalse( Evaluator::gate_open( array( 'openai' => 'soon' ), 'openai', self::NOW ) );

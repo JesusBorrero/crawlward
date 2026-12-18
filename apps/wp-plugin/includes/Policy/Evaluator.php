@@ -25,6 +25,9 @@ class Evaluator {
 	/** Seven days: a verified visit this recent opens the spoof gate for its operator. */
 	const GATE_WINDOW = 604800;
 
+	/** Seconds a gate time may lie in the future (server clocks drift). */
+	const GATE_SKEW = 3600;
+
 	/**
 	 * Decides one classified request.
 	 *
@@ -86,7 +89,8 @@ class Evaluator {
 		if ( is_string( $last ) && ctype_digit( $last ) ) {
 			$last = (int) $last;
 		}
-		return is_int( $last ) && $last >= $now - self::GATE_WINDOW;
+		// A time far in the future (clock skew, tampering) would keep the gate open forever.
+		return is_int( $last ) && $last >= $now - self::GATE_WINDOW && $last <= $now + self::GATE_SKEW;
 	}
 
 	/**

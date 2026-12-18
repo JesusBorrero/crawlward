@@ -185,7 +185,11 @@ class EnforcerTest extends WP_UnitTestCase {
 			$this->visit( self::GPTBOT, self::real_ip( 'gptbot' ), $uri );
 			$this->assert_passed( $uri );
 		}
-		foreach ( array( '/robots.txt.bak', '/a/robots.txt', '/?robots=0' ) as $uri ) {
+		foreach ( array( '/robots.txt/', '/robots%2Etxt', '/robots%2etxt?x=1' ) as $uri ) {
+			$this->visit( self::GPTBOT, self::real_ip( 'gptbot' ), $uri );
+			$this->assert_passed( $uri );
+		}
+		foreach ( array( '/robots.txt.bak', '/a/robots.txt', '/?robots=0', '/robots.txt//x', '/robots%252Etxt' ) as $uri ) {
 			$this->visit( self::GPTBOT, self::real_ip( 'gptbot' ), $uri );
 			$this->assert_blocked( $uri );
 		}
@@ -225,6 +229,18 @@ class EnforcerTest extends WP_UnitTestCase {
 		Enforcer::enforce( $server );
 		$this->assertSame( 0, $wpdb->num_queries - $before );
 		$this->assert_blocked();
+	}
+
+	public function test_verified_bot_does_not_read_a_missing_spoof_gate() {
+		global $wpdb;
+		delete_option( Options::SPOOF_GATE );
+		$server = self::server( self::GPTBOT, self::real_ip( 'gptbot' ) );
+		wp_cache_flush();
+		wp_load_alloptions();
+		Request::set( Classifier::classify( $server ) );
+		$before = $wpdb->num_queries;
+		Enforcer::enforce( $server );
+		$this->assertSame( 0, $wpdb->num_queries - $before );
 	}
 
 	public function test_human_request_still_zero_queries() {

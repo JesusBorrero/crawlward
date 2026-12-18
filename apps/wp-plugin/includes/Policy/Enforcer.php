@@ -8,6 +8,7 @@
 namespace Crawlward\Policy;
 
 use Crawlward\Cache\SelfTest;
+use Crawlward\Detection\Verifier;
 use Crawlward\Options;
 use Crawlward\Request;
 
@@ -49,7 +50,8 @@ class Enforcer {
 			$c->category,
 			$c->operator_id,
 			$c->verification,
-			get_option( Options::SPOOF_GATE, array() ),
+			// Only a spoofed visit needs the gate: verified bots never read it (no query if the option is missing).
+			Verifier::SPOOFED === $c->verification ? get_option( Options::SPOOF_GATE, array() ) : array(),
 			$now
 		);
 		if ( ! $decision['block'] ) {
@@ -86,7 +88,8 @@ class Enforcer {
 		$uri   = isset( $server['REQUEST_URI'] ) && is_string( $server['REQUEST_URI'] ) ? $server['REQUEST_URI'] : '/';
 		$uri   = (string) preg_replace( '#^[a-z][a-z0-9+.-]*://[^/]*#i', '', $uri );
 		$parts = explode( '?', $uri, 2 );
-		if ( '/robots.txt' === $parts[0] ) {
+		// WordPress also serves robots.txt for "/robots.txt/" and "/robots%2Etxt".
+		if ( '/robots.txt' === rtrim( rawurldecode( $parts[0] ), '/' ) ) {
 			return true;
 		}
 		// ?robots=1 is WordPress's own robots.txt query, honoured only by the front controller (REST answers first).
