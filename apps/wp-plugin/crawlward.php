@@ -1,6 +1,7 @@
 <?php
 /**
- * Plugin Name:       Crawlward
+ * Plugin Name:       Crawlward – AI Bot Analytics, Blocker & llms.txt
+ * Plugin URI:        https://crawlward.com
  * Description:       See which AI bots crawl your site, verify them, choose who gets in, and compare what they take with the visits they send back.
  * Version:           0.1.0
  * Requires at least: 6.4

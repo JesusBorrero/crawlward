@@ -83,6 +83,11 @@ for (const permalinks of ["pretty", "plain"]) {
   });
 }
 
+test("settings: a feedback link to the WordPress.org forum", async ({ page }) => {
+  await open(page, "settings");
+  await expect(page.getByRole("link", { name: /Send feedback/ })).toHaveAttribute("href", "https://wordpress.org/support/plugin/crawlward/");
+});
+
 test("usage ping: see what is sent, before and after switching it on", async ({ page }) => {
   demo("busy");
   await open(page, "settings");

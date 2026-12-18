@@ -49,6 +49,13 @@ export function Settings() {
               {__("Run setup again", "crawlward")}
             </Link>
           </Part>
+          <Part title={__("Feedback", "crawlward")}>
+            <p>{__("Tell us what works, what is missing or what goes wrong. Nothing is sent from here: the link opens the plugin's forum on WordPress.org.", "crawlward")}</p>
+            <a href="https://wordpress.org/support/plugin/crawlward/" target="_blank" rel="noopener noreferrer">
+              {__("Send feedback", "crawlward")}
+              <span className="screen-reader-text">{__("(opens in a new tab)", "crawlward")}</span>
+            </a>
+          </Part>
         </>
       )}
     </Loaded>

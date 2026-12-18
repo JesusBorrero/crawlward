@@ -33,6 +33,14 @@ it.each([
   expect(screen.getByRole("status")).toHaveTextContent("Saved.");
 });
 
+it("invites feedback on the WordPress.org forum, in a new tab", async () => {
+  await show();
+  const link = screen.getByRole("link", { name: /Send feedback/ });
+  expect(link).toHaveAttribute("href", "https://wordpress.org/support/plugin/crawlward/");
+  expect(link).toHaveAttribute("target", "_blank");
+  expect(link.getAttribute("rel")?.split(" ")).toEqual(expect.arrayContaining(["noopener", "noreferrer"]));
+});
+
 it("a switch goes back when saving fails", async () => {
   const { user, save } = await show();
   save.mockRejectedValueOnce(new ApiError("crawlward_not_saved", "", 500));
