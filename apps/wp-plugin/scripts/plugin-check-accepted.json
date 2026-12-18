@@ -1,0 +1,17 @@
+[
+  {
+    "code": "PluginCheck.CodeAnalysis.WriteFile.ABSPATHDetected",
+    "file": "includes/Cache/Adapter/WpFastestCache.php",
+    "reason": "WP Fastest Cache keeps its rules in the site's root .htaccess; only after the owner switches on cache configuration, Crawlward has that plugin rewrite them and puts the user's file back if the rules did not land. No user data is stored there."
+  },
+  {
+    "code": "PluginCheck.Security.DirectDB.UnescapedDBParameter",
+    "file": "includes/Data/Csv.php",
+    "reason": "Keyset-paged download query: table and column names come only from the class's own constants (never from the request), every value goes through $wpdb->prepare."
+  },
+  {
+    "code": "PluginCheck.Security.DirectDB.UnescapedDBParameter",
+    "file": "includes/Data/Rollup.php",
+    "reason": "Multi-row INSERT into a table named by Schema from $wpdb->prefix; each row is prepared with fixed placeholders before the rows are joined."
+  }
+]

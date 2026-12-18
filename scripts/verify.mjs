@@ -10,6 +10,7 @@ const STEPS = [
   ["build", ["build"]],
   ["test:php:wp", ["test:php:wp"]],
   ["test:ui", ["test:ui"]],
+  ["release", ["--filter", "@crawlward/wp-plugin", "release"]],
 ];
 
 const docker = spawnSync("docker", ["info"], { stdio: "ignore" });

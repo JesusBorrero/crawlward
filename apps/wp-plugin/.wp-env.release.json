@@ -1,0 +1,7 @@
+{
+  "core": null,
+  "phpVersion": "8.3",
+  "port": 8908,
+  "testsEnvironment": false,
+  "plugins": ["./dist/release/crawlward"]
+}

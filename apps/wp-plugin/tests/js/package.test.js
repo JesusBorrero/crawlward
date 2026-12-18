@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { inflateRawSync } from "node:zlib";
 import { afterEach, describe, expect, it } from "vitest";
-import { buildZip, checkVersions, selectFiles, trustedKeys } from "../../scripts/package.mjs";
+import { buildZip, checkVersions, selectFiles, trustedKeys, unzipTo, zipBytes } from "../../scripts/package.mjs";
 
 const PLUGIN = new URL("../../", import.meta.url);
 const dirs = [];
@@ -103,6 +103,17 @@ describe("the plugin zip", () => {
     expect(entries["crawlward/includes/Registry/Keys.php"]).toContain("TRUSTED");
     expect(Object.keys(entries)).not.toContain("crawlward/includes/foo.php~");
     expect((await buildZip({ root, build: false })).sha256).toBe(sha256);
+  });
+
+  it("unpacks its own zip, and refuses a name that leaves the folder", async () => {
+    const root = tree();
+    const { zip } = await buildZip({ root, build: false });
+    const out = join(root, "unpacked");
+    unzipTo(zip, out);
+    expect(readFileSync(join(out, "crawlward", "includes", "Registry", "Keys.php"), "utf8")).toContain("TRUSTED");
+    const bad = join(root, "bad.zip");
+    writeFileSync(bad, zipBytes([["../escape.txt", Buffer.from("x")]]));
+    expect(() => unzipTo(bad, join(root, "bad"))).toThrow("unsafe name in zip: ../escape.txt");
   });
 
   it("refuses a tree without the built bundle", async () => {

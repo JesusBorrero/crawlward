@@ -11,12 +11,17 @@ const JS_COPY = "pot-js";
 
 const POT = "languages/crawlward.pot";
 const SITE = "wp-content/plugins/wp-plugin";
-const EXCLUDE = ["tests", "scripts", "e2e", "vendor", "node_modules", "build", "admin", "email-preview", "test-results", "languages"];
+const EXCLUDE = ["tests", "scripts", "e2e", "vendor", "node_modules", "build", "dist", "admin", "email-preview", "test-results", "languages"];
 const HEADERS = { "Report-Msgid-Bugs-To": "https://wordpress.org/support/plugin/crawlward/" };
 
 /** The template without the headers that change on every run, so two runs can be compared. */
 export function potWithoutVolatileHeaders(text) {
   return text.replace(/^"(POT-Creation-Date|X-Generator): [^"\n]*\\n"\r?\n/gm, "");
+}
+
+/** References without their line numbers: a moved line is no new string, so the check does not ask for a new template. */
+export function withoutLineNumbers(pot) {
+  return pot.replace(/^#: .*$/gm, (line) => line.replace(/:\d+/g, ""));
 }
 
 function* sources(dir) {
@@ -82,7 +87,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     if (process.argv.includes("--check")) {
       const fresh = "languages/.crawlward.check.pot";
       make(fresh);
-      const read = (file) => potWithoutVolatileHeaders(readFileSync(new URL(`../${file}`, import.meta.url), "utf8"));
+      const read = (file) => withoutLineNumbers(potWithoutVolatileHeaders(readFileSync(new URL(`../${file}`, import.meta.url), "utf8")));
       const same = read(fresh) === read(POT);
       rmSync(new URL(`../${fresh}`, import.meta.url));
       if (!same) throw new Error(`${POT} is out of date: run pnpm --filter @crawlward/wp-plugin pot`);

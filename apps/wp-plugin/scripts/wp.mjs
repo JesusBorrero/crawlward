@@ -1,9 +1,10 @@
-// WordPress integration checks in @wordpress/env. Usage: node scripts/wp.mjs integration|schemas|admin|referrals|demo|cache|ui [newest|oldest]
+// WordPress integration checks in @wordpress/env. Usage: node scripts/wp.mjs integration|schemas|admin|referrals|demo|cache|ui [newest|oldest]|release
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, rmSync } from "node:fs";
+import { cpSync, existsSync, readFileSync, rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import { demo, wp } from "./demo.mjs";
+import { buildZip, unzipTo } from "./package.mjs";
 
 const PLUGIN_DIR = fileURLToPath(new URL("../", import.meta.url));
 const SLUG = "wp-plugin"; // folder name, as wp-env mounts it
@@ -353,7 +354,66 @@ function ui(which, ...args) {
   return 0;
 }
 
-const tasks = { integration, schemas: copySchemas, admin: adminE2e, referrals: referralsE2e, demo: demoCheck, cache: cacheE2e, ui };
+const RELEASE = ".wp-env.release.json";
+
+/** Plugin Check's findings from `--format=json` output: one JSON list per file, after a "FILE: …" line. */
+export function pluginCheckFindings(out) {
+  const findings = [];
+  let file = "";
+  for (const line of out.split(/\r?\n/)) {
+    if (line.startsWith("FILE: ")) file = line.slice(6).trim();
+    else if (line.trim().startsWith("[")) for (const f of JSON.parse(line)) findings.push({ file, ...f });
+  }
+  return findings;
+}
+
+/**
+ * The zip as WordPress.org would get it: unpacked into a fresh WordPress with nothing else of ours, checked by Plugin
+ * Check (no error; a warning only if accepted with a reason), then uninstalled without leftovers.
+ */
+async function release() {
+  const wpRelease = (args) => wp(args, { config: RELEASE });
+  const { zip } = await buildZip({ release: false });
+  rmSync(`${PLUGIN_DIR}dist/release`, { recursive: true, force: true });
+  unzipTo(zip, `${PLUGIN_DIR}dist/release`);
+  try {
+    const started = wpEnv("start", `--config=${RELEASE}`);
+    if (started.code !== 0) return started.code;
+    // WP-CLI fetches Plugin Check (wp-env's own download fails on Windows when renaming its temporary folder).
+    const tool = wpRelease(["plugin", "install", "plugin-check", "--force"]);
+    check(tool.code === 0, `release: Plugin Check could not be installed: ${tool.err || tool.out}`);
+    for (const plugin of ["plugin-check", "crawlward"]) {
+      const on = wpRelease(["plugin", "activate", plugin]);
+      check(on.code === 0, `release: ${plugin} could not be activated: ${on.err || on.out}`);
+    }
+    const checked = wpRelease(["plugin", "check", "crawlward", "--format=json"]);
+    const findings = pluginCheckFindings(checked.out);
+    check(checked.code === 0 || findings.length > 0, `release: Plugin Check did not run: ${checked.err || checked.out}`);
+    const accepted = JSON.parse(readFileSync(`${PLUGIN_DIR}scripts/plugin-check-accepted.json`, "utf8"));
+    const known = (f) => accepted.some((a) => a.code === f.code && a.file === f.file);
+    for (const f of findings) console.log(`plugin check: ${f.type} ${f.code} ${f.file}:${f.line ?? ""} ${f.message}${known(f) ? " (accepted)" : ""}`);
+    const blocking = findings.filter((f) => f.type === "ERROR" || !known(f));
+    check(blocking.length === 0, `release: Plugin Check found ${blocking.length} problem(s)`);
+
+    check(wpRelease(["plugin", "deactivate", "crawlward"]).code === 0, "release: deactivate");
+    check(wpRelease(["plugin", "uninstall", "crawlward", "--skip-delete"]).code === 0, "release: uninstall");
+    const tables = wpRelease(["db", "query", `"SHOW TABLES LIKE '%crawlward%'"`, "--skip-column-names"]).out.split(/\r?\n/).filter((l) => l.includes("crawlward"));
+    check(tables.length === 0, `release: tables left after uninstall: ${tables.join(", ")}`);
+    const options = wpRelease(["option", "list", "--search=*crawlward*", "--format=count"]).out.split(/\r?\n/).pop();
+    check(options === "0", `release: ${options} crawlward options left after uninstall`);
+    const pot = run("node", ["scripts/pot.mjs", "--check"]);
+    check(pot.code === 0, "release: languages/crawlward.pot is out of date (pnpm --filter @crawlward/wp-plugin pot)");
+    console.log("release: ok");
+    return 0;
+  } catch (e) {
+    console.error(e.message);
+    return 1;
+  } finally {
+    wpEnv("stop", `--config=${RELEASE}`);
+  }
+}
+
+const tasks = { release, integration, schemas: copySchemas, admin: adminE2e, referrals: referralsE2e, demo: demoCheck, cache: cacheE2e, ui };
 const task = tasks[process.argv[2]];
 if (!task) {
   console.error(`usage: node scripts/wp.mjs <${Object.keys(tasks).join("|")}>`);

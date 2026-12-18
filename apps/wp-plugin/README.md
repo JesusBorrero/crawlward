@@ -62,6 +62,7 @@ pnpm --filter @crawlward/wp-plugin test:php      # unit tests on PHP 7.4, 8.1, 8
 pnpm --filter @crawlward/wp-plugin test:php:wp   # WordPress tests (single site, then multisite), real WP-CLI uninstall, then admin API, referrals and cache over HTTP
 pnpm --filter @crawlward/wp-plugin test:ui       # the admin screens in Chromium, on the newest WordPress and on 6.4 with PHP 7.4
 pnpm --filter @crawlward/wp-plugin lint:php      # WordPress Coding Standards + PHP 7.4 compatibility
+pnpm --filter @crawlward/wp-plugin release       # the zip on a fresh WordPress (port 8908): Plugin Check, uninstall, .pot current
 ```
 
 Unit tests cover pure classes (no WordPress loaded); anything calling WordPress belongs in `tests/integration`.
@@ -70,3 +71,17 @@ The browser tests need Chromium once: `pnpm --filter @crawlward/wp-plugin exec p
 One HTTP check alone: `node scripts/wp.mjs admin|referrals|cache`. `node scripts/wp.mjs schemas` copies the API schemas into
 `tests/integration/schemas/` (git-ignored); the full run does it first.
 `pnpm --filter @crawlward/wp-plugin wp-env stop` stops the WordPress containers.
+
+## Release
+
+```powershell
+pnpm --filter @crawlward/wp-plugin package             # dist/crawlward-<version>.zip + .sha256 (release candidate)
+pnpm --filter @crawlward/wp-plugin package --release   # the same, refused while includes/Registry/Keys.php trusts no key
+pnpm --filter @crawlward/wp-plugin pot                 # languages/crawlward.pot from PHP and the admin TypeScript
+```
+
+The zip takes only the paths in `scripts/package.mjs` `ALLOW`, so a new development file never ships by accident.
+`pnpm verify` ends with `release`: the zip is unpacked into its own fresh WordPress (`.wp-env.release.json`) with Plugin
+Check installed by WP-CLI. Any error fails, and so does any warning not listed with its reason in
+`scripts/plugin-check-accepted.json`. Then it uninstalls the plugin and checks nothing is left. The `.pot` check ignores
+line numbers in references, so only new or changed strings ask for `pnpm pot`.
