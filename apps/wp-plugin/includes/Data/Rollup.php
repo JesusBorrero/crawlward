@@ -91,21 +91,36 @@ class Rollup {
 
 	/**
 	 * Brings the totals up to date for someone looking at them, unless a run finished or failed in the last
-	 * REFRESH_AFTER seconds. Never throws: older totals are then shown with their real time.
+	 * REFRESH_AFTER seconds. While there is no data for any day, a finished run does not count: the first visits show
+	 * at once. Never throws: older totals are then shown with their real time.
 	 *
 	 * @param int $now Unix time.
 	 */
 	public static function refresh( $now ) {
-		foreach ( self::status() as $time ) {
-			if ( null !== $time && $time <= $now && $now - $time <= self::REFRESH_AFTER ) {
-				return;
-			}
-		}
 		FailSafe::run(
 			function () use ( $now ) {
+				$last  = self::status();
+				$tried = null !== $last['attempted'] && ( null === $last['finished'] || $last['attempted'] > $last['finished'] );
+				if ( $tried && self::recent( $last['attempted'], $now ) ) {
+					return;
+				}
+				if ( self::recent( $last['finished'], $now ) && null !== Repository::days_with_data()['first'] ) {
+					return;
+				}
 				self::run( $now );
 			}
 		);
+	}
+
+	/**
+	 * Whether a time lies in the last REFRESH_AFTER seconds.
+	 *
+	 * @param int|null $time Unix time.
+	 * @param int      $now  Unix time.
+	 * @return bool
+	 */
+	private static function recent( $time, $now ) {
+		return null !== $time && $time <= $now && $now - $time <= self::REFRESH_AFTER;
 	}
 
 	/**

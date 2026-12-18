@@ -334,7 +334,32 @@ class RollupTest extends WP_UnitTestCase {
 		$this->insert_event( array( 'ts' => '2026-12-12 17:59:00' ) );
 	}
 
+	private function visit_yesterday() {
+		$this->insert_event( array( 'ts' => '2026-12-11 12:00:00' ) );
+	}
+
+	public function test_refresh_does_not_wait_while_there_is_no_data() {
+		Rollup::refresh( $this->now );
+		$this->visit_now();
+		Rollup::refresh( $this->now + 10 );
+		$this->assertSame( '1', $this->bot_row( '2026-12-12', 'gptbot' )['verified'] );
+		$this->assertSame( $this->now + 10, Rollup::updated_at() );
+	}
+
+	public function test_failed_refresh_without_data_still_waits() {
+		Rollup::run( $this->now - 1000 );
+		$repair = $this->break_table( 'events' );
+		Rollup::refresh( $this->now );
+		$repair();
+		$this->visit_now();
+		Rollup::refresh( $this->now + 10 );
+		$this->assertNull( $this->bot_row( '2026-12-12', 'gptbot' ) );
+		Rollup::refresh( $this->now + 301 );
+		$this->assertNotNull( $this->bot_row( '2026-12-12', 'gptbot' ) );
+	}
+
 	public function test_refresh_waits_300_seconds() {
+		$this->visit_yesterday();
 		$this->assertNull( Rollup::updated_at() );
 		Rollup::refresh( $this->now );
 		$this->assertSame( $this->now, Rollup::updated_at() );
@@ -363,6 +388,7 @@ class RollupTest extends WP_UnitTestCase {
 	}
 
 	public function test_cron_run_counts() {
+		$this->visit_yesterday();
 		Rollup::run( $this->now );
 		$this->assertSame( $this->now, Rollup::updated_at() );
 		$this->visit_now();
