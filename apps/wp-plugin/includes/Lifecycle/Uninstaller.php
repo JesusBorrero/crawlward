@@ -18,6 +18,7 @@ use Crawlward\Llms\Check;
 use Crawlward\Llms\Content;
 use Crawlward\Options;
 use Crawlward\Ping\State as PingState;
+use Crawlward\Ping\Weekly;
 use Crawlward\Registry\Store;
 use Crawlward\Registry\Sync;
 
@@ -92,7 +93,7 @@ class Uninstaller {
 	public static function delete_options() {
 		global $wpdb;
 		$names = array_merge( array_keys( Options::defaults() ), array( Options::DB_VERSION, Options::MATCHER, Options::REGISTRY_INDEX, Options::ROLLUP_LAST_DAY, Check::OPTION, Sync::LOCK, SelfTest::OPTION, SelfTest::NONCE, Options::REFERRALS_SINCE, Options::REFERRAL_CHECK, Options::REFERRAL_OPERATORS_SINCE, Options::ROLLUP_STATUS, Options::DISMISSED, Options::ONBOARDING, Options::EMAIL, Setup::MARKER, PingState::OPTION ) );
-		foreach ( array_merge( $names, Store::stored_range_options(), array( Migrator::LOCK ) ) as $name ) {
+		foreach ( array_merge( $names, Store::stored_range_options(), array( Migrator::LOCK, Weekly::LOCK ) ) as $name ) {
 			delete_option( $name );
 		}
 		// Transients by name, so a persistent object cache forgets them too; only Crawlward's keys are touched.

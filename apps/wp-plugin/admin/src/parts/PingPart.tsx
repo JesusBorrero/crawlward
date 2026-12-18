@@ -17,11 +17,11 @@ export function PingPart({ on }: { on: boolean }) {
   );
 }
 
-function Body({ ping: { on, payload, example, last } }: { ping: UsagePingResponse }) {
+function Body({ ping: { on, payload, example, error, last } }: { ping: UsagePingResponse }) {
   const [shown, setShown] = useState(false);
   return (
     <>
-      {on && <p>{lastLine(last)}</p>}
+      {on && <p>{error === "id_not_stored" ? __("Could not save the site's number, so no report is sent. We try again every day.", "crawlward") : lastLine(last)}</p>}
       <Button variant="link" aria-expanded={shown} onClick={() => setShown(!shown)}>
         {shown ? __("Hide what is sent", "crawlward") : __("See what is sent", "crawlward")}
       </Button>
@@ -30,7 +30,7 @@ function Body({ ping: { on, payload, example, last } }: { ping: UsagePingRespons
           <p>{__("The numbers can't be read right now, so nothing would be sent.", "crawlward")}</p>
         ) : (
           <>
-            {example && <p>{__("The number is an example; a new one is made when you switch this on.", "crawlward")}</p>}
+            {example && !on && <p>{__("The number is an example; a new one is made when you switch this on.", "crawlward")}</p>}
             <pre tabIndex={0}>{JSON.stringify(payload, null, 2)}</pre>
           </>
         ))}

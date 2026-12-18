@@ -12,6 +12,7 @@ namespace Crawlward\Tests\Integration;
 
 use Crawlward\Cache\SelfTest;
 use Crawlward\Cron;
+use Crawlward\Data\Days;
 use Crawlward\Db\Migrator;
 use Crawlward\Db\Schema;
 use Crawlward\Lifecycle\Activator;
@@ -98,6 +99,22 @@ class LifecycleTest extends WP_UnitTestCase {
 		Migrator::maybe_upgrade();
 		$this->assertSame( 'delivered', $wpdb->get_var( 'SHOW COLUMNS FROM ' . $this->table( 'daily_bot' ) . " LIKE 'delivered'" ) );
 		$this->assertSame( CRAWLWARD_DB_VERSION, (int) get_option( Options::DB_VERSION ) );
+	}
+
+	public function test_upgrade_from_before_counting_starts_counting_today() {
+		Activator::activate( false );
+		delete_option( Options::REFERRALS_SINCE );
+		update_option( Options::DB_VERSION, 2 );
+		Migrator::maybe_upgrade();
+		$this->assertSame( Days::today( time(), wp_timezone() ), get_option( Options::REFERRALS_SINCE ), 'no suggestion before 7 days of counting' );
+		update_option( Options::REFERRALS_SINCE, '2026-01-01' );
+		update_option( Options::DB_VERSION, 2 );
+		Migrator::maybe_upgrade();
+		$this->assertSame( '2026-01-01', get_option( Options::REFERRALS_SINCE ), 'a start day already set is kept' );
+		delete_option( Options::REFERRALS_SINCE );
+		update_option( Options::DB_VERSION, 3 );
+		Migrator::maybe_upgrade();
+		$this->assertFalse( get_option( Options::REFERRALS_SINCE ), 'sites that counted from the start keep their data' );
 	}
 
 	public function test_migration_4_adds_fake_blocked() {

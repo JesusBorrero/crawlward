@@ -30,7 +30,7 @@ class UsagePing {
 	 * While on: the report the site would send next, with its real ID. While off: the same report with an example ID that
 	 * is not stored, so it can be seen before deciding.
 	 *
-	 * @return array{on: bool, payload: ?array, example: bool, last: ?array, next: ?int}
+	 * @return array{on: bool, payload: ?array, example: bool, error: ?string, last: ?array, next: ?int}
 	 */
 	public static function status() {
 		$on   = Weekly::enabled( Options::settings() );
@@ -40,6 +40,7 @@ class UsagePing {
 			'on'      => $on,
 			'payload' => Payload::collect( Api::now(), null === $id ? wp_generate_uuid4() : $id ),
 			'example' => null === $id,
+			'error'   => $on && null === $id ? 'id_not_stored' : null, // On, yet the site's number could not be saved.
 			'last'    => $on ? State::get()['last'] : null,
 			'next'    => false === $next ? null : $next,
 		);

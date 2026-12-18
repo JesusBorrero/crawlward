@@ -94,9 +94,11 @@ class Ratio {
 		if ( ! $measurable ) {
 			return 'not_measurable';
 		}
+		if ( 'broken' === $status ) {
+			return 'not_working'; // Visitors are missing since it broke: a ratio would look worse than it is.
+		}
 		if ( 0 === $visits ) {
 			$without = array(
-				'broken'      => 'not_working',
 				'unconfirmed' => 'unconfirmed',
 			);
 			return isset( $without[ $status ] ) ? $without[ $status ] : 'no_visitors';

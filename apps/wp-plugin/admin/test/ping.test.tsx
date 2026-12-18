@@ -52,6 +52,13 @@ it("says why the last report could not be sent", async () => {
   );
 });
 
+it("on, but the site's number could not be saved", async () => {
+  const { user } = await show((ping) => Object.assign(ping, { example: true, error: "id_not_stored" }));
+  expect(screen.getByText("Could not save the site's number, so no report is sent. We try again every day.")).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "See what is sent" }));
+  expect(screen.queryByText(/when you switch this on/)).not.toBeInTheDocument();
+});
+
 it("while off: an example, and no last line", async () => {
   const { user } = await show(() => {}, false);
   expect(screen.queryByText("Not sent yet.")).not.toBeInTheDocument();

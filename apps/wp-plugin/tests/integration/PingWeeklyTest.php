@@ -170,6 +170,50 @@ class PingWeeklyTest extends RestCase {
 		$this->assertCount( 1, $this->requests );
 	}
 
+	public function test_simultaneous_runs_send_once() {
+		$this->switch_on();
+		$due = State::get()['due'];
+		add_option( Weekly::LOCK, $due, '', false ); // Another run holds the claim.
+		$this->assertSame( 'busy', Weekly::run( $due ) );
+		$this->assertCount( 0, $this->requests );
+		delete_option( Weekly::LOCK );
+		$this->assertSame( 'sent', Weekly::run( $due ) );
+		$this->assertFalse( get_option( Weekly::LOCK ) );
+	}
+
+	public function test_failed_retry_write_retries_next_day() {
+		$this->switch_on();
+		$due          = State::get()['due'];
+		$this->answer = new WP_Error( 'http_request_failed', 'down' );
+		$refused      = 0;
+		$refuse       = function ( $value, $old ) use ( &$refused ) {
+			if ( 0 === $refused && is_array( $value ) && isset( $value['last'] ) ) {
+				++$refused;
+				return $old; // The write of the failure and the retry day is lost.
+			}
+			return $value;
+		};
+		add_filter( 'pre_update_option_' . State::OPTION, $refuse, 10, 2 );
+		$this->assertSame( 'failed', Weekly::run( $due ) );
+		remove_filter( 'pre_update_option_' . State::OPTION, $refuse, 10 );
+		$this->assertSame( 1, $refused );
+		$this->assertSame( $due + Weekly::RETRY, State::get()['due'], 'not a week later' );
+	}
+
+	public function test_unstored_first_due_is_not_ignored() {
+		$this->switch_on();
+		State::update( array( 'due' => null ) );
+		$refuse = function ( $value, $old ) {
+			return $old;
+		};
+		add_filter( 'pre_update_option_' . State::OPTION, $refuse, 10, 2 );
+		$now = time();
+		$this->assertSame( 'failed', Weekly::run( $now ) );
+		remove_filter( 'pre_update_option_' . State::OPTION, $refuse, 10 );
+		$this->assertSame( $now + Weekly::RETRY, wp_next_scheduled( Weekly::HOOK ) );
+		$this->assertCount( 0, $this->requests );
+	}
+
 	public function test_next_one_a_week_later() {
 		$this->switch_on();
 		$this->run_due();

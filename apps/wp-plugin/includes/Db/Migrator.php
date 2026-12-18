@@ -7,8 +7,10 @@
 
 namespace Crawlward\Db;
 
+use Crawlward\Data\Days;
 use Crawlward\Lock;
 use Crawlward\Options;
+use Crawlward\Referrals\Tracking;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -67,6 +69,10 @@ class Migrator {
 		}
 		try {
 			self::run( $pending );
+			if ( $installed > 0 && $installed < 3 && false === get_option( Options::REFERRALS_SINCE ) ) {
+				// Visitors were not counted before version 3: suggestions must wait for a week of counting.
+				Tracking::restart( Days::today( time(), wp_timezone() ) );
+			}
 		} finally {
 			delete_option( self::LOCK );
 		}

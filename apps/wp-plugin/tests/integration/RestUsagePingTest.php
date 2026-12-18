@@ -46,6 +46,20 @@ class RestUsagePingTest extends RestCase {
 		$this->assertNull( $data['last'] );
 	}
 
+	public function test_unstorable_id_is_reported_not_example() {
+		$this->assertTrue( Options::update_settings( array( 'usage_ping' => true ) ) );
+		delete_option( State::OPTION );
+		$refuse = function ( $value, $old ) {
+			return $old;
+		};
+		add_filter( 'pre_update_option_' . State::OPTION, $refuse, 10, 2 );
+		$data = $this->ok( 'usage-ping', $this->get( '/usage-ping' ) );
+		remove_filter( 'pre_update_option_' . State::OPTION, $refuse, 10 );
+		$this->assertTrue( $data['on'] );
+		$this->assertSame( 'id_not_stored', $data['error'] );
+		$this->assertNull( $this->ok( 'usage-ping', $this->get( '/usage-ping' ) )['error'] );
+	}
+
 	public function test_last_failure() {
 		$this->assertTrue( Options::update_settings( array( 'usage_ping' => true ) ) );
 		Weekly::run( State::get()['due'] ); // RestCase answers every HTTP request with an error.

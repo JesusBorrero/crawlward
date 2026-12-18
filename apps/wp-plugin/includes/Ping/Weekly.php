@@ -8,6 +8,7 @@
 namespace Crawlward\Ping;
 
 use Crawlward\FailSafe;
+use Crawlward\Lock;
 use Crawlward\Options;
 
 defined( 'ABSPATH' ) || exit;
@@ -30,6 +31,12 @@ class Weekly {
 	/** Reason recorded when the site's own numbers could not be read. */
 	const UNREADABLE = "Could not read this site's numbers";
 
+	/** Claimed while a run decides and sends, so two cron runs at once send one report. */
+	const LOCK = 'crawlward_ping_lock';
+
+	/** A claim older than this (seconds) belongs to a run that died. */
+	const LOCK_TTL = 600;
+
 	/**
 	 * Cron callback.
 	 */
@@ -45,7 +52,7 @@ class Weekly {
 	 * Sends the report when it is due, at most once.
 	 *
 	 * @param int $now Unix time.
-	 * @return string off, waiting, failed or sent.
+	 * @return string off, busy, waiting, failed or sent.
 	 */
 	public static function run( $now ) {
 		wp_clear_scheduled_hook( self::HOOK );
@@ -53,6 +60,23 @@ class Weekly {
 			State::forget();
 			return 'off';
 		}
+		if ( ! Lock::take( self::LOCK, $now, self::LOCK_TTL ) ) {
+			return 'busy'; // The other run plans the next one.
+		}
+		try {
+			return self::attempt( $now );
+		} finally {
+			delete_option( self::LOCK );
+		}
+	}
+
+	/**
+	 * Body of run(), under the claim.
+	 *
+	 * @param int $now Unix time.
+	 * @return string waiting|sent|failed
+	 */
+	private static function attempt( $now ) {
 		$id    = State::renew();
 		$state = State::get();
 		if ( null === $id ) {
@@ -60,7 +84,10 @@ class Weekly {
 			return 'failed';
 		}
 		if ( null === $state['due'] ) {
-			State::update( array( 'due' => $now + self::FIRST_DELAY ) );
+			if ( ! State::update( array( 'due' => $now + self::FIRST_DELAY ) ) ) {
+				self::plan( $now + self::RETRY );
+				return 'failed';
+			}
 			$state['due'] = $now + self::FIRST_DELAY;
 		}
 		if ( $now < $state['due'] ) {
@@ -88,7 +115,9 @@ class Weekly {
 			$changes['due'] = $now + self::RETRY;
 			self::plan( $changes['due'] );
 		}
-		State::update( $changes );
+		if ( ! State::update( $changes ) && null !== $error ) {
+			State::update( array( 'due' => $changes['due'] ) ); // At least the retry day, or the next try waits a week.
+		}
 		return null === $error ? 'sent' : 'failed';
 	}
 
@@ -112,7 +141,9 @@ class Weekly {
 		$due = State::get()['due'];
 		if ( null === $due ) {
 			$due = $now + self::FIRST_DELAY;
-			State::update( array( 'due' => $due ) );
+			if ( ! State::update( array( 'due' => $due ) ) ) {
+				return; // Nothing stored to plan from; the next admin visit tries again.
+			}
 		}
 		$planned = wp_next_scheduled( self::HOOK );
 		if ( $planned === $due || ( false !== $planned && $planned <= $now ) ) {

@@ -358,11 +358,15 @@ export const ADMIN_RESPONSES = {
   "email-test": z.strictObject({ ...EMAIL_STATUS, ok: z.boolean() }),
   health: Health,
   check: z.strictObject({ outcome: z.string().min(1), health: Health }),
-  /** What the usage ping sends. While off, `payload` carries an example id that is not stored (`example`). */
+  /**
+   * What the usage ping sends. While off, `payload` carries an example id that is not stored (`example`); `error`
+   * "id_not_stored" means it is on but the site's number could not be saved (the id shown is an example too).
+   */
   "usage-ping": z.strictObject({
     on: z.boolean(),
     payload: PingPayloadSchema.nullable(),
     example: z.boolean(),
+    error: z.enum(["id_not_stored"]).nullable(),
     last: z.strictObject({ time: Time, ok: z.boolean(), error: z.string().nullable() }).nullable(),
     next: Time.nullable(),
   }),

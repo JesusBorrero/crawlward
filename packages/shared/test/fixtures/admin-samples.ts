@@ -90,6 +90,7 @@ export const ADMIN_SAMPLES = {
       registry_version: "2026.12.11-1",
     },
     example: true,
+    error: null,
     last: null,
     next: null,
   },
