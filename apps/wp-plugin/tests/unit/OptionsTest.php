@@ -88,12 +88,13 @@ class OptionsTest extends TestCase {
 		);
 		$this->assertSame(
 			array(
-				'version'      => null,
-				'etag'         => null,
-				'last_sync'    => null,
-				'source'       => null,
-				'last_attempt' => null,
-				'last_error'   => null,
+				'version'          => null,
+				'etag'             => null,
+				'last_sync'        => null,
+				'source'           => null,
+				'last_attempt'     => null,
+				'last_error'       => null,
+				'signature_failed' => false,
 			),
 			$d[ Options::REGISTRY_META ]['value']
 		);
