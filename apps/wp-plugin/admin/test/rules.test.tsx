@@ -245,7 +245,7 @@ const llms = (change: Partial<RulesResponse["llms"]>) => (r: RulesResponse) => O
 
 it.each([
   [{ mode: "discouraged" }, "asks search engines not to index it", "Reading settings"],
-  [{ mode: "plain_permalinks" }, "plain permalinks", "Permalink settings"],
+  [{ mode: "plain_permalinks" }, "plain permalinks or permalinks that start with /index.php/", "Permalink settings"],
   [{ mode: "physical" }, "A real llms.txt file", null],
   [{ mode: "not_root" }, "not at the root of your domain", null],
   [{ conflicts: ["yoast"] }, "Yoast SEO already makes an llms.txt", null],

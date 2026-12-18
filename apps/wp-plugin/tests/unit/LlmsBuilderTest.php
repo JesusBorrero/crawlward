@@ -30,6 +30,11 @@ class LlmsBuilderTest extends TestCase {
 		);
 	}
 
+	public function test_backslashes_and_brackets_cannot_break_links() {
+		$out = Builder::render( 'S', '', array( self::entry( 'Path C:\\', 'https://e.test/a/', 'See [this](https://evil.test)' ) ), array() );
+		$this->assertStringContainsString( '- [Path C:\\\\](https://e.test/a/): See \\[this\\](https://evil.test)', $out );
+	}
+
 	public function test_render_omits_empty_parts() {
 		$out = Builder::render( 'Example Blog', '', array(), array( self::entry( 'B', 'https://e.test/b/', '' ) ) );
 		$this->assertSame( "# Example Blog\n\n## Recent posts\n\n- [B](https://e.test/b/)\n", $out );

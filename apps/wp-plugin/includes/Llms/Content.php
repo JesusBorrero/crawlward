@@ -22,6 +22,9 @@ class Content {
 
 	const LIMIT = 10;
 
+	/** Seconds a failed build is remembered. */
+	const FAILED_TTL = 300;
+
 	/**
 	 * The stored text, built when missing. '' = nothing to list (or the build failed).
 	 *
@@ -29,9 +32,10 @@ class Content {
 	 * @return string
 	 */
 	public static function get( $now = null ) {
+		$home   = home_url( '/' );
 		$cached = get_transient( self::CACHE );
-		if ( is_string( $cached ) ) {
-			return $cached;
+		if ( is_array( $cached ) && isset( $cached['home'], $cached['text'] ) && $home === $cached['home'] && is_string( $cached['text'] ) ) {
+			return $cached['text'];
 		}
 		$now    = null === $now ? time() : (int) $now;
 		$before = Repository::failed();
@@ -46,13 +50,29 @@ class Content {
 			Repository::remember_failure(); // A caller's own failed read.
 		}
 		if ( ! is_string( $text ) ) {
+			// Remember the failure briefly, so a broken build does not run on every request.
+			set_transient( self::CACHE, self::stored( $home, '' ), self::FAILED_TTL );
 			return '';
 		}
 		if ( $failed ) {
 			return $text; // Without the crawl data: not worth keeping for a day.
 		}
-		set_transient( self::CACHE, $text, DAY_IN_SECONDS );
+		set_transient( self::CACHE, self::stored( $home, $text ), DAY_IN_SECONDS );
 		return $text;
+	}
+
+	/**
+	 * Stored form: the text with the site address it was built for (links differ per address).
+	 *
+	 * @param string $home Home URL.
+	 * @param string $text Text.
+	 * @return array{home: string, text: string}
+	 */
+	private static function stored( $home, $text ) {
+		return array(
+			'home' => $home,
+			'text' => $text,
+		);
 	}
 
 	/**
@@ -123,10 +143,47 @@ class Content {
 	}
 
 	/**
-	 * Drops the stored copy.
+	 * Drops the stored copy. Never throws (it runs inside other code's writes).
 	 */
 	public static function flush() {
-		delete_transient( self::CACHE );
+		FailSafe::run(
+			function () {
+				delete_transient( self::CACHE );
+			}
+		);
+	}
+
+	/**
+	 * Drops the stored copy when a listed post is published, changed while published, or unpublished.
+	 *
+	 * @param string $new_status New status.
+	 * @param string $old_status Old status.
+	 * @param mixed  $post       Post.
+	 */
+	public static function flush_on_status( $new_status, $old_status, $post ) {
+		FailSafe::run(
+			function () use ( $new_status, $old_status, $post ) {
+				if ( $post instanceof \WP_Post && ( 'publish' === $new_status || 'publish' === $old_status ) && in_array( $post->post_type, self::post_types(), true ) ) {
+					self::flush();
+				}
+			}
+		);
+	}
+
+	/**
+	 * Drops the stored copy when a published listed post is deleted outright.
+	 *
+	 * @param int   $post_id Post id.
+	 * @param mixed $post    Post (WordPress 5.5+).
+	 */
+	public static function flush_on_delete( $post_id, $post = null ) {
+		FailSafe::run(
+			function () use ( $post ) {
+				if ( $post instanceof \WP_Post && 'publish' === $post->post_status && in_array( $post->post_type, self::post_types(), true ) ) {
+					self::flush();
+				}
+			}
+		);
 	}
 
 	/**
@@ -137,19 +194,25 @@ class Content {
 	 * @param string $meta_key  Meta key.
 	 */
 	public static function flush_on_meta( $meta_id, $object_id, $meta_key ) {
-		if ( in_array( $meta_key, Noindex::META_KEYS, true ) ) {
-			self::flush();
-		}
+		FailSafe::run(
+			function () use ( $meta_key ) {
+				if ( in_array( $meta_key, Noindex::META_KEYS, true ) ) {
+					self::flush();
+				}
+			}
+		);
 	}
 
 	/**
-	 * Hooks that change what the file would say. They do work only when something is written.
+	 * Hooks that change what the file would say. They do work only when something relevant is written.
 	 */
 	public static function register_flush_hooks() {
-		$hooks = array( 'transition_post_status', 'save_post', 'deleted_post', 'trashed_post', 'update_option_blogname', 'update_option_blogdescription', 'update_option_blog_public', 'update_option_permalink_structure', 'update_option_wpseo_titles', 'add_option_wpseo_titles', 'update_option_rank-math-options-titles', 'add_option_rank-math-options-titles', 'activated_plugin', 'deactivated_plugin' );
+		$hooks = array( 'update_option_blogname', 'update_option_blogdescription', 'update_option_blog_public', 'update_option_permalink_structure', 'update_option_wpseo_titles', 'add_option_wpseo_titles', 'update_option_rank-math-options-titles', 'add_option_rank-math-options-titles', 'activated_plugin', 'deactivated_plugin' );
 		foreach ( $hooks as $hook ) {
 			add_action( $hook, array( __CLASS__, 'flush' ), 10, 0 );
 		}
+		add_action( 'transition_post_status', array( __CLASS__, 'flush_on_status' ), 10, 3 );
+		add_action( 'deleted_post', array( __CLASS__, 'flush_on_delete' ), 10, 2 );
 		foreach ( array( 'added_post_meta', 'updated_post_meta', 'deleted_post_meta' ) as $hook ) {
 			add_action( $hook, array( __CLASS__, 'flush_on_meta' ), 10, 3 );
 		}

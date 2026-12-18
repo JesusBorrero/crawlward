@@ -113,8 +113,13 @@ class LlmsServerTest extends WP_UnitTestCase {
 		$this->assertNull( $this->response, 'discouraged' );
 		update_option( 'blog_public', '1' );
 		$this->set_permalink_structure( '' );
-		$this->serve();
+		$this->go_to( '/?p=999999' ); // A real 404, so only the mode can stop serving.
+		$this->assertTrue( is_404() );
+		Server::maybe_serve();
 		$this->assertNull( $this->response, 'plain_permalinks' );
+		$this->set_permalink_structure( '/%postname%/' );
+		$this->serve();
+		$this->assertSame( 200, $this->response['status'], 'the same 404 path serves with pretty permalinks' );
 	}
 
 	public function test_conflict_blocks() {
@@ -169,7 +174,7 @@ class LlmsServerTest extends WP_UnitTestCase {
 	}
 
 	public function test_boot_wires_flush_hooks() {
-		$this->assertSame( 10, has_action( 'save_post', array( Content::class, 'flush' ) ) );
+		$this->assertSame( 10, has_action( 'transition_post_status', array( Content::class, 'flush_on_status' ) ) );
 		$this->assertSame( 10, has_action( 'updated_post_meta', array( Content::class, 'flush_on_meta' ) ) );
 	}
 }

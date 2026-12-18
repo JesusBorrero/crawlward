@@ -67,7 +67,7 @@ const LLMS_MODE: Words<Llms["mode"]> = {
   discouraged: () => __("Your site asks search engines not to index it, so llms.txt is not offered either.", "crawlward"),
   physical: () => __("A real llms.txt file on your server is served instead of ours.", "crawlward"),
   not_root: () => __("WordPress is not at the root of your domain, where llms.txt has to be.", "crawlward"),
-  plain_permalinks: () => __("Your site uses plain permalinks, so WordPress cannot answer at /llms.txt.", "crawlward"),
+  plain_permalinks: () => __("Your site uses plain permalinks or permalinks that start with /index.php/, so WordPress cannot answer at /llms.txt.", "crawlward"),
 };
 const LLMS_PLUGIN: Record<Llms["conflicts"][number], string> = { yoast: "Yoast SEO", rank_math: "Rank Math", aioseo: "All in One SEO", website_llms_txt: "Website LLMs.txt" };
 export const LLMS_CHECK: Words<NonNullable<Llms["check"]>["result"]> = {

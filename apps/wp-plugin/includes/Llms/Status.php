@@ -46,7 +46,9 @@ class Status {
 		if ( '' !== trim( (string) wp_parse_url( home_url(), PHP_URL_PATH ), '/' ) ) {
 			return 'not_root';
 		}
-		if ( '' === (string) get_option( 'permalink_structure' ) ) {
+		global $wp_rewrite;
+		// /index.php/… permalinks: the web server never hands /llms.txt to WordPress either.
+		if ( '' === (string) get_option( 'permalink_structure' ) || ( $wp_rewrite instanceof \WP_Rewrite && $wp_rewrite->using_index_permalinks() ) ) {
 			return 'plain_permalinks';
 		}
 		return 'virtual';

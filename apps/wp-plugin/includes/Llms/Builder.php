@@ -84,6 +84,16 @@ class Builder {
 	}
 
 	/**
+	 * Markdown-escapes the characters that could end or open a link: backslash first, then brackets.
+	 *
+	 * @param string $text Text.
+	 * @return string
+	 */
+	private static function escape( $text ) {
+		return str_replace( array( '\\', '[', ']' ), array( '\\\\', '\\[', '\\]' ), $text );
+	}
+
+	/**
 	 * A "## Heading" section; '' for no entries.
 	 *
 	 * @param string $heading Heading.
@@ -98,8 +108,8 @@ class Builder {
 		foreach ( $entries as $e ) {
 			$url   = str_replace( array( ' ', '(', ')' ), array( '%20', '%28', '%29' ), (string) $e['url'] );
 			$title = self::line_text( $e['title'] );
-			$title = '' === $title ? $url : str_replace( array( '[', ']' ), array( '\\[', '\\]' ), $title );
-			$desc  = self::line_text( $e['description'] );
+			$title = '' === $title ? $url : self::escape( $title );
+			$desc  = self::escape( self::line_text( $e['description'] ) );
 			$out  .= '- [' . $title . '](' . $url . ')' . ( '' === $desc ? '' : ': ' . $desc ) . "\n";
 		}
 		return $out;

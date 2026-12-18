@@ -51,6 +51,16 @@ class LlmsContentTest extends WP_UnitTestCase {
 		);
 	}
 
+	/** Updates one field of a post. */
+	private function set_post( $id, $field, $value ) {
+		wp_update_post(
+			array(
+				'ID'   => $id,
+				$field => $value,
+			)
+		);
+	}
+
 	/** A daily_page row $ago days before today (site timezone). */
 	private function crawl( $path, $crawls, $ago = 0, $category = 'training' ) {
 		global $wpdb;
@@ -283,6 +293,91 @@ class LlmsContentTest extends WP_UnitTestCase {
 		$this->assertNotFalse( get_transient( Content::CACHE ) );
 	}
 
+	public function test_unrelated_saves_keep_the_copy() {
+		$id = $this->post( 'alpha' );
+		Content::register_flush_hooks();
+		Content::get();
+		foreach ( array( 'nav_menu_item', 'oembed_cache' ) as $type ) {
+			self::factory()->post->create( array( 'post_type' => $type ) );
+		}
+		wp_save_post_revision( $id );
+		$draft = $this->post( 'draft-one', array( 'post_status' => 'draft' ) );
+		$this->set_post( $draft, 'post_title', 'Still a draft' );
+		$this->assertNotFalse( get_transient( Content::CACHE ) );
+		wp_publish_post( $draft );
+		$this->assertFalse( get_transient( Content::CACHE ), 'publishing a listed post flushes' );
+		Content::get();
+		$this->set_post( $draft, 'post_status', 'draft' );
+		$this->assertFalse( get_transient( Content::CACHE ), 'unpublishing flushes' );
+	}
+
+	public function test_flush_handlers_never_throw() {
+		$id = $this->post( 'alpha' );
+		Content::get();
+		$boom = function () {
+			throw new \RuntimeException( 'other code failed' );
+		};
+		add_action( 'delete_transient_' . Content::CACHE, $boom );
+		Content::flush();
+		Content::flush_on_meta( 1, $id, '_yoast_wpseo_meta-robots-noindex' );
+		remove_action( 'delete_transient_' . Content::CACHE, $boom );
+		$this->assertTrue( true, 'no exception escaped' );
+	}
+
+	public function test_failed_build_is_remembered_for_a_few_minutes() {
+		$this->post( 'alpha' );
+		$builds = 0;
+		add_filter(
+			'crawlward_llms_txt_include',
+			function () use ( &$builds ) {
+				++$builds;
+				throw new \RuntimeException( 'filter failed' );
+			}
+		);
+		$this->assertSame( '', Content::get() );
+		$this->assertSame( '', Content::get() );
+		$this->assertSame( 1, $builds );
+		$timeout = (int) get_option( '_transient_timeout_' . Content::CACHE );
+		$this->assertLessThanOrEqual( time() + 5 * MINUTE_IN_SECONDS, $timeout );
+	}
+
+	public function test_copy_belongs_to_the_address_it_was_built_for() {
+		$this->post( 'alpha' );
+		$home = 'https://one.example';
+		$swap = function ( $url, $path ) use ( &$home ) {
+			return $home . '/' . ltrim( $path, '/' );
+		};
+		add_filter( 'home_url', $swap, 10, 2 );
+		$this->assertStringContainsString( 'https://one.example/', Content::get() );
+		$home = 'https://two.example';
+		$text = Content::get();
+		remove_filter( 'home_url', $swap, 10 );
+		$this->assertStringContainsString( 'https://two.example/', $text );
+		$this->assertStringNotContainsString( 'https://one.example/', $text );
+	}
+
+	public function test_trashed_post_with_its_slug_is_not_listed() {
+		global $wpdb;
+		$id = $this->post( 'kept-slug' );
+		$this->crawl( '/kept-slug/', 50 );
+		$wpdb->update( $wpdb->posts, array( 'post_status' => 'trash' ), array( 'ID' => $id ) ); // Slug unchanged.
+		clean_post_cache( $id );
+		$this->assertSame( array(), self::titles( Content::build( time() ), 'Most read by AI' ) );
+	}
+
+	public function test_administrator_build_skips_private_and_draft_posts() {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$this->post( 'secret', array( 'post_status' => 'private' ) );
+		$this->post( 'unfinished', array( 'post_status' => 'draft' ) );
+		$this->post( 'public' );
+		$this->crawl( '/secret/', 90 );
+		$this->crawl( '/unfinished/', 80 );
+		$this->crawl( '/?p=' . $this->post( 'pending-one', array( 'post_status' => 'pending' ) ), 70 );
+		$this->crawl( '/public/', 10 );
+		$this->assertSame( array( 'Public' ), self::titles( Content::build( time() ), 'Most read by AI' ) );
+		wp_set_current_user( 0 );
+	}
+
 	public function test_seo_settings_and_plugin_changes_flush() {
 		$this->post( 'alpha' );
 		Content::register_flush_hooks();
@@ -310,7 +405,7 @@ class LlmsContentTest extends WP_UnitTestCase {
 
 	public function test_empty_site_caches_empty_string() {
 		$this->assertSame( '', Content::get() );
-		$this->assertSame( '', get_transient( Content::CACHE ) );
+		$this->assertSame( '', get_transient( Content::CACHE )['text'] );
 	}
 
 	public function test_failed_read_is_not_stored() {

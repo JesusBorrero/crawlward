@@ -63,6 +63,11 @@ class LlmsStatusTest extends WP_UnitTestCase {
 		$this->assertSame( 'plain_permalinks', Status::mode() );
 	}
 
+	public function test_index_permalinks_count_as_not_routed() {
+		$this->set_permalink_structure( '/index.php/%postname%/' );
+		$this->assertSame( 'plain_permalinks', Status::mode() );
+	}
+
 	public function test_conflicts_from_active_plugins() {
 		self::activate_stand_ins();
 		$this->assertSame( array(), Status::conflicts() );
