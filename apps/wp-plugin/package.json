@@ -20,7 +20,8 @@
     "pot": "node scripts/pot.mjs",
     "pot:check": "node scripts/pot.mjs --check",
     "package": "node scripts/package.mjs",
-    "release": "node scripts/wp.mjs release"
+    "release": "node scripts/wp.mjs release",
+    "screenshots": "node scripts/screenshots.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
