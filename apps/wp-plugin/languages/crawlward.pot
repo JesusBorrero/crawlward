@@ -1,0 +1,2811 @@
+# Copyright (C) 2026 Crawlward
+# This file is distributed under the GPLv2 or later.
+msgid ""
+msgstr ""
+"Content-Transfer-Encoding: 8bit\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"MIME-Version: 1.0\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"POT-Creation-Date: 2026-12-18T09:06:15+00:00\n"
+"Project-Id-Version: Crawlward – AI Bot Analytics, Blocker & llms.txt 0.1.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/crawlward/\n"
+"X-Domain: crawlward\n"
+"X-Generator: WP-CLI 3.0.1\n"
+
+#. Plugin Name of the plugin
+#: crawlward.php:3
+msgid "Crawlward – AI Bot Analytics, Blocker & llms.txt"
+msgstr ""
+
+#. Plugin URI of the plugin
+#: crawlward.php:4
+msgid "https://crawlward.com"
+msgstr ""
+
+#. Description of the plugin
+#: crawlward.php:5
+msgid "See which AI bots crawl your site, verify them, choose who gets in, and compare what they take with the visits they send back."
+msgstr ""
+
+#. Author of the plugin
+#: crawlward.php:9
+msgid "Crawlward"
+msgstr ""
+
+#: includes/Admin/Page.php:67
+#: includes/Email/Letter.php:577
+#: admin/src/parts/Header.tsx
+#: admin/src/parts/Sent.tsx
+#: admin/src/screens/Health.tsx
+#: admin/src/screens/Health.tsx
+#: admin/src/screens/Pages.tsx
+#: admin/src/screens/Settings.tsx
+msgid "Settings"
+msgstr ""
+
+#: includes/Admin/Page.php:94
+msgid "Crawlward is incomplete. Please install it again."
+msgstr ""
+
+#: includes/Admin/Page.php:98
+msgid "Crawlward needs JavaScript. Please switch it on in your browser and reload this page."
+msgstr ""
+
+#. translators: 1: the result of the week, e.g. "320 bot visits turned away", 2: name of the site
+#: includes/Email/Letter.php:43
+#, php-format
+msgid "%1$s · %2$s"
+msgstr ""
+
+#. translators: %s: subject of the weekly email
+#: includes/Email/Letter.php:46
+#, php-format
+msgid "Test: %s"
+msgstr ""
+
+#. translators: %s: number of other problems
+#: includes/Email/Letter.php:61
+#, php-format
+msgid "and %s more on the Health tab"
+msgstr ""
+
+#: includes/Email/Letter.php:63
+msgid "Open Crawlward"
+msgstr ""
+
+#: includes/Email/Letter.php:63
+msgid "Decide in Crawlward"
+msgstr ""
+
+#: includes/Email/Letter.php:81
+msgid "last week"
+msgstr ""
+
+#: includes/Email/Letter.php:94
+#: includes/Email/Words.php:64
+#: admin/src/logic/warnings.ts
+msgid "Visit data could not be read"
+msgstr ""
+
+#: includes/Email/Letter.php:96
+msgid "Bot visits could not be checked"
+msgstr ""
+
+#. translators: %s: number of visits
+#: includes/Email/Letter.php:100
+#, php-format
+msgid "%s bot visit turned away"
+msgid_plural "%s bot visits turned away"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: company, 2: e.g. "455 pages"
+#: includes/Email/Letter.php:105
+#, php-format
+msgid "%1$s read %2$s"
+msgstr ""
+
+#. translators: 1: company, 2: e.g. "240 pages", 3: e.g. "3 visitors" or "no visitors"
+#: includes/Email/Letter.php:108
+#, php-format
+msgid "%1$s read %2$s, sent %3$s"
+msgstr ""
+
+#. translators: %s: e.g. "38 pages"
+#: includes/Email/Letter.php:111
+#, php-format
+msgid "AI bots read %s"
+msgstr ""
+
+#: includes/Email/Letter.php:114
+msgid "AI companies sent visitors"
+msgstr ""
+
+#. translators: %s: e.g. "5 visitors"
+#: includes/Email/Letter.php:117
+#, php-format
+msgid "AI companies sent %s"
+msgstr ""
+
+#: includes/Email/Letter.php:121
+#, php-format
+msgid "No AI bot read your pages %s"
+msgstr ""
+
+#: includes/Email/Letter.php:123
+#, php-format
+msgid "No AI bot visited %s"
+msgstr ""
+
+#: includes/Email/Letter.php:140
+msgid "Crawlward could not read its visit data, so there are no numbers."
+msgstr ""
+
+#: includes/Email/Letter.php:141
+msgid "Crawlward could not read its visit data, so there are no numbers for last week."
+msgstr ""
+
+#. translators: %s: e.g. "last week" or "since 10 December"
+#: includes/Email/Letter.php:145
+#, php-format
+msgid "Bots came %s, but we can't tell real ones from fakes."
+msgstr ""
+
+#. translators: 1: company, 2: number of visits
+#: includes/Email/Letter.php:153
+#, php-format
+msgid "%1$s was turned away most: %2$s visit."
+msgid_plural "%1$s was turned away most: %2$s visits."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/Email/Letter.php:157
+msgid "Nothing is being blocked at the moment."
+msgstr ""
+
+#. translators: 1: number of pages, 2: e.g. "last week"
+#: includes/Email/Letter.php:164
+#, php-format
+msgid "AI bots read %1$s of your pages %2$s."
+msgid_plural "AI bots read %1$s of your pages %2$s."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/Email/Letter.php:171
+#, php-format
+msgid "AI companies sent you visitors %s."
+msgstr ""
+
+#: includes/Email/Letter.php:173
+#, php-format
+msgid "AI companies sent you %1$s %2$s."
+msgstr ""
+
+#: includes/Email/Letter.php:177
+msgid "We'll write again when one does."
+msgstr ""
+
+#: includes/Email/Letter.php:193
+#, php-format
+msgid "%1$s read you most %2$s: %3$s, and it sent you %4$s."
+msgstr ""
+
+#: includes/Email/Letter.php:195
+#, php-format
+msgid "%1$s read %3$s %2$s, and it sent you %4$s."
+msgstr ""
+
+#: includes/Email/Letter.php:199
+#, php-format
+msgid "%1$s read you most %2$s: %3$s."
+msgstr ""
+
+#: includes/Email/Letter.php:201
+#, php-format
+msgid "%1$s read %3$s %2$s."
+msgstr ""
+
+#: includes/Email/Letter.php:215
+msgid "No AI bot has visited yet. That is normal in the first days."
+msgstr ""
+
+#: includes/Email/Letter.php:219
+#, php-format
+msgid "No AI bot read your pages %s."
+msgstr ""
+
+#: includes/Email/Letter.php:221
+#, php-format
+msgid "No AI bot visited your site %s."
+msgstr ""
+
+#. translators: 1: number of visits, 2: e.g. "last week", 3: company
+#: includes/Email/Letter.php:238
+#, php-format
+msgid "Crawlward turned away %1$s bot visit %2$s, from %3$s."
+msgid_plural "Crawlward turned away %1$s bot visits %2$s, all of them from %3$s."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: number of visits, 2: e.g. "last week", 3: company
+#: includes/Email/Letter.php:242
+#, php-format
+msgid "Crawlward turned away %1$s bot visit %2$s, most of them from %3$s."
+msgid_plural "Crawlward turned away %1$s bot visits %2$s, most of them from %3$s."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: number of visits, 2: e.g. "last week"
+#: includes/Email/Letter.php:246
+#, php-format
+msgid "Crawlward turned away %1$s bot visit %2$s, from a fake bot."
+msgid_plural "Crawlward turned away %1$s bot visits %2$s, all of them fake bots."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: number of visits, 2: e.g. "last week"
+#: includes/Email/Letter.php:250
+#, php-format
+msgid "Crawlward turned away %1$s bot visit %2$s, most of them fake bots."
+msgid_plural "Crawlward turned away %1$s bot visits %2$s, most of them fake bots."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: number of visits, 2: e.g. "last week", 3: company whose name they used
+#: includes/Email/Letter.php:254
+#, php-format
+msgid "Crawlward turned away %1$s bot visit %2$s, from a fake bot posing as %3$s."
+msgid_plural "Crawlward turned away %1$s bot visits %2$s, all of them fakes posing as %3$s."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: number of visits, 2: e.g. "last week", 3: company whose name they used
+#: includes/Email/Letter.php:258
+#, php-format
+msgid "Crawlward turned away %1$s bot visit %2$s, most of them fakes posing as %3$s."
+msgid_plural "Crawlward turned away %1$s bot visits %2$s, most of them fakes posing as %3$s."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: number of visits, 2: e.g. "last week"
+#: includes/Email/Letter.php:262
+#, php-format
+msgid "Crawlward turned away %1$s bot visit %2$s."
+msgid_plural "Crawlward turned away %1$s bot visits %2$s."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/Email/Letter.php:278
+msgid "That is about as many as the week before."
+msgstr ""
+
+#: includes/Email/Letter.php:282
+#, php-format
+msgid "That is %s more than the week before."
+msgstr ""
+
+#: includes/Email/Letter.php:284
+#, php-format
+msgid "That is %s fewer than the week before."
+msgstr ""
+
+#: includes/Email/Letter.php:296
+msgid "Nothing was turned away. Blocking is on."
+msgstr ""
+
+#: includes/Email/Letter.php:298
+msgid "Your rules currently allow every bot."
+msgstr ""
+
+#: includes/Email/Letter.php:300
+msgid "Crawlward is only watching, so nothing is blocked."
+msgstr ""
+
+#: includes/Email/Letter.php:313
+#: admin/src/screens/Bots.tsx
+#: admin/src/screens/Companies.tsx
+#: admin/src/screens/Health.tsx
+#: admin/src/screens/Overview.tsx
+msgid "Company"
+msgstr ""
+
+#: includes/Email/Letter.php:313
+#: admin/src/screens/Bot.tsx
+#: admin/src/screens/Bots.tsx
+#: admin/src/screens/Companies.tsx
+#: admin/src/screens/Overview.tsx
+msgid "Pages read"
+msgstr ""
+
+#: includes/Email/Letter.php:313
+#: admin/src/screens/Companies.tsx
+#: admin/src/screens/Overview.tsx
+msgid "Visitors sent"
+msgstr ""
+
+#: includes/Email/Letter.php:315
+msgid "Turned away"
+msgstr ""
+
+#. translators: %s: number of companies
+#: includes/Email/Letter.php:320
+#, php-format
+msgid "and %s more in Crawlward"
+msgstr ""
+
+#: includes/Email/Letter.php:323
+msgid "In brackets: the change from the week before."
+msgstr ""
+
+#: includes/Email/Letter.php:326
+msgid "Search engines are not included in pages read."
+msgstr ""
+
+#: includes/Email/Letter.php:343
+#: admin/src/screens/Companies.tsx
+#: admin/src/screens/Overview.tsx
+msgid "Unidentified bots"
+msgstr ""
+
+#. translators: %s: number of pages
+#: includes/Email/Letter.php:350
+#, php-format
+msgid "%s page read"
+msgid_plural "%s pages read"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of visitors
+#: includes/Email/Letter.php:355
+#, php-format
+msgid "%s visitor sent"
+msgid_plural "%s visitors sent"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of visitors
+#: includes/Email/Letter.php:359
+#, php-format
+msgid "at least %s"
+msgstr ""
+
+#. translators: %s: number of visitors
+#: includes/Email/Letter.php:361
+#, php-format
+msgid "at least %s visitor sent"
+msgid_plural "at least %s visitors sent"
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/Email/Letter.php:364
+msgid "can't be told"
+msgstr ""
+
+#: includes/Email/Letter.php:365
+msgid "visitors can't be told"
+msgstr ""
+
+#: includes/Email/Letter.php:368
+msgid "not confirmed"
+msgstr ""
+
+#: includes/Email/Letter.php:369
+msgid "visitors not confirmed"
+msgstr ""
+
+#: includes/Email/Letter.php:372
+#: admin/src/screens/Pages.tsx
+msgid "not counted"
+msgstr ""
+
+#: includes/Email/Letter.php:373
+msgid "visitors not counted"
+msgstr ""
+
+#. translators: %s: number of visits
+#: includes/Email/Letter.php:383
+#, php-format
+msgid "%s turned away"
+msgstr ""
+
+#. translators: %s: number of visits
+#: includes/Email/Letter.php:417
+#, php-format
+msgid "Search engines came %s time."
+msgid_plural "Search engines came %s times."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: how often the page was read. {link} is the address of the page: keep it as it is.
+#: includes/Email/Letter.php:427
+#, php-format
+msgid "The page AI read most: {link} (%s time)."
+msgid_plural "The page AI read most: {link} (%s times)."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: names of bots
+#: includes/Email/Letter.php:432
+#, php-format
+msgid "Here for the first time: %s."
+msgstr ""
+
+#. translators: %s: number of visits
+#: includes/Email/Letter.php:450
+#, php-format
+msgid "%s visit came from a bot using a false name. It was not turned away."
+msgid_plural "%s visits came from bots using a false name. None was turned away."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of visits
+#: includes/Email/Letter.php:453
+#, php-format
+msgid "%s visit came from a bot using a false name. It was turned away."
+msgid_plural "%s visits came from bots using a false name. All were turned away."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: number of visits (always several), 2: how many of them were turned away
+#: includes/Email/Letter.php:456
+#, php-format
+msgid "%1$s visits came from bots using a false name; %2$s of them was turned away."
+msgid_plural "%1$s visits came from bots using a false name; %2$s of them were turned away."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/Email/Letter.php:469
+#: admin/src/screens/Pages.tsx
+msgid "Home page (/)"
+msgstr ""
+
+#. translators: 1: bot, 2: company
+#: includes/Email/Letter.php:486
+#, php-format
+msgid "%1$s (%2$s)"
+msgstr ""
+
+#. translators: %s: number of bots
+#: includes/Email/Letter.php:490
+#, php-format
+msgid "%s more"
+msgstr ""
+
+#. translators: 1: company, 2: e.g. "455 pages"
+#: includes/Email/Letter.php:509
+#: admin/src/logic/headline.ts
+#, js-format,php-format
+msgid "%1$s read %2$s."
+msgstr ""
+
+#. translators: 1: company, 2: e.g. "1,240 pages", 3: e.g. "3 visitors" or "no visitors"
+#: includes/Email/Letter.php:511
+#: admin/src/logic/headline.ts
+#, js-format,php-format
+msgid "%1$s read %2$s and sent you %3$s."
+msgstr ""
+
+#. translators: 1: number of pages, 2: e.g. "in the last 30 days" or "since Dec 3"
+#: includes/Email/Letter.php:514
+#: admin/src/logic/headline.ts
+#, js-format,php-format
+msgid "That is 1 visitor for every %1$s pages, %2$s."
+msgstr ""
+
+#. translators: %s: e.g. "in the last 30 days" or "since Dec 3"
+#: includes/Email/Letter.php:516
+#: admin/src/logic/headline.ts
+#, js-format,php-format
+msgid "Counted %s."
+msgstr ""
+
+#. translators: %s: company
+#: includes/Email/Letter.php:520
+#: admin/src/logic/headline.ts
+#, js-format,php-format
+msgid "We have no way to recognise visitors from %s, so we can't tell if it sends any."
+msgstr ""
+
+#: includes/Email/Letter.php:523
+#: admin/src/logic/headline.ts
+msgid "Its search engine is not included."
+msgstr ""
+
+#: includes/Email/Letter.php:525
+msgid "You can block its training bots."
+msgstr ""
+
+#: includes/Email/Letter.php:527
+msgid "Those that can cite you stay allowed."
+msgstr ""
+
+#: includes/Email/Letter.php:571
+#, php-format
+msgid "This is a test from Crawlward at %s. The weekly email can be switched on and off in {link}."
+msgstr ""
+
+#: includes/Email/Letter.php:573
+#, php-format
+msgid "You get this email because the weekly email is switched on in Crawlward at %s. Change it in {link}."
+msgstr ""
+
+#: includes/Email/Letter.php:619
+#, php-format
+msgid "%1$s–%2$s"
+msgstr ""
+
+#: includes/Email/Letter.php:621
+#, php-format
+msgid "%1$s – %2$s"
+msgstr ""
+
+#. translators: date format for a day and its month, see https://www.php.net/manual/datetime.format.php
+#: includes/Email/Letter.php:632
+msgid "j F"
+msgstr ""
+
+#. translators: %s: day, e.g. "10 December"
+#. translators: %s: a date such as "Dec 3"
+#: includes/Email/Letter.php:643
+#: admin/src/format.ts
+#, js-format,php-format
+msgid "since %s"
+msgstr ""
+
+#. translators: %s: number of days, 7 or 30
+#: includes/Email/Letter.php:654
+#: admin/src/format.ts
+#, js-format,php-format
+msgid "in the last %s days"
+msgstr ""
+
+#. translators: %s: number of pages
+#: includes/Email/Letter.php:665
+#: admin/src/logic/headline.ts
+#, js-format,php-format
+msgid "%s page"
+msgid_plural "%s pages"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of visitors
+#: includes/Email/Letter.php:676
+#: admin/src/logic/headline.ts
+#: admin/src/logic/ratio.ts
+msgid "no visitors"
+msgstr ""
+
+#. translators: %s: number of visitors
+#: includes/Email/Letter.php:676
+#: admin/src/logic/headline.ts
+#, js-format,php-format
+msgid "%s visitor"
+msgid_plural "%s visitors"
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/Email/Words.php:60
+#: admin/src/logic/warnings.ts
+#: admin/src/logic/warnings.ts
+#: admin/src/logic/warnings.ts
+#: admin/src/parts/ErrorView.tsx
+#: admin/src/parts/Exceptions.tsx
+#: admin/src/parts/NoBotList.tsx
+#: admin/src/parts/Sent.tsx
+#: admin/src/screens/Overview.tsx
+#: admin/src/screens/Pages.tsx
+#: admin/src/screens/Rules.tsx
+msgid "See Health"
+msgstr ""
+
+#: includes/Email/Words.php:65
+#: admin/src/logic/warnings.ts
+msgid "Deactivate and activate Crawlward; your data is kept. If it stays, ask your host."
+msgstr ""
+
+#: includes/Email/Words.php:71
+#: admin/src/logic/warnings.ts
+msgid "There is no usable bot list, so no bot is recognised"
+msgstr ""
+
+#: includes/Email/Words.php:72
+msgid "Open Crawlward; that usually repairs it."
+msgstr ""
+
+#: includes/Email/Words.php:78
+#: admin/src/logic/warnings.ts
+msgid "Your rules are damaged, so nothing is blocked"
+msgstr ""
+
+#: includes/Email/Words.php:79
+#: admin/src/logic/warnings.ts
+msgid "Choose a starting point and save it again."
+msgstr ""
+
+#: includes/Email/Words.php:80
+#: admin/src/logic/warnings.ts
+#: admin/src/logic/warnings.ts
+#: admin/src/parts/ErrorView.tsx
+#: admin/src/screens/Health.tsx
+#: admin/src/screens/Health.tsx
+msgid "Open Rules"
+msgstr ""
+
+#: includes/Email/Words.php:85
+#: admin/src/logic/warnings.ts
+msgid "Some bot visits are hidden from us"
+msgstr ""
+
+#: includes/Email/Words.php:86
+#: admin/src/logic/warnings.ts
+msgid "Cached pages are answered before we see the bot."
+msgstr ""
+
+#: includes/Email/Words.php:92
+#: admin/src/logic/warnings.ts
+msgid "Visitors from AI companies are not being counted"
+msgstr ""
+
+#: includes/Email/Words.php:99
+#: admin/src/logic/warnings.ts
+msgid "Every checked bot looks fake"
+msgstr ""
+
+#: includes/Email/Words.php:100
+#: admin/src/logic/warnings.ts
+msgid "Most likely your site sees a proxy's address, not the bot's."
+msgstr ""
+
+#: includes/Email/Words.php:101
+#: admin/src/logic/warnings.ts
+#: admin/src/screens/Bot.tsx
+msgid "Check visitor addresses"
+msgstr ""
+
+#: includes/Email/Words.php:105
+#: admin/src/logic/warnings.ts
+msgid "So we can't confirm genuine bots."
+msgstr ""
+
+#. translators: %s: name of an HTTP header
+#: includes/Email/Words.php:108
+#: admin/src/logic/warnings.ts
+#, js-format,php-format
+msgid "Your host seems to pass the real address in %s."
+msgstr ""
+
+#: includes/Email/Words.php:110
+#: admin/src/logic/warnings.ts
+msgid "Many visits come through a proxy we don't know"
+msgstr ""
+
+#: includes/Email/Words.php:110
+#: admin/src/logic/warnings.ts
+msgid "Choose where addresses come from"
+msgstr ""
+
+#. translators: %s: name of a cache plugin
+#: includes/Email/Words.php:117
+#: admin/src/logic/warnings.ts
+#, js-format,php-format
+msgid "%s needs one more step"
+msgstr ""
+
+#: includes/Email/Words.php:118
+#: admin/src/logic/warnings.ts
+msgid "Open any page of your site's admin to finish setting it up."
+msgstr ""
+
+#. translators: %s: name of a cache plugin
+#: includes/Email/Words.php:125
+#: admin/src/logic/warnings.ts
+#, js-format,php-format
+msgid "%s could not be configured"
+msgstr ""
+
+#: includes/Email/Words.php:125
+#: admin/src/logic/warnings.ts
+msgid "Your cache plugin"
+msgstr ""
+
+#: includes/Email/Words.php:126
+#: admin/src/logic/warnings.ts
+msgid "Some bot visits may stay hidden."
+msgstr ""
+
+#: includes/Email/Words.php:132
+#: admin/src/logic/warnings.ts
+msgid "A robots.txt file on your server replaces ours"
+msgstr ""
+
+#: includes/Email/Words.php:133
+#: admin/src/logic/warnings.ts
+msgid "Blocked bots are still turned away when they visit. To tell them beforehand, add our lines to that file."
+msgstr ""
+
+#: includes/Email/Words.php:134
+#: includes/Email/Words.php:141
+#: admin/src/logic/warnings.ts
+#: admin/src/logic/warnings.ts
+#: admin/src/parts/RobotsPart.tsx
+msgid "Copy the lines"
+msgstr ""
+
+#: includes/Email/Words.php:139
+#: admin/src/logic/warnings.ts
+msgid "robots.txt only works at the root of your domain"
+msgstr ""
+
+#: includes/Email/Words.php:140
+#: admin/src/logic/warnings.ts
+msgid "Blocked bots are still turned away when they visit. To tell them beforehand, add our lines to the robots.txt there."
+msgstr ""
+
+#: includes/Email/Words.php:145
+#: admin/src/logic/warnings.ts
+msgid "The bot list could not be installed"
+msgstr ""
+
+#: includes/Email/Words.php:145
+#: admin/src/logic/warnings.ts
+msgid "An older list is used."
+msgstr ""
+
+#: includes/Email/Words.php:147
+#: admin/src/logic/warnings.ts
+msgid "The latest bot list failed its signature check"
+msgstr ""
+
+#: includes/Email/Words.php:147
+msgid "The old one is still used."
+msgstr ""
+
+#: includes/Email/Words.php:149
+#: admin/src/logic/warnings.ts
+msgid "The bot list has not been updated for a while"
+msgstr ""
+
+#: includes/Email/Words.php:149
+#: admin/src/logic/warnings.ts
+msgid "New bots are missed."
+msgstr ""
+
+#. translators: %s: name of a cache plugin
+#: includes/Email/Words.php:165
+#: admin/src/logic/warnings.ts
+#, js-format,php-format
+msgid "%s can let AI bots through to us. Readers and search engines keep the fast pages."
+msgstr ""
+
+#: includes/Email/Words.php:168
+#: admin/src/logic/warnings.ts
+msgid "The numbers are lower than reality."
+msgstr ""
+
+#: includes/Email/Words.php:179
+#: admin/src/logic/warnings.ts
+msgid "Cloudflare keeps copies of your pages. Add a cache rule there that skips the cache for AI bots."
+msgstr ""
+
+#. translators: %s: name of a hosting company
+#: includes/Email/Words.php:181
+#: admin/src/logic/warnings.ts
+#, js-format,php-format
+msgid "Your host, %s, keeps copies of your pages. Ask its support to exclude AI bots from the page cache."
+msgstr ""
+
+#: includes/Email/Words.php:194
+#: admin/src/words.ts
+msgid "Your theme does not load our counting script."
+msgstr ""
+
+#: includes/Email/Words.php:197
+#: admin/src/words.ts
+msgid "Something on your site, often a security plugin, closes the address our script reports to."
+msgstr ""
+
+#: includes/Email/Words.php:199
+#: admin/src/logic/warnings.ts
+msgid "Our last test of the counting failed."
+msgstr ""
+
+#: includes/Lifecycle/Activator.php:33
+msgid "Crawlward supports single sites only. Activate it on individual sites."
+msgstr ""
+
+#. translators: %s: database error details.
+#: includes/Lifecycle/Activator.php:42
+#, php-format
+msgid "Crawlward could not create its database tables, so it was not activated. Details: %s"
+msgstr ""
+
+#: includes/Policy/Writer.php:109
+msgid "This can remove your site from search results. Please confirm that you want to block search engines."
+msgstr ""
+
+#: includes/Policy/Writer.php:188
+msgid "WordPress could not save the change."
+msgstr ""
+
+#: includes/Rest/Api.php:107
+msgid "The request was not valid. Nothing was changed."
+msgstr ""
+
+#: includes/Rest/Api.php:135
+msgid "Your change was saved, but the new state could not be shown. Please reload the page."
+msgstr ""
+
+#: includes/Rest/Api.php:138
+msgid "The visit data could not be read from the database."
+msgstr ""
+
+#: includes/Rest/Api.php:141
+msgid "Something went wrong in Crawlward. Please try again."
+msgstr ""
+
+#: includes/Rest/Rules.php:123
+msgid "Blocking is switched off, so no bot is being blocked."
+msgstr ""
+
+#: includes/Rest/Rules.php:150
+msgid "The saved rules are damaged. Choose a preset or save your rules again."
+msgstr ""
+
+#: includes/Rest/Rules.php:243
+#: includes/Rest/Stats.php:218
+msgid "Crawlward does not know this bot."
+msgstr ""
+
+#: includes/Rest/Suggestions.php:52
+msgid "This suggestion has changed. Please look at it again. Nothing was changed."
+msgstr ""
+
+#: includes/Rest/Suggestions.php:91
+msgid "There is no such suggestion any more."
+msgstr ""
+
+#: admin/src/app/App.tsx
+msgid "Leave without saving?"
+msgstr ""
+
+#: admin/src/app/App.tsx
+msgid "You have unsaved changes on this screen."
+msgstr ""
+
+#: admin/src/app/App.tsx
+msgid "Leave without saving"
+msgstr ""
+
+#: admin/src/app/App.tsx
+msgid "Stay here"
+msgstr ""
+
+#: admin/src/app/App.tsx
+#: admin/src/screens/Settings.tsx
+msgid "Setup"
+msgstr ""
+
+#: admin/src/app/ConfirmDialog.tsx
+msgid "Cancel"
+msgstr ""
+
+#: admin/src/app/useAction.ts
+msgid "This turns blocking on"
+msgstr ""
+
+#: admin/src/app/useAction.ts
+msgid "Blocking is off right now. This turns it on again with the rules you saved earlier, plus this one."
+msgstr ""
+
+#: admin/src/app/useAction.ts
+msgid "Turn blocking on"
+msgstr ""
+
+#: admin/src/app/useAction.ts
+msgid "See the rules first"
+msgstr ""
+
+#: admin/src/app/useAction.ts
+msgid "Do you want to disappear from search?"
+msgstr ""
+
+#. translators: %s: names of search engine bots
+#: admin/src/app/useAction.ts
+#, js-format
+msgid "Blocking %s can remove your site from its search results."
+msgid_plural "Blocking %s can remove your site from their search results."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: name of a search engine bot
+#: admin/src/app/useAction.ts
+#, js-format
+msgid "Block %s anyway"
+msgstr ""
+
+#: admin/src/app/useAction.ts
+msgid "Block them anyway"
+msgstr ""
+
+#. translators: %s: the number 0.1
+#: admin/src/format.ts
+#, js-format
+msgid "less than %s"
+msgstr ""
+
+#: admin/src/format.ts
+msgid "just now"
+msgstr ""
+
+#. translators: %s: number of minutes
+#: admin/src/format.ts
+#, js-format
+msgid "%s minute ago"
+msgid_plural "%s minutes ago"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of hours
+#: admin/src/format.ts
+#, js-format
+msgid "%s hour ago"
+msgid_plural "%s hours ago"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of days
+#: admin/src/format.ts
+#, js-format
+msgid "%s day ago"
+msgid_plural "%s days ago"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: e.g. "212 pages"
+#: admin/src/logic/headline.ts
+#, js-format
+msgid "AI bots read %s."
+msgstr ""
+
+#. translators: 1: company, 2: e.g. "320 pages", 3: e.g. "41 visitors" or "no visitors"
+#: admin/src/logic/headline.ts
+#, js-format
+msgid "%1$s reads you most: %2$s, and it sent %3$s."
+msgstr ""
+
+#. translators: 1: company, 2: e.g. "320 pages"
+#: admin/src/logic/headline.ts
+#, js-format
+msgid "%1$s reads you most: %2$s."
+msgstr ""
+
+#: admin/src/logic/headline.ts
+msgid "Some visitors may be missing, because counting is broken. Health says more."
+msgstr ""
+
+#: admin/src/logic/headline.ts
+msgid "None of these companies takes much more than it gives."
+msgstr ""
+
+#: admin/src/logic/headline.ts
+msgid "No AI bot has visited yet."
+msgstr ""
+
+#: admin/src/logic/headline.ts
+msgid "That is normal on the first day. We are watching."
+msgstr ""
+
+#: admin/src/logic/headline.ts
+msgid "No AI bot has read a page yet."
+msgstr ""
+
+#. translators: %s: 7 or 30
+#: admin/src/logic/headline.ts
+#, js-format
+msgid "No AI bot read your pages in the last %s days."
+msgstr ""
+
+#: admin/src/logic/headline.ts
+msgid "The figures below say who else came."
+msgstr ""
+
+#. translators: %s: e.g. "212 pages"
+#: admin/src/logic/headline.ts
+#, js-format
+msgid "So far, AI bots read %s."
+msgstr ""
+
+#: admin/src/logic/headline.ts
+msgid "Still learning: after 7 days we can tell who sends readers back."
+msgstr ""
+
+#: admin/src/logic/ratio.ts
+msgid "without its search engine"
+msgstr ""
+
+#: admin/src/logic/ratio.ts
+msgid "Counting is off"
+msgstr ""
+
+#: admin/src/logic/ratio.ts
+msgid "Can't be recognised"
+msgstr ""
+
+#: admin/src/logic/ratio.ts
+msgid "Not counted: counting is broken"
+msgstr ""
+
+#: admin/src/logic/ratio.ts
+msgid "not confirmed: we could not test the counting"
+msgstr ""
+
+#: admin/src/logic/ratio.ts
+msgid "visitors may be missing"
+msgstr ""
+
+#: admin/src/logic/warnings.ts
+#: admin/src/parts/HealthSection.tsx
+msgid "Check now"
+msgstr ""
+
+#. translators: %s: name of a cache plugin
+#: admin/src/logic/warnings.ts
+#, js-format
+msgid "Fix %s"
+msgstr ""
+
+#. translators: %s: technical error message
+#: admin/src/logic/warnings.ts
+#, js-format
+msgid "Technical reason: %s"
+msgstr ""
+
+#: admin/src/logic/warnings.ts
+msgid "We could not test whether we see every visit"
+msgstr ""
+
+#: admin/src/logic/warnings.ts
+msgid "Your host does not let the site visit itself. The numbers may still be right."
+msgstr ""
+
+#: admin/src/logic/warnings.ts
+msgid "We can't confirm that visitors are counted"
+msgstr ""
+
+#: admin/src/logic/warnings.ts
+msgid "A 0 may be wrong until the first visitor arrives."
+msgstr ""
+
+#: admin/src/logic/warnings.ts
+msgid "llms.txt is on, but ours is not the one served"
+msgstr ""
+
+#: admin/src/logic/warnings.ts
+msgid "See the Rules tab for the reason."
+msgstr ""
+
+#: admin/src/logic/warnings.ts
+msgid "Reload this page; that usually repairs it."
+msgstr ""
+
+#: admin/src/logic/warnings.ts
+msgid "Crawlward kept the list it had. This can mean the download was tampered with. We try again by ourselves."
+msgstr ""
+
+#: admin/src/logic/warnings.ts
+msgid "Scheduled tasks are not running"
+msgstr ""
+
+#: admin/src/logic/warnings.ts
+msgid "Totals are only updated when you open this page. Ask your host about WP-Cron."
+msgstr ""
+
+#: admin/src/parts/Access.tsx
+msgid "No longer on the bot list, so there is no rule for it."
+msgstr ""
+
+#. translators: %s: bot
+#: admin/src/parts/Access.tsx
+#, js-format
+msgid "%s is blocked."
+msgstr ""
+
+#. translators: %s: bot
+#: admin/src/parts/Access.tsx
+#, js-format
+msgid "%s is blocked. Blocking is now on."
+msgstr ""
+
+#. translators: %s: bot
+#: admin/src/parts/Access.tsx
+#, js-format
+msgid "%s is allowed."
+msgstr ""
+
+#. translators: %s: bot
+#: admin/src/parts/Access.tsx
+#, js-format
+msgid "%s follows the rule again."
+msgstr ""
+
+#. translators: %s: bot
+#. translators: %s: a bot or a kind of bots
+#: admin/src/parts/Access.tsx
+#: admin/src/parts/Choice.tsx
+#, js-format
+msgid "Block %s"
+msgstr ""
+
+#. translators: %s: bot
+#: admin/src/parts/Access.tsx
+#, js-format
+msgid "Use the rule for %s"
+msgstr ""
+
+#. translators: %s: purpose, such as "AI training"
+#: admin/src/parts/Access.tsx
+#, js-format
+msgid "by your %s rule"
+msgstr ""
+
+#: admin/src/parts/Access.tsx
+#: admin/src/parts/Choice.tsx
+msgid "Block"
+msgstr ""
+
+#: admin/src/parts/Access.tsx
+msgid "Use the rule"
+msgstr ""
+
+#: admin/src/parts/Access.tsx
+msgid "kept allowed, because it is a search engine"
+msgstr ""
+
+#: admin/src/parts/Access.tsx
+msgid "Never visits under this name. Blocking adds a line to robots.txt."
+msgstr ""
+
+#: admin/src/parts/CacheSection.tsx
+msgid "WP Super Cache: this works with its \"Simple\" delivery, not with \"Expert\"."
+msgstr ""
+
+#: admin/src/parts/CacheSection.tsx
+msgid "WP Fastest Cache: our entries appear on its Exclude screen. 14 bots with a space in their name still get cached pages."
+msgstr ""
+
+#: admin/src/parts/CacheSection.tsx
+msgid "W3 Total Cache: if your server runs nginx, it has to be reloaded once after this change. Your host can do that."
+msgstr ""
+
+#: admin/src/parts/CacheSection.tsx
+msgid "Seeing every visit"
+msgstr ""
+
+#: admin/src/parts/CacheSection.tsx
+msgid "If a stored copy of a page answers, the visit never reaches us. We test this by visiting your own pages as a bot."
+msgstr ""
+
+#: admin/src/parts/CacheSection.tsx
+msgid "Tested pages"
+msgstr ""
+
+#: admin/src/parts/CacheSection.tsx
+msgid "Search engines still get cached pages, so their numbers are lower than reality."
+msgstr ""
+
+#: admin/src/parts/CacheSection.tsx
+msgid "This test may not have passed through a CDN such as Cloudflare, so its cache is not covered."
+msgstr ""
+
+#. translators: %s: address of a page
+#: admin/src/parts/CacheSection.tsx
+#, js-format
+msgid "%s: the visit reached us"
+msgstr ""
+
+#. translators: %s: address of a page
+#: admin/src/parts/CacheSection.tsx
+#, js-format
+msgid "%s: a stored copy answered"
+msgstr ""
+
+#. translators: 1: address of a page, 2: number of an HTTP status, such as 503
+#: admin/src/parts/CacheSection.tsx
+#, js-format
+msgid "%1$s: could not be tested (the server answered %2$s)"
+msgstr ""
+
+#. translators: %s: address of a page
+#: admin/src/parts/CacheSection.tsx
+#, js-format
+msgid "%s: could not be tested"
+msgstr ""
+
+#: admin/src/parts/CacheSection.tsx
+msgid "Saved. Our changes are undone."
+msgstr ""
+
+#. translators: %s: names of cache plugins
+#: admin/src/parts/CacheSection.tsx
+#, js-format
+msgid "Changes the settings of %s so that AI bots reach us. Readers and search engines keep the fast pages. Switching it off undoes this."
+msgstr ""
+
+#: admin/src/parts/CacheSection.tsx
+msgid "None of the cache plugins we can configure is active: WP Rocket, LiteSpeed Cache, W3 Total Cache, WP Super Cache and WP Fastest Cache. If you add one later, we set it up."
+msgstr ""
+
+#: admin/src/parts/CacheSection.tsx
+msgid "Keep my cache plugin configured"
+msgstr ""
+
+#: admin/src/parts/CacheSection.tsx
+#: admin/src/parts/SetupCheck.tsx
+#: admin/src/parts/WarningNote.tsx
+msgid "Working… this can take half a minute"
+msgstr ""
+
+#. translators: %s: name of a cache plugin
+#: admin/src/parts/CacheSection.tsx
+#, js-format
+msgid "%s: our changes will be undone when the plugin is active again."
+msgstr ""
+
+#: admin/src/parts/CacheSection.tsx
+#, js-format
+msgid "%s could not be configured. Some bot visits may stay hidden."
+msgstr ""
+
+#: admin/src/parts/CacheSection.tsx
+#: admin/src/screens/Health.tsx
+msgid "Details"
+msgstr ""
+
+#. translators: 1: name of a cache plugin, 2: number of bot names, 3: e.g. "2 hours ago"
+#: admin/src/parts/CacheSection.tsx
+#, js-format
+msgid "%1$s: configured for %2$s bot names, %3$s."
+msgstr ""
+
+#. translators: %s: a bot or a kind of bots
+#: admin/src/parts/Choice.tsx
+#, js-format
+msgid "Allow %s"
+msgstr ""
+
+#: admin/src/parts/Choice.tsx
+msgid "Allow"
+msgstr ""
+
+#: admin/src/parts/Crash.tsx
+msgid "This screen could not be shown. The other tabs still work, and your rules are not affected."
+msgstr ""
+
+#: admin/src/parts/Crash.tsx
+#: admin/src/parts/ErrorView.tsx
+msgid "Reload page"
+msgstr ""
+
+#: admin/src/parts/DailyChart.tsx
+msgid "Confirmed"
+msgstr ""
+
+#: admin/src/parts/DailyChart.tsx
+msgid "Can't be checked"
+msgstr ""
+
+#: admin/src/parts/DailyChart.tsx
+msgid "Fake"
+msgstr ""
+
+#. translators: 1: date, 2-4: numbers of visits
+#: admin/src/parts/DailyChart.tsx
+#, js-format
+msgid "%1$s: %2$s confirmed, %3$s can't be checked, %4$s fake"
+msgstr ""
+
+#. translators: %s: date
+#: admin/src/parts/DailyChart.tsx
+#, js-format
+msgid "%s: not updated yet"
+msgstr ""
+
+#: admin/src/parts/DailyChart.tsx
+#: admin/src/screens/Bot.tsx
+msgid "Visits per day"
+msgstr ""
+
+#: admin/src/parts/DailyChart.tsx
+#: admin/src/screens/Bot.tsx
+msgid "not updated yet"
+msgstr ""
+
+#: admin/src/parts/DataTable.tsx
+msgid "Sort by"
+msgstr ""
+
+#: admin/src/parts/DataTable.tsx
+msgid "Usual order"
+msgstr ""
+
+#: admin/src/parts/DataTable.tsx
+msgid "Reverse the order"
+msgstr ""
+
+#: admin/src/parts/EmailPart.tsx
+msgid "Test email handed over to your site's mail system."
+msgstr ""
+
+#. translators: %s: email address
+#: admin/src/parts/EmailPart.tsx
+#, js-format
+msgid "Goes to %s."
+msgstr ""
+
+#: admin/src/parts/EmailPart.tsx
+msgid "Change the address"
+msgstr ""
+
+#. translators: %s: date and time
+#: admin/src/parts/EmailPart.tsx
+#, js-format
+msgid "Last email: %s"
+msgstr ""
+
+#. translators: %s: date and time
+#: admin/src/parts/EmailPart.tsx
+#, js-format
+msgid "The last email could not be sent (%s)."
+msgstr ""
+
+#: admin/src/parts/EmailPart.tsx
+msgid "WordPress gave no reason."
+msgstr ""
+
+#. translators: %s: date and time
+#: admin/src/parts/EmailPart.tsx
+#, js-format
+msgid "Next email: %s"
+msgstr ""
+
+#: admin/src/parts/EmailPart.tsx
+msgid "Send a test email"
+msgstr ""
+
+#: admin/src/parts/EmailPart.tsx
+msgid "WordPress can only tell that it handed the email over. Nothing there? Look in the spam folder, or ask your host about email."
+msgstr ""
+
+#: admin/src/parts/ErrorView.tsx
+msgid "Try again"
+msgstr ""
+
+#: admin/src/parts/Exceptions.tsx
+msgid "Exceptions for single bots"
+msgstr ""
+
+#: admin/src/parts/Exceptions.tsx
+msgid "A bot listed here follows its own setting, whatever the rule for its purpose says."
+msgstr ""
+
+#. translators: %s: bot
+#: admin/src/parts/Exceptions.tsx
+#, js-format
+msgid "Remove the exception for %s"
+msgstr ""
+
+#. translators: 1: company, 2: purpose such as "AI training"
+#: admin/src/parts/Exceptions.tsx
+#, js-format
+msgid "%1$s, %2$s"
+msgstr ""
+
+#: admin/src/parts/Exceptions.tsx
+msgid "No longer on the bot list"
+msgstr ""
+
+#: admin/src/parts/Exceptions.tsx
+msgid "Remove"
+msgstr ""
+
+#: admin/src/parts/Exceptions.tsx
+msgid "There is no usable bot list, so no exception can be added."
+msgstr ""
+
+#: admin/src/parts/Exceptions.tsx
+msgid "Add an exception"
+msgstr ""
+
+#: admin/src/parts/Exceptions.tsx
+msgid "Type the name of a bot or a company."
+msgstr ""
+
+#: admin/src/parts/Header.tsx
+msgid "Overview"
+msgstr ""
+
+#: admin/src/parts/Header.tsx
+#: admin/src/screens/Companies.tsx
+msgid "Companies"
+msgstr ""
+
+#: admin/src/parts/Header.tsx
+#: admin/src/screens/Bots.tsx
+msgid "Bots"
+msgstr ""
+
+#: admin/src/parts/Header.tsx
+msgid "Pages"
+msgstr ""
+
+#: admin/src/parts/Header.tsx
+msgid "Rules"
+msgstr ""
+
+#: admin/src/parts/Header.tsx
+msgid "Health"
+msgstr ""
+
+#: admin/src/parts/Header.tsx
+msgid "Only watching, nothing is blocked"
+msgstr ""
+
+#: admin/src/parts/Header.tsx
+msgid "Your rules allow every bot"
+msgstr ""
+
+#: admin/src/parts/Header.tsx
+#: admin/src/screens/Rules.tsx
+msgid "Blocking is on"
+msgstr ""
+
+#: admin/src/parts/Header.tsx
+msgid "Change"
+msgstr ""
+
+#: admin/src/parts/Header.tsx
+msgid "Crawlward screens"
+msgstr ""
+
+#. translators: %s: e.g. "2 hours ago"
+#: admin/src/parts/HealthSection.tsx
+#, js-format
+msgid "Last checked %s."
+msgstr ""
+
+#: admin/src/parts/HealthSection.tsx
+msgid "Checking… up to half a minute"
+msgstr ""
+
+#: admin/src/parts/LlmsPart.tsx
+msgid "Reading settings"
+msgstr ""
+
+#: admin/src/parts/LlmsPart.tsx
+msgid "Permalink settings"
+msgstr ""
+
+#: admin/src/parts/LlmsPart.tsx
+msgid "llms.txt"
+msgstr ""
+
+#: admin/src/parts/LlmsPart.tsx
+msgid "A short guide to your site, written for AI. Few AI companies read it today, so don't expect much from it."
+msgstr ""
+
+#: admin/src/parts/LlmsPart.tsx
+msgid "Offer an llms.txt. This switch is saved at once."
+msgstr ""
+
+#: admin/src/parts/LlmsPart.tsx
+#: admin/src/screens/Health.tsx
+#: admin/src/words.ts
+msgid "Not tested yet."
+msgstr ""
+
+#: admin/src/parts/LlmsPart.tsx
+msgid "Testing…"
+msgstr ""
+
+#: admin/src/parts/LlmsPart.tsx
+msgid "Test again"
+msgstr ""
+
+#: admin/src/parts/LlmsPart.tsx
+msgid "The preview could not be read."
+msgstr ""
+
+#: admin/src/parts/LlmsPart.tsx
+msgid "Preview"
+msgstr ""
+
+#: admin/src/parts/lostQuestion.tsx
+msgid "This removes your exceptions"
+msgstr ""
+
+#. translators: %s: Open, Balanced or Strict
+#: admin/src/parts/lostQuestion.tsx
+#, js-format
+msgid "Use %s"
+msgstr ""
+
+#: admin/src/parts/lostQuestion.tsx
+msgid "Your exception for this bot goes:"
+msgid_plural "Your exceptions for these bots go:"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of bots
+#. translators: %s: number of other problems
+#: admin/src/parts/lostQuestion.tsx
+#: admin/src/screens/Overview.tsx
+#, js-format
+msgid "and %s more"
+msgstr ""
+
+#: admin/src/parts/NoBotList.tsx
+#: admin/src/screens/Health.tsx
+msgid "There is no usable bot list, so no bot is recognised."
+msgstr ""
+
+#: admin/src/parts/Period.tsx
+msgid "Period"
+msgstr ""
+
+#. translators: %s: 7 or 30
+#: admin/src/parts/Period.tsx
+#, js-format
+msgid "%s days"
+msgstr ""
+
+#: admin/src/parts/PingPart.tsx
+msgid "Could not save the site's number, so no report is sent. We try again every day."
+msgstr ""
+
+#: admin/src/parts/PingPart.tsx
+msgid "Hide what is sent"
+msgstr ""
+
+#: admin/src/parts/PingPart.tsx
+msgid "See what is sent"
+msgstr ""
+
+#: admin/src/parts/PingPart.tsx
+msgid "The numbers can't be read right now, so nothing would be sent."
+msgstr ""
+
+#: admin/src/parts/PingPart.tsx
+msgid "The number is an example; a new one is made when you switch this on."
+msgstr ""
+
+#: admin/src/parts/PingPart.tsx
+msgid "Not sent yet."
+msgstr ""
+
+#. translators: %s: date and time
+#: admin/src/parts/PingPart.tsx
+#, js-format
+msgid "Last sent: %s"
+msgstr ""
+
+#. translators: %s: date and time
+#: admin/src/parts/PingPart.tsx
+#, js-format
+msgid "The last report could not be sent (%s)."
+msgstr ""
+
+#: admin/src/parts/RobotsPart.tsx
+msgid "Your server has a real robots.txt file, which WordPress cannot change. Add these lines to that file yourself:"
+msgstr ""
+
+#: admin/src/parts/RobotsPart.tsx
+msgid "WordPress is not at the root of your domain, where robots.txt has to be. Add these lines to the robots.txt there yourself:"
+msgstr ""
+
+#: admin/src/parts/RobotsPart.tsx
+msgid "Copied."
+msgstr ""
+
+#: admin/src/parts/RobotsPart.tsx
+msgid "Could not copy. Please select the lines and copy them."
+msgstr ""
+
+#: admin/src/parts/RobotsPart.tsx
+msgid "Crawlward adds these lines to your robots.txt:"
+msgstr ""
+
+#: admin/src/parts/RobotsPart.tsx
+msgid "Crawlward will add these lines once blocking is on:"
+msgstr ""
+
+#: admin/src/parts/RobotsPart.tsx
+msgid "robots.txt"
+msgstr ""
+
+#: admin/src/parts/RobotsPart.tsx
+msgid "This file asks bots to stay away. Polite bots obey; blocking stops the others."
+msgstr ""
+
+#: admin/src/parts/RobotsPart.tsx
+msgid "This shows what comes from your saved rules, without your unsaved changes."
+msgstr ""
+
+#: admin/src/parts/RobotsPart.tsx
+msgid "Your rules add nothing to robots.txt."
+msgstr ""
+
+#. translators: 1: name used in robots.txt, 2: bots you block, 3: bots you allow
+#: admin/src/parts/RobotsPart.tsx
+#, js-format
+msgid "%1$s is shared by %2$s, which you block, and %3$s, which you allow, so it is left out."
+msgstr ""
+
+#: admin/src/parts/Sent.tsx
+msgid "Visitors are a minimum: some apps hide where a visitor comes from, and browsers without JavaScript are not counted."
+msgstr ""
+
+#: admin/src/parts/SetupCheck.tsx
+msgid "Still checking…"
+msgstr ""
+
+#: admin/src/parts/SetupCheck.tsx
+msgid "Checking…"
+msgstr ""
+
+#: admin/src/parts/SetupCheck.tsx
+msgid "This can take up to half a minute. You don't have to wait: the result will also be on Health."
+msgstr ""
+
+#: admin/src/parts/SetupCheck.tsx
+msgid "The test is taking longer than usual. You can continue; the result will be on Health."
+msgstr ""
+
+#: admin/src/parts/SetupCheck.tsx
+msgid "Fixed. Bot visits reach us now."
+msgstr ""
+
+#: admin/src/parts/SetupCheck.tsx
+msgid "This test may not have passed through Cloudflare, so its cache is not covered."
+msgstr ""
+
+#: admin/src/parts/SetupCheck.tsx
+msgid "The numbers may still be right. You can continue."
+msgstr ""
+
+#: admin/src/parts/SetupCheck.tsx
+msgid "Your site keeps copies of its pages to be fast. When a copy answers a bot, we never see the visit."
+msgstr ""
+
+#: admin/src/parts/SetupCheck.tsx
+msgid "That did not work yet. You can continue; Health shows what is left to do."
+msgstr ""
+
+#: admin/src/parts/SetupCheck.tsx
+msgid "You can undo this at any time on Health."
+msgstr ""
+
+#: admin/src/parts/Skeleton.tsx
+msgid "Loading…"
+msgstr ""
+
+#. translators: %s: company
+#: admin/src/parts/SuggestionActions.tsx
+#, js-format
+msgid "%s training is blocked."
+msgstr ""
+
+#: admin/src/parts/SuggestionActions.tsx
+msgid "See your rules"
+msgstr ""
+
+#: admin/src/parts/SuggestionActions.tsx
+msgid "Hidden for 90 days."
+msgstr ""
+
+#. translators: %s: company
+#: admin/src/parts/SuggestionActions.tsx
+#, js-format
+msgid "Block %s training"
+msgstr ""
+
+#. translators: %s: names of bots
+#: admin/src/parts/SuggestionActions.tsx
+#, js-format
+msgid "Blocks %s."
+msgstr ""
+
+#. translators: %s: company
+#: admin/src/parts/SuggestionActions.tsx
+#, js-format
+msgid "Block training: %s"
+msgstr ""
+
+#: admin/src/parts/SuggestionActions.tsx
+msgid "Block training"
+msgstr ""
+
+#. translators: 1: names of bots, 2: company
+#: admin/src/parts/SuggestionActions.tsx
+#, js-format
+msgid "%1$s stays allowed, so %2$s can still cite you."
+msgid_plural "%1$s stay allowed, so %2$s can still cite you."
+msgstr[0] ""
+msgstr[1] ""
+
+#: admin/src/parts/SuggestionActions.tsx
+msgid "Nothing else will be blocked."
+msgstr ""
+
+#: admin/src/parts/SuggestionActions.tsx
+msgid "Not now"
+msgstr ""
+
+#: admin/src/parts/WarningNote.tsx
+msgid "Checked: the problem is still there."
+msgstr ""
+
+#: admin/src/parts/WarningNote.tsx
+msgid "Checked: this works now."
+msgstr ""
+
+#: admin/src/parts/WarningNote.tsx
+msgid "See below"
+msgstr ""
+
+#: admin/src/screens/Bot.tsx
+msgid "All bots"
+msgstr ""
+
+#: admin/src/screens/Bot.tsx
+#: admin/src/words.ts
+msgid "We don't know this bot."
+msgstr ""
+
+#. translators: 1: purpose, such as "AI training", 2: company
+#: admin/src/screens/Bot.tsx
+#, js-format
+msgid "%1$s, by %2$s."
+msgstr ""
+
+#. translators: %s: purpose, such as "AI training"
+#: admin/src/screens/Bot.tsx
+#, js-format
+msgid "%s, by a company we could not identify."
+msgstr ""
+
+#. translators: %s: company
+#: admin/src/screens/Bot.tsx
+#, js-format
+msgid "What %s says about it"
+msgstr ""
+
+#: admin/src/screens/Bot.tsx
+msgid "More about this bot"
+msgstr ""
+
+#: admin/src/screens/Bot.tsx
+#: admin/src/screens/Settings.tsx
+msgid "(opens in a new tab)"
+msgstr ""
+
+#: admin/src/screens/Bot.tsx
+msgid "No visits in this period."
+msgstr ""
+
+#: admin/src/screens/Bot.tsx
+msgid "Some visits can't be checked: the company publishes its addresses, but your site did not see the bot's own address."
+msgstr ""
+
+#: admin/src/screens/Bot.tsx
+msgid "Its company"
+msgstr ""
+
+#. translators: %s: company
+#: admin/src/screens/Bot.tsx
+#, js-format
+msgid "%s does not publish this bot's addresses, so we can't check whether a visit is genuine."
+msgstr ""
+
+#: admin/src/screens/Bot.tsx
+#: admin/src/screens/Health.tsx
+#: admin/src/screens/Overview.tsx
+#: admin/src/words.ts
+msgid "Blocked"
+msgstr ""
+
+#: admin/src/screens/Bot.tsx
+msgid "The same numbers as a table"
+msgstr ""
+
+#: admin/src/screens/Bot.tsx
+msgid "Day"
+msgstr ""
+
+#: admin/src/screens/Bots.tsx
+msgid "Which bots visit you?"
+msgstr ""
+
+#. translators: %s: number of visits
+#: admin/src/screens/Bots.tsx
+#, js-format
+msgid "+ %s fake"
+msgstr ""
+
+#: admin/src/screens/Bots.tsx
+#: admin/src/screens/Companies.tsx
+msgid "Bot"
+msgstr ""
+
+#: admin/src/screens/Bots.tsx
+msgid "Unidentified"
+msgstr ""
+
+#: admin/src/screens/Bots.tsx
+#: admin/src/screens/Bots.tsx
+#: admin/src/screens/Companies.tsx
+msgid "Purpose"
+msgstr ""
+
+#: admin/src/screens/Bots.tsx
+#: admin/src/screens/Companies.tsx
+msgid "Visits"
+msgstr ""
+
+#: admin/src/screens/Bots.tsx
+#: admin/src/screens/Companies.tsx
+#: admin/src/screens/Companies.tsx
+msgid "Access"
+msgstr ""
+
+#: admin/src/screens/Bots.tsx
+msgid "No bot matches."
+msgstr ""
+
+#: admin/src/screens/Bots.tsx
+msgid "No bot that visited matches. Show all known bots to search those too."
+msgstr ""
+
+#: admin/src/screens/Bots.tsx
+#: admin/src/screens/Companies.tsx
+msgid "No bots in this period. They show up here as they visit."
+msgstr ""
+
+#: admin/src/screens/Bots.tsx
+msgid "Find a bot or company"
+msgstr ""
+
+#: admin/src/screens/Bots.tsx
+msgid "All purposes"
+msgstr ""
+
+#: admin/src/screens/Bots.tsx
+msgid "Show only bots that visited"
+msgstr ""
+
+#. translators: %s: number of bots
+#: admin/src/screens/Bots.tsx
+#, js-format
+msgid "Show all %s known bots"
+msgstr ""
+
+#: admin/src/screens/Companies.tsx
+msgid "What does each company do here?"
+msgstr ""
+
+#: admin/src/screens/Companies.tsx
+msgid "Many unrelated bots, not one company"
+msgstr ""
+
+#. translators: %s: number of visits
+#: admin/src/screens/Companies.tsx
+#, js-format
+msgid "+ %s by its search engine"
+msgstr ""
+
+#: admin/src/screens/Companies.tsx
+msgid "AI visits"
+msgstr ""
+
+#: admin/src/screens/Companies.tsx
+#: admin/src/screens/Overview.tsx
+msgid "Pages per visitor"
+msgstr ""
+
+#: admin/src/screens/Companies.tsx
+#: admin/src/screens/Overview.tsx
+msgid "Suggestion"
+msgstr ""
+
+#: admin/src/screens/Companies.tsx
+msgid "Open a company to see its bots and decide about each one."
+msgstr ""
+
+#. translators: %s: company
+#: admin/src/screens/Companies.tsx
+#, js-format
+msgid "Bots of %s"
+msgstr ""
+
+#. translators: 1: number of blocked visits, 2: number of visits by fake bots
+#: admin/src/screens/Companies.tsx
+#, js-format
+msgid "Blocked visits: %1$s. Fake bots using one of these names: %2$s."
+msgstr ""
+
+#: admin/src/screens/Health.tsx
+msgid "This could not be read from the database."
+msgstr ""
+
+#: admin/src/screens/Health.tsx
+msgid "Everything is working"
+msgstr ""
+
+#: admin/src/screens/Health.tsx
+msgid "Nothing needs your attention. The details are below."
+msgstr ""
+
+#. translators: %s: number of problems
+#: admin/src/screens/Health.tsx
+#, js-format
+msgid "%s thing needs a look"
+msgid_plural "%s things need a look"
+msgstr[0] ""
+msgstr[1] ""
+
+#: admin/src/screens/Health.tsx
+msgid "Counting visitors"
+msgstr ""
+
+#: admin/src/screens/Health.tsx
+msgid "Counting is switched off."
+msgstr ""
+
+#: admin/src/screens/Health.tsx
+msgid "Without it we can't compare what companies read with what they send back."
+msgstr ""
+
+#: admin/src/screens/Health.tsx
+msgid "We can't confirm it yet: a 0 may be wrong until the first visitor arrives."
+msgstr ""
+
+#: admin/src/screens/Health.tsx
+msgid "If your site tells browsers to block scripts (a content security policy), this test does not notice."
+msgstr ""
+
+#: admin/src/screens/Health.tsx
+msgid "Saved. This counts for new visits."
+msgstr ""
+
+#: admin/src/screens/Health.tsx
+msgid "No visits in the last 7 days to judge by."
+msgstr ""
+
+#: admin/src/screens/Health.tsx
+msgid "We see the visitors' own addresses."
+msgstr ""
+
+#. translators: 1 and 2: numbers of visits
+#: admin/src/screens/Health.tsx
+#, js-format
+msgid "%1$s of %2$s visits came through a proxy we don't know."
+msgstr ""
+
+#: admin/src/screens/Health.tsx
+msgid "Visitor addresses"
+msgstr ""
+
+#: admin/src/screens/Health.tsx
+msgid "A bot is confirmed by its address. If your host or CDN stands in between, it passes the real address along in a header."
+msgstr ""
+
+#: admin/src/screens/Health.tsx
+msgid "Which address is the real one?"
+msgstr ""
+
+#: admin/src/screens/Health.tsx
+msgid "The one WordPress sees (most sites)"
+msgstr ""
+
+#. translators: %s: name of an HTTP header
+#: admin/src/screens/Health.tsx
+#, js-format
+msgid "%s (suggested)"
+msgstr ""
+
+#: admin/src/screens/Health.tsx
+msgid "Choose a header only if your host or CDN sets it; otherwise anyone can fake an address."
+msgstr ""
+
+#: admin/src/screens/Health.tsx
+msgid "Can be blocked"
+msgstr ""
+
+#: admin/src/screens/Health.tsx
+#: admin/src/screens/Overview.tsx
+#: admin/src/screens/Rules.tsx
+msgid "Fake bots"
+msgstr ""
+
+#: admin/src/screens/Health.tsx
+msgid "Fake bots are blocked."
+msgstr ""
+
+#: admin/src/screens/Health.tsx
+msgid "Fake bots are counted, not blocked."
+msgstr ""
+
+#: admin/src/screens/Health.tsx
+msgid "Blocking starts per company, once one of its real bots has visited. That proves we see real addresses."
+msgstr ""
+
+#: admin/src/screens/Health.tsx
+msgid "Fake bots by company"
+msgstr ""
+
+#: admin/src/screens/Health.tsx
+msgid "Its fakes"
+msgstr ""
+
+#: admin/src/screens/Health.tsx
+msgid "Waiting for a real visit"
+msgstr ""
+
+#: admin/src/screens/Health.tsx
+msgid "Last real visit"
+msgstr ""
+
+#: admin/src/screens/Health.tsx
+msgid "none yet"
+msgstr ""
+
+#: admin/src/screens/Health.tsx
+msgid "Fakes in 7 days"
+msgstr ""
+
+#: admin/src/screens/Health.tsx
+msgid "Bot list"
+msgstr ""
+
+#. translators: %s: version, such as 2026.12.11-1
+#: admin/src/screens/Health.tsx
+#, js-format
+msgid "Version %s"
+msgstr ""
+
+#: admin/src/screens/Health.tsx
+#: admin/src/words.ts
+msgid "This build cannot download bot list updates. The list that came with the plugin is used."
+msgstr ""
+
+#: admin/src/screens/Health.tsx
+msgid "No update downloaded yet. The list that came with the plugin is used."
+msgstr ""
+
+#. translators: %s: e.g. "2 hours ago"
+#: admin/src/screens/Health.tsx
+#, js-format
+msgid "Last updated %s."
+msgstr ""
+
+#: admin/src/screens/Health.tsx
+msgid "Updates are switched off, so new bots are missed."
+msgstr ""
+
+#: admin/src/screens/Health.tsx
+msgid "The last update did not work. We try again by ourselves."
+msgstr ""
+
+#: admin/src/screens/Health.tsx
+msgid "WordPress serves it, with our lines while blocking is on."
+msgstr ""
+
+#: admin/src/screens/Health.tsx
+msgid "A real file on your server replaces ours."
+msgstr ""
+
+#: admin/src/screens/Health.tsx
+msgid "WordPress is not at the root of your domain, so it can't serve this file."
+msgstr ""
+
+#: admin/src/screens/Health.tsx
+msgid "Switched off."
+msgstr ""
+
+#: admin/src/screens/Health.tsx
+msgid "robots.txt and llms.txt"
+msgstr ""
+
+#: admin/src/screens/Health.tsx
+msgid "System"
+msgstr ""
+
+#: admin/src/screens/Health.tsx
+msgid "Our database tables"
+msgstr ""
+
+#: admin/src/screens/Health.tsx
+msgid "Up to date"
+msgstr ""
+
+#: admin/src/screens/Health.tsx
+msgid "Not up to date. Deactivate and activate Crawlward; your data is kept."
+msgstr ""
+
+#: admin/src/screens/Health.tsx
+msgid "Totals"
+msgstr ""
+
+#: admin/src/screens/Health.tsx
+msgid "Not updated yet"
+msgstr ""
+
+#. translators: %s: e.g. "2 minutes ago"
+#: admin/src/screens/Health.tsx
+#, js-format
+msgid "Updated %s"
+msgstr ""
+
+#: admin/src/screens/Overview.tsx
+msgid "Not updated yet."
+msgstr ""
+
+#. translators: %s: e.g. "2 minutes ago"
+#: admin/src/screens/Overview.tsx
+#, js-format
+msgid "Updated %s."
+msgstr ""
+
+#: admin/src/screens/Overview.tsx
+msgid "Who reads you, and who sends readers back"
+msgstr ""
+
+#: admin/src/screens/Overview.tsx
+msgid "All companies"
+msgstr ""
+
+#: admin/src/screens/Overview.tsx
+msgid "AI bot visits"
+msgstr ""
+
+#: admin/src/screens/Overview.tsx
+msgid "Real AI bots, including visits we blocked."
+msgstr ""
+
+#: admin/src/screens/Overview.tsx
+msgid "Search engine visits"
+msgstr ""
+
+#: admin/src/screens/Overview.tsx
+msgid "Google, Bing and other search engines."
+msgstr ""
+
+#: admin/src/screens/Overview.tsx
+msgid "Used the name of a known bot, but came from somewhere else."
+msgstr ""
+
+#: admin/src/screens/Overview.tsx
+msgid "Turned away by your rules. Can include fake bots."
+msgstr ""
+
+#: admin/src/screens/Pages.tsx
+msgid "Other pages"
+msgstr ""
+
+#: admin/src/screens/Pages.tsx
+msgid "No visitors from AI companies in this period."
+msgstr ""
+
+#: admin/src/screens/Pages.tsx
+msgid "Counting is off, so we can't tell."
+msgstr ""
+
+#: admin/src/screens/Pages.tsx
+msgid "Not counted: counting is broken."
+msgstr ""
+
+#: admin/src/screens/Pages.tsx
+msgid "No visitors seen so far, but we could not test the counting."
+msgstr ""
+
+#. translators: 1 and 2: dates such as "Dec 6"
+#: admin/src/screens/Pages.tsx
+#, js-format
+msgid "%1$s to %2$s. Links open in a new tab."
+msgstr ""
+
+#: admin/src/screens/Pages.tsx
+msgid "Page"
+msgstr ""
+
+#: admin/src/screens/Pages.tsx
+#: admin/src/screens/Pages.tsx
+msgid "Most read by AI bots"
+msgstr ""
+
+#: admin/src/screens/Pages.tsx
+msgid "No AI bot read a page in this period."
+msgstr ""
+
+#: admin/src/screens/Pages.tsx
+msgid "Purposes"
+msgstr ""
+
+#: admin/src/screens/Pages.tsx
+msgid "Reads"
+msgstr ""
+
+#: admin/src/screens/Pages.tsx
+msgid "Visitors from AI"
+msgstr ""
+
+#: admin/src/screens/Pages.tsx
+#: admin/src/screens/Pages.tsx
+msgid "Pages that received AI visitors"
+msgstr ""
+
+#: admin/src/screens/Pages.tsx
+msgid "Visitors"
+msgstr ""
+
+#: admin/src/screens/Rules.tsx
+msgid "Your rules are saved and blocking is on."
+msgstr ""
+
+#: admin/src/screens/Rules.tsx
+msgid "Your rules are saved."
+msgstr ""
+
+#: admin/src/screens/Rules.tsx
+msgid "Your saved rules are damaged, so nothing is blocked. Choose a starting point below and save it."
+msgstr ""
+
+#: admin/src/screens/Rules.tsx
+msgid "Your rules"
+msgstr ""
+
+#: admin/src/screens/Rules.tsx
+msgid "Start from"
+msgstr ""
+
+#: admin/src/screens/Rules.tsx
+msgid "A starting point fills in everything below. You can change each part afterwards."
+msgstr ""
+
+#. translators: %s: Open, Balanced or Strict
+#: admin/src/screens/Rules.tsx
+#, js-format
+msgid "%s, changed by you"
+msgstr ""
+
+#: admin/src/screens/Rules.tsx
+msgid "Rules by purpose"
+msgstr ""
+
+#: admin/src/screens/Rules.tsx
+msgid "Block visitors who pretend to be a known bot"
+msgstr ""
+
+#: admin/src/screens/Rules.tsx
+msgid "For each company this starts only after one of its real bots has visited, so that we never block a real one by mistake."
+msgstr ""
+
+#: admin/src/screens/Rules.tsx
+msgid "Save your rules"
+msgstr ""
+
+#: admin/src/screens/Rules.tsx
+msgid "You have unsaved changes"
+msgstr ""
+
+#: admin/src/screens/Rules.tsx
+msgid "Save to replace the damaged rules"
+msgstr ""
+
+#: admin/src/screens/Rules.tsx
+msgid "Discard"
+msgstr ""
+
+#: admin/src/screens/Rules.tsx
+msgid "Save without blocking"
+msgstr ""
+
+#: admin/src/screens/Rules.tsx
+msgid "Save rules"
+msgstr ""
+
+#: admin/src/screens/Rules.tsx
+msgid "Save and start blocking"
+msgstr ""
+
+#. translators: 1: names of bots, 2: number of other bots
+#: admin/src/screens/Rules.tsx
+#, js-format
+msgid "%1$s and %2$s more"
+msgstr ""
+
+#: admin/src/screens/Rules.tsx
+msgid "Blocking is on."
+msgstr ""
+
+#: admin/src/screens/Rules.tsx
+msgid "Blocking is paused. Your rules are kept."
+msgstr ""
+
+#: admin/src/screens/Rules.tsx
+msgid "Nothing is blocked"
+msgstr ""
+
+#: admin/src/screens/Rules.tsx
+msgid "Bots are allowed or blocked by the rules below."
+msgstr ""
+
+#: admin/src/screens/Rules.tsx
+msgid "Crawlward only watches."
+msgstr ""
+
+#: admin/src/screens/Rules.tsx
+msgid "Crawlward only watches. Start blocking to use the rules below."
+msgstr ""
+
+#: admin/src/screens/Rules.tsx
+msgid "They allow every bot."
+msgstr ""
+
+#: admin/src/screens/Rules.tsx
+msgid "Save your changes first."
+msgstr ""
+
+#: admin/src/screens/Rules.tsx
+msgid "Pause blocking"
+msgstr ""
+
+#: admin/src/screens/Rules.tsx
+msgid "Start blocking"
+msgstr ""
+
+#: admin/src/screens/Settings.tsx
+msgid "Every change here is saved at once."
+msgstr ""
+
+#: admin/src/screens/Settings.tsx
+msgid "Go through the first steps once more. Your rules stay as they are unless you choose others."
+msgstr ""
+
+#: admin/src/screens/Settings.tsx
+msgid "Run setup again"
+msgstr ""
+
+#: admin/src/screens/Settings.tsx
+msgid "Feedback"
+msgstr ""
+
+#: admin/src/screens/Settings.tsx
+msgid "Tell us what works, what is missing or what goes wrong. Nothing is sent from here: the link opens the plugin's forum on WordPress.org."
+msgstr ""
+
+#: admin/src/screens/Settings.tsx
+msgid "Send feedback"
+msgstr ""
+
+#: admin/src/screens/Settings.tsx
+msgid "Saved."
+msgstr ""
+
+#. translators: %s: number of days
+#: admin/src/screens/Settings.tsx
+#, js-format
+msgid "%s day"
+msgid_plural "%s days"
+msgstr[0] ""
+msgstr[1] ""
+
+#: admin/src/screens/Settings.tsx
+msgid "Delete older single visits?"
+msgstr ""
+
+#. translators: %s: e.g. "7 days"
+#: admin/src/screens/Settings.tsx
+#, js-format
+msgid "Single visits older than %s are deleted for good. Daily totals are kept."
+msgstr ""
+
+#: admin/src/screens/Settings.tsx
+msgid "Delete older visits"
+msgstr ""
+
+#: admin/src/screens/Settings.tsx
+msgid "Keep single visits for"
+msgstr ""
+
+#: admin/src/screens/Settings.tsx
+msgid "Daily totals are kept. A shorter time deletes older single visits for good."
+msgstr ""
+
+#: admin/src/screens/Settings.tsx
+msgid "The first day is after the last one."
+msgstr ""
+
+#: admin/src/screens/Settings.tsx
+msgid "The first day is in the future."
+msgstr ""
+
+#: admin/src/screens/Settings.tsx
+msgid "Bots (CSV)"
+msgstr ""
+
+#: admin/src/screens/Settings.tsx
+msgid "Pages (CSV)"
+msgstr ""
+
+#: admin/src/screens/Settings.tsx
+msgid "Visitors (CSV)"
+msgstr ""
+
+#: admin/src/screens/Settings.tsx
+msgid "Download your data"
+msgstr ""
+
+#: admin/src/screens/Settings.tsx
+msgid "Daily totals as tables for a spreadsheet. Leave the days empty to get everything."
+msgstr ""
+
+#: admin/src/screens/Settings.tsx
+msgid "From"
+msgstr ""
+
+#: admin/src/screens/Settings.tsx
+msgid "To"
+msgstr ""
+
+#: admin/src/screens/SetupWizard.tsx
+msgid "Your site did not save that you skipped setup, so it may open again."
+msgstr ""
+
+#: admin/src/screens/SetupWizard.tsx
+msgid "Close setup"
+msgstr ""
+
+#: admin/src/screens/SetupWizard.tsx
+msgid "Skip setup"
+msgstr ""
+
+#: admin/src/screens/SetupWizard.tsx
+msgid "Your choices are saved."
+msgstr ""
+
+#: admin/src/screens/SetupWizard.tsx
+msgid "You're set. Bots show up here as they visit, usually within a day."
+msgstr ""
+
+#: admin/src/screens/SetupWizard.tsx
+msgid "Back"
+msgstr ""
+
+#: admin/src/screens/SetupWizard.tsx
+msgid "Can we see every bot visit?"
+msgstr ""
+
+#: admin/src/screens/SetupWizard.tsx
+msgid "We visit a few of your pages the way an AI bot would, to find out whether such visits reach us."
+msgstr ""
+
+#: admin/src/screens/SetupWizard.tsx
+#: admin/src/screens/SetupWizard.tsx
+msgid "Continue"
+msgstr ""
+
+#: admin/src/screens/SetupWizard.tsx
+#: admin/src/screens/SetupWizard.tsx
+msgid "Who may read your site?"
+msgstr ""
+
+#: admin/src/screens/SetupWizard.tsx
+msgid "You can change this at any time on the Rules tab, also for single bots."
+msgstr ""
+
+#: admin/src/screens/SetupWizard.tsx
+msgid "Continue without blocking"
+msgstr ""
+
+#. translators: %s: Open, Balanced or Strict
+#: admin/src/screens/SetupWizard.tsx
+#, js-format
+msgid "Apply %s"
+msgstr ""
+
+#: admin/src/screens/SetupWizard.tsx
+msgid "A few extras"
+msgstr ""
+
+#: admin/src/screens/SetupWizard.tsx
+msgid "All of these can be changed later in Settings."
+msgstr ""
+
+#: admin/src/screens/SetupWizard.tsx
+msgid "Finish"
+msgstr ""
+
+#. translators: 1: number of this step, 2: number of steps
+#: admin/src/screens/SetupWizard.tsx
+#, js-format
+msgid "Step %1$s of %2$s"
+msgstr ""
+
+#: admin/src/screens/SetupWizard.tsx
+msgid "Keep my current rules"
+msgstr ""
+
+#: admin/src/screens/SetupWizard.tsx
+msgid "Nothing changes. Blocking stays on."
+msgstr ""
+
+#: admin/src/screens/SetupWizard.tsx
+msgid "Nothing changes. You keep watching, and nothing is blocked."
+msgstr ""
+
+#: admin/src/screens/SetupWizard.tsx
+msgid "Just watch for now"
+msgstr ""
+
+#: admin/src/screens/SetupWizard.tsx
+msgid "Nothing is blocked. You see who visits and can decide later."
+msgstr ""
+
+#: admin/src/screens/SetupWizard.tsx
+msgid "Recommended"
+msgstr ""
+
+#: admin/src/words.ts
+msgid "AI training"
+msgstr ""
+
+#: admin/src/words.ts
+msgid "AI search"
+msgstr ""
+
+#: admin/src/words.ts
+msgid "Fetched for a person"
+msgstr ""
+
+#: admin/src/words.ts
+msgid "Other AI bots"
+msgstr ""
+
+#: admin/src/words.ts
+msgid "Scrapers"
+msgstr ""
+
+#: admin/src/words.ts
+msgid "Search engines"
+msgstr ""
+
+#: admin/src/words.ts
+msgid "Collects pages to train AI models. It rarely sends anyone back."
+msgstr ""
+
+#: admin/src/words.ts
+msgid "Builds the index AI answers are taken from, so it can cite and link to you."
+msgstr ""
+
+#: admin/src/words.ts
+msgid "Opens a page because somebody asked an AI assistant about it."
+msgstr ""
+
+#: admin/src/words.ts
+msgid "Works for an AI company, but its exact purpose is not known."
+msgstr ""
+
+#: admin/src/words.ts
+msgid "Collects pages in bulk to sell or reuse the content."
+msgstr ""
+
+#: admin/src/words.ts
+msgid "Puts your pages in search results, such as Google and Bing. Blocking it can remove your site from them."
+msgstr ""
+
+#: admin/src/words.ts
+msgid "Open"
+msgstr ""
+
+#: admin/src/words.ts
+msgid "Every bot may read your site."
+msgstr ""
+
+#: admin/src/words.ts
+msgid "Balanced"
+msgstr ""
+
+#: admin/src/words.ts
+msgid "Blocks AI training and scrapers. AI search and assistants may still read you, so they can cite you."
+msgstr ""
+
+#: admin/src/words.ts
+msgid "Strict"
+msgstr ""
+
+#: admin/src/words.ts
+msgid "Blocks every AI bot and scraper. AI answers may stop citing you. Search engines stay allowed."
+msgstr ""
+
+#: admin/src/words.ts
+msgid "Allowed"
+msgstr ""
+
+#: admin/src/words.ts
+msgid "Partly blocked"
+msgstr ""
+
+#: admin/src/words.ts
+msgid "Not blocking"
+msgstr ""
+
+#: admin/src/words.ts
+msgid "Bot visits reach us."
+msgstr ""
+
+#: admin/src/words.ts
+msgid "Some bot visits are hidden from us."
+msgstr ""
+
+#: admin/src/words.ts
+msgid "We could not test whether bot visits reach us: your host does not let the site visit itself."
+msgstr ""
+
+#: admin/src/words.ts
+msgid "We have not tested yet whether bot visits reach us."
+msgstr ""
+
+#: admin/src/words.ts
+msgid "The counting works."
+msgstr ""
+
+#: admin/src/words.ts
+#: admin/src/words.ts
+msgid "We could not test this: your host does not let the site visit itself."
+msgstr ""
+
+#: admin/src/words.ts
+msgid "Your site asks search engines not to index it, so llms.txt is not offered either."
+msgstr ""
+
+#: admin/src/words.ts
+msgid "A real llms.txt file on your server is served instead of ours."
+msgstr ""
+
+#: admin/src/words.ts
+msgid "WordPress is not at the root of your domain, where llms.txt has to be."
+msgstr ""
+
+#: admin/src/words.ts
+msgid "Your site uses plain permalinks or permalinks that start with /index.php/, so WordPress cannot answer at /llms.txt."
+msgstr ""
+
+#: admin/src/words.ts
+msgid "Your llms.txt is online."
+msgstr ""
+
+#: admin/src/words.ts
+msgid "Something else answers at /llms.txt, not Crawlward."
+msgstr ""
+
+#: admin/src/words.ts
+msgid "Nothing answers at /llms.txt yet."
+msgstr ""
+
+#. translators: %s: one or more plugin names
+#: admin/src/words.ts
+#, js-format
+msgid "%s already makes an llms.txt, so ours stays out of the way."
+msgstr ""
+
+#: admin/src/words.ts
+msgid "Something went wrong."
+msgstr ""
+
+#: admin/src/words.ts
+msgid "Your session has ended."
+msgstr ""
+
+#: admin/src/words.ts
+msgid "Your change is saved."
+msgstr ""
+
+#: admin/src/words.ts
+msgid "WordPress did not keep the change."
+msgstr ""
+
+#: admin/src/words.ts
+msgid "Visit data could not be read."
+msgstr ""
+
+#: admin/src/words.ts
+msgid "Your saved rules are damaged, so nothing is blocked. Choose a starting point on the Rules tab."
+msgstr ""
+
+#: admin/src/words.ts
+msgid "This suggestion changed. Please check it again."
+msgstr ""
+
+#: admin/src/words.ts
+msgid "This suggestion no longer applies."
+msgstr ""
+
+#: admin/src/words.ts
+msgid "Nothing is blocked right now, so there is nothing to allow."
+msgstr ""
+
+#: admin/src/words.ts
+msgid "Your site did not answer. Please check your connection."
+msgstr ""
+
+#: admin/src/words.ts
+msgid "Nothing to test: llms.txt is switched off."
+msgstr ""
+
+#: admin/src/words.ts
+msgid "Nothing to do: the switch is off."
+msgstr ""
+
+#: admin/src/words.ts
+msgid "Nothing to check: this is switched off in Settings."
+msgstr ""
+
+#: admin/src/words.ts
+msgid "Another check is still running. Please try again in a minute."
+msgstr ""
+
+#: admin/src/words.ts
+msgid "We cannot test this yet: the list of AI bots is missing."
+msgstr ""
+
+#: admin/src/words.ts
+msgid "That did not work. See below for the reason."
+msgstr ""
+
+#: admin/src/words.ts
+#: admin/src/words.ts
+#: admin/src/words.ts
+msgid "Checked."
+msgstr ""
+
+#: admin/src/words.ts
+msgid "If you use WP Rocket, LiteSpeed Cache, W3 Total Cache, WP Super Cache or WP Fastest Cache, we can set it up for you."
+msgstr ""
+
+#: admin/src/words.ts
+msgid "In a network of sites we can't configure cache plugins. Exclude AI bots in the plugin's own settings."
+msgstr ""
+
+#: admin/src/words.ts
+msgid "Weekly email"
+msgstr ""
+
+#: admin/src/words.ts
+msgid "A short summary, sent to your site's admin address."
+msgstr ""
+
+#: admin/src/words.ts
+msgid "Count visitors from AI companies"
+msgstr ""
+
+#: admin/src/words.ts
+msgid "Anonymous, without cookies. Switching it off and on again starts the comparison from that day."
+msgstr ""
+
+#: admin/src/words.ts
+msgid "Keep the bot list up to date"
+msgstr ""
+
+#: admin/src/words.ts
+msgid "Downloads new versions from registry.crawlward.com, so that new bots are recognised. Nothing about your site is sent."
+msgstr ""
+
+#: admin/src/words.ts
+msgid "Send anonymous usage numbers"
+msgstr ""
+
+#: admin/src/words.ts
+msgid "Helps us improve Crawlward. Once a week: the versions of WordPress, PHP, Crawlward and the bot list, the starting point of your rules, whether you changed it and whether blocking is on, whether bot visits reach us, roughly how many bots came, and a random number for this site. Never your site's address, pages, visitors or email."
+msgstr ""

@@ -16,7 +16,9 @@
     "test:ui": "node scripts/wp.mjs ui",
     "wp-env": "wp-env",
     "demo": "node scripts/demo.mjs",
-    "demo:email": "node scripts/email-preview.mjs"
+    "demo:email": "node scripts/email-preview.mjs",
+    "pot": "node scripts/pot.mjs",
+    "pot:check": "node scripts/pot.mjs --check"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

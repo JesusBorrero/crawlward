@@ -18,3 +18,5 @@ apps/wp-plugin/playwright-report/
 
 # Private signing keys never belong in the repository (packages/registry keygen refuses paths inside it too).
 *.pem
+apps/wp-plugin/pot-js/
+apps/wp-plugin/languages/.crawlward.check.pot
