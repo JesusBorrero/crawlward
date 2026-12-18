@@ -1,11 +1,12 @@
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { RegistrySchema, type Registry } from "@crawlward/shared";
 import { buildRegistry, type FetchLike } from "./build.js";
 import { fakeFetch, offlineBodies } from "./offline.js";
-import { loadSigningKey, signRegistry } from "./sign.js";
+import { loadSigningKey, signRegistry, verifyRegistry } from "./sign.js";
+import { keysFromPhp } from "./verify-dist.js";
 
 const REPO_ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 
@@ -39,10 +40,29 @@ async function fetchWithRetry(ref: string, fetch: FetchLike, sleep: (ms: number)
   throw new Error(`could not fetch previous registry ${ref} after ${PREVIOUS_ATTEMPTS} attempts: ${last}`);
 }
 
-async function loadPrevious(ref: string, fetch: FetchLike, sleep: (ms: number) => Promise<void>): Promise<Registry> {
+/** Public keys the plugin trusts (`Keys.php` under `root`). */
+function trustedKeys(root: string): string[] {
+  const file = join(root, "apps", "wp-plugin", "includes", "Registry", "Keys.php");
+  return existsSync(file) ? keysFromPhp(readFileSync(file, "utf8")) : [];
+}
+
+/**
+ * The previously published list. Its data flows into the new one, so when the new one is signed, a list from the web
+ * must carry a signature the plugin trusts: otherwise whoever controls the host could plant data that CI then signs.
+ */
+async function loadPrevious(ref: string, fetch: FetchLike, sleep: (ms: number) => Promise<void>, signed: boolean, root: string): Promise<Registry> {
   let text: string;
-  if (/^https?:\/\//.test(ref)) {
+  if (/^http:\/\//i.test(ref)) {
+    throw new Error(`previous registry must be https: ${ref}`);
+  } else if (/^https:\/\//i.test(ref)) {
     text = await fetchWithRetry(ref, fetch, sleep);
+    if (signed) {
+      const keys = trustedKeys(root);
+      const sig = keys.length === 0 ? "" : (await fetchWithRetry(`${ref}.sig`, fetch, sleep).catch(() => "")).trim();
+      if (!keys.some((key) => verifyRegistry(text, sig, key))) {
+        throw new Error(`previous registry ${ref} has no signature from a key in Keys.php; build with BOOTSTRAP to start without it`);
+      }
+    }
   } else {
     text = readFileSync(ref, "utf8");
   }
@@ -69,15 +89,17 @@ export async function runCli(argv: string[], deps: CliDeps = {}): Promise<number
       },
     });
     const fetch: FetchLike = values.offline ? fakeFetch(offlineBodies()) : (deps.fetch ?? globalThis.fetch);
+    const key = loadSigningKey(deps.env ?? process.env);
     const previous = values.previous ? await loadPrevious(
           values.previous,
           deps.fetch ?? globalThis.fetch,
           deps.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms))),
+          key !== null,
+          deps.root ?? REPO_ROOT,
         ) : undefined;
     const result = await buildRegistry({ fetch, now: (deps.now ?? (() => new Date()))(), previous });
 
     const out = resolve(values.out);
-    const key = loadSigningKey(deps.env ?? process.env);
     writePair(out, "registry.json", result.json, result.sha256);
     if (key !== null) writeFileSync(join(out, "registry.json.sig"), `${signRegistry(result.json, key)}\n`);
     copyFileSync(HEADERS, join(out, "_headers"));
