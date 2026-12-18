@@ -74,8 +74,42 @@ class HealthWarningsTest extends TestCase {
 				'supported'      => true,
 				'error'          => null,
 				'pending_revert' => false,
+				'pending_rules'  => false,
 			),
 			$changes
+		);
+	}
+
+	public function test_server_rules_waiting_are_named() {
+		$found = Warnings::from(
+			array_replace_recursive(
+				self::healthy(),
+				array(
+					'cache' => array(
+						'adapters' => array(
+							self::adapter(
+								array(
+									'pending_rules' => true,
+									'name'          => 'WP Rocket',
+								)
+							),
+						),
+					),
+				)
+			),
+			self::NOW
+		);
+		$this->assertEquals(
+			(object) array(
+				'plugins' => array(),
+				'pending' => array(
+					array(
+						'id'   => 'one',
+						'name' => 'WP Rocket',
+					),
+				),
+			),
+			$found[0]['data']
 		);
 	}
 
@@ -136,6 +170,7 @@ class HealthWarningsTest extends TestCase {
 			'self-test failed'               => array( array( 'cache' => array( 'selftest' => array( 'result' => 'error' ) ) ), array( 'cache_error' ) ),
 			'self-test not run yet'          => array( array( 'cache' => array( 'selftest' => array( 'result' => 'unknown' ) ) ), array() ),
 			'cache plugin error'             => array( $adapter( array( 'error' => 'x' ) ), array( 'cache_plugin' ) ),
+			'server rules waiting'           => array( $adapter( array( 'pending_rules' => true ) ), array( 'cache_plugin' ) ),
 			'inactive cache plugin error'    => array(
 				$adapter(
 					array(
@@ -314,6 +349,7 @@ class HealthWarningsTest extends TestCase {
 								'error' => 'Disk full',
 							),
 						),
+						'pending' => array(),
 					),
 				),
 				array(

@@ -52,6 +52,7 @@ class CacheIntegrationTest extends WP_UnitTestCase {
 		Deactivator::deactivate();
 		$this->tables_tear_down();
 		Integration::$adapters = null;
+		Integration::$cli      = null;
 		parent::tear_down();
 	}
 
@@ -375,10 +376,48 @@ class CacheIntegrationTest extends WP_UnitTestCase {
 				'applied'        => $applied,
 				'error'          => null,
 				'pending_revert' => false,
+				'pending_rules'  => false,
 			),
 			$status['adapters'][0]
 		);
 		$this->assertFalse( $status['adapters'][1]['active'] );
+	}
+
+	public function test_cli_change_records_pending_server_rules() {
+		$this->skip_on_multisite();
+		$rocket                = new FakeAdapter( 'wp-rocket' );
+		Integration::$adapters = array( $this->one, $rocket );
+		Integration::$cli      = true;
+		self::flip( true );
+		$pending = array_column( Integration::status()['adapters'], 'pending_rules', 'id' );
+		$this->assertSame(
+			array(
+				'one'       => false,
+				'wp-rocket' => true,
+			),
+			$pending
+		);
+		$writes           = $rocket->writes;
+		Integration::$cli = false;
+		Plugin::admin_init();
+		$this->assertSame( $writes + 1, $rocket->writes, 'the next admin page rewrites the server rules' );
+		$this->assertFalse( Integration::status()['adapters'][1]['pending_rules'] );
+		$writes = $rocket->writes;
+		Plugin::admin_init();
+		$this->assertSame( $writes, $rocket->writes, 'once' );
+	}
+
+	public function test_cli_undo_records_pending_server_rules() {
+		$this->skip_on_multisite();
+		$rocket                = new FakeAdapter( 'wp-rocket' );
+		Integration::$adapters = array( $rocket );
+		self::flip( true );
+		Integration::$cli = true;
+		self::flip( false );
+		Integration::$cli = false;
+		$this->assertTrue( Integration::status()['adapters'][0]['pending_rules'] );
+		Plugin::admin_init();
+		$this->assertFalse( Integration::status()['adapters'][0]['pending_rules'] );
 	}
 
 	public function test_garbage_record_tolerated() {

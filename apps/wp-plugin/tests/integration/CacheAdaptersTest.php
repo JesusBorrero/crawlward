@@ -153,6 +153,7 @@ class CacheAdaptersTest extends WP_UnitTestCase {
 		self::load( 'w3-total-cache' );
 		\W3TC\PgCache_Environment::$rules = array();
 		\W3TC\PgCache_Environment::$fails = false;
+		\W3TC\Config::$sticky             = array();
 		\W3TC\Config::$stored             = array(
 			'pgcache.enabled'   => $enabled,
 			'pgcache.reject.ua' => array( 'MyBot' ),
@@ -169,6 +170,19 @@ class CacheAdaptersTest extends WP_UnitTestCase {
 		$this->assertSame( self::LIST, $adapter->current() );
 		$this->assertSame( 'kept', \W3TC\Config::$stored['other'] );
 		$this->assertSame( array( self::LIST ), \W3TC\PgCache_Environment::$rules );
+	}
+
+	public function test_w3tc_check_confirms_removed_bots() {
+		$adapter              = $this->w3tc();
+		\W3TC\Config::$sticky = array( 'MyBot' );
+		$this->assertSame(
+			'W3 Total Cache did not save the setting',
+			self::error(
+				function () use ( $adapter ) {
+					$adapter->write( array( 'GPTBot' ) );
+				}
+			)
+		);
 	}
 
 	public function test_w3tc_rules_failure_is_reported() {

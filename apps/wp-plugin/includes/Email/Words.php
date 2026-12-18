@@ -110,6 +110,16 @@ class Words {
 				return array( __( "Many visits come through a proxy we don't know", 'crawlward' ), $text, __( 'Choose where addresses come from', 'crawlward' ), 'health' );
 			case 'cache_plugin':
 				$plugins = self::plugins( $data );
+				$waiting = implode( ', ', array_column( self::part( $data, 'pending' ), 'name' ) );
+				if ( '' === $plugins && '' !== $waiting ) {
+					return array(
+						/* translators: %s: name of a cache plugin */
+						sprintf( __( '%s needs one more step', 'crawlward' ), $waiting ),
+						__( "Open any page of your site's admin to finish setting it up.", 'crawlward' ),
+						$health,
+						'health',
+					);
+				}
 				return array(
 					/* translators: %s: name of a cache plugin */
 					sprintf( __( '%s could not be configured', 'crawlward' ), '' === $plugins ? __( 'Your cache plugin', 'crawlward' ) : $plugins ),

@@ -119,6 +119,8 @@ export function checkText(check: CheckName, outcome: string): string {
       return check === "llms" ? __("Nothing to test: llms.txt is switched off.", "crawlward") : check === "cache_config" ? __("Nothing to do: the switch is off.", "crawlward") : __("Nothing to check: this is switched off in Settings.", "crawlward");
     case "busy":
       return __("Another check is still running. Please try again in a minute.", "crawlward");
+    case "registry_missing":
+      return __("We cannot test this yet: the list of AI bots is missing.", "crawlward");
     case "failed":
       return __("That did not work. See below for the reason.", "crawlward");
   }

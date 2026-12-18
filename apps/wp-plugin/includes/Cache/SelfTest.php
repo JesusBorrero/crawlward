@@ -10,6 +10,7 @@ namespace Crawlward\Cache;
 use Crawlward\FailSafe;
 use Crawlward\Net\Loopback;
 use Crawlward\Options;
+use Crawlward\Registry\Index;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -85,6 +86,10 @@ class SelfTest {
 	public static function run( $now = null ) {
 		if ( false !== get_transient( self::LOCK ) ) {
 			return array( 'result' => 'busy' ) + self::result(); // An older result would pass for the answer to this test.
+		}
+		if ( array() === Index::read()['bots'] ) {
+			// Without the bot list our own visit is not recognised, and every page would look cached.
+			return array( 'result' => 'registry_missing' ) + self::result();
 		}
 		set_transient( self::LOCK, 1, self::LOCK_TTL );
 		try {

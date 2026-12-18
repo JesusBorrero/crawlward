@@ -8,6 +8,9 @@
 namespace Crawlward\Tests\Integration;
 
 use Crawlward\Cache\SelfTest;
+use Crawlward\Options;
+use Crawlward\Registry\Index;
+use Crawlward\Registry\Store;
 use WP_Error;
 use WP_UnitTestCase;
 
@@ -15,6 +18,11 @@ class SelfTestRunTest extends WP_UnitTestCase {
 
 	/** @var array[] Requests made (url, args). */
 	private $requests = array();
+
+	public function set_up() {
+		parent::set_up();
+		Store::install( Store::bundled( CRAWLWARD_DIR . 'data/registry.snapshot.json' ) ); // Our own visit is recognised from it.
+	}
 
 	public function tear_down() {
 		wp_clear_scheduled_hook( SelfTest::ONCE_HOOK );
@@ -165,6 +173,24 @@ class SelfTestRunTest extends WP_UnitTestCase {
 		$this->assertSame( 'busy', SelfTest::run()['result'], 'an older result is not the answer to this test' );
 		$this->assertSame( array(), $this->requests );
 		$this->assertSame( 'cached', SelfTest::result()['result'] );
+	}
+
+	public function test_selftest_names_missing_registry() {
+		$this->site( self::live() );
+		update_option(
+			SelfTest::OPTION,
+			array(
+				'result' => 'ok',
+				'time'   => 1700000000,
+				'pages'  => array(),
+				'hosts'  => array(),
+			)
+		);
+		delete_option( Options::REGISTRY_INDEX );
+		$this->assertSame( array(), Index::read()['bots'] );
+		$this->assertSame( 'registry_missing', SelfTest::run()['result'], 'not "cached": we cannot recognise our own visit' );
+		$this->assertSame( array(), $this->requests );
+		$this->assertSame( 'ok', SelfTest::result()['result'] );
 	}
 
 	public function test_lock_released_when_a_run_throws() {

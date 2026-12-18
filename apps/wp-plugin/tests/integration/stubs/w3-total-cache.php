@@ -16,6 +16,9 @@ class Config {
 	/** @var array Stored configuration. */
 	public static $stored = array();
 
+	/** @var string[] Rejected user agents a broken save keeps. */
+	public static $sticky = array();
+
 	/** @var array */
 	private $data;
 
@@ -37,6 +40,9 @@ class Config {
 
 	public function save() {
 		do_action( 'w3tc_config_save', $this );
+		if ( array() !== self::$sticky ) {
+			$this->data['pgcache.reject.ua'] = array_values( array_unique( array_merge( (array) $this->data['pgcache.reject.ua'], self::$sticky ) ) );
+		}
 		self::$stored = $this->data;
 	}
 }

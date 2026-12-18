@@ -45,6 +45,7 @@ class Warnings {
 	public static function from( array $status, $now ) {
 		$facts    = $status['facts'];
 		$plugins  = self::plugin_errors( $status['cache'] );
+		$waiting  = self::pending_rules( $status['cache'] );
 		$counting = null === $status['referrals'] ? '' : $status['referrals']['status'];
 		$visits   = $status['ip']['visits'];
 		$llms     = $status['llms'];
@@ -53,7 +54,7 @@ class Warnings {
 		$found = array(
 			'cache_cached'         => 'cached' === $status['cache']['selftest']['result'],
 			'cache_error'          => 'error' === $status['cache']['selftest']['result'],
-			'cache_plugin'         => array() !== $plugins,
+			'cache_plugin'         => array() !== $plugins || array() !== $waiting,
 			'counting_broken'      => 'broken' === $counting,
 			'counting_unconfirmed' => 'unconfirmed' === $counting,
 			'proxy'                => null !== $visits && $visits['total'] >= self::MIN_VISITS && 2 * $visits['behind_proxy'] >= $visits['total'],
@@ -75,7 +76,10 @@ class Warnings {
 				'hosts'   => $status['cache']['hosts'],
 			),
 			'counting_broken'  => array( 'result' => null === $status['referrals'] ? null : $status['referrals']['result'] ),
-			'cache_plugin'     => array( 'plugins' => $plugins ),
+			'cache_plugin'     => array(
+				'plugins' => $plugins,
+				'pending' => $waiting,
+			),
 			'proxy'            => (array) $visits + array( 'suggested_header' => $status['ip']['suggested_header'] ),
 			'only_fakes'       => array( 'fake' => $facts['fake_total'] ),
 			'llms'             => array(
@@ -112,6 +116,25 @@ class Warnings {
 					'id'    => $adapter['id'],
 					'name'  => $adapter['name'],
 					'error' => $adapter['error'],
+				);
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Active cache plugins whose server rules wait for an admin page (a WP-CLI change).
+	 *
+	 * @param array $cache Integration::status().
+	 * @return array[] id, name.
+	 */
+	private static function pending_rules( array $cache ) {
+		$out = array();
+		foreach ( $cache['adapters'] as $adapter ) {
+			if ( $adapter['active'] && ! empty( $adapter['pending_rules'] ) ) {
+				$out[] = array(
+					'id'   => $adapter['id'],
+					'name' => $adapter['name'],
 				);
 			}
 		}

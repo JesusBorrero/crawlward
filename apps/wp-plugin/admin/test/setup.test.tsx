@@ -9,7 +9,7 @@ import { sample } from "./samples.js";
 
 type Cache = HealthResponse["cache"];
 const plugin = (change: Partial<Cache["adapters"][number]> = {}) => ({
-  id: "wp-super-cache", name: "WP Super Cache", active: true, supported: true, added_count: 0, applied: null, error: null, pending_revert: false, ...change,
+  id: "wp-super-cache", name: "WP Super Cache", active: true, supported: true, added_count: 0, applied: null, error: null, pending_revert: false, pending_rules: false, ...change,
 });
 const answer = (result: Cache["selftest"]["result"], change: (cache: Cache) => void = () => {}) => ({
   outcome: result,

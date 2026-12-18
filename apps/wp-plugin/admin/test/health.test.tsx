@@ -7,7 +7,7 @@ import { deferred, open } from "./kit.js";
 import { sample } from "./samples.js";
 
 const adapter = (id: string, name: string, change: Partial<HealthResponse["cache"]["adapters"][number]> = {}) => ({
-  id, name, active: true, supported: true, added_count: 160, applied: 1765512000, error: null, pending_revert: false, ...change,
+  id, name, active: true, supported: true, added_count: 160, applied: 1765512000, error: null, pending_revert: false, pending_rules: false, ...change,
 });
 const well = (h: HealthResponse) => {
   h.warnings = [];
@@ -65,6 +65,7 @@ it("one check at a time per part, the others stay usable", async () => {
 it.each([
   ["disabled", "switched off in Settings"],
   ["busy", "still running"],
+  ["registry_missing", "the list of AI bots is missing"],
   ["failed", "did not work"],
   ["not_modified", "Checked."],
 ])("the outcome %s is said in words", async (outcome, text) => {

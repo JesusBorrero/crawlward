@@ -40,6 +40,16 @@ class Integration {
 		'pending_revert' => false,
 	);
 
+	/** Cache plugins whose server rules (.htaccess, nginx) can only be rewritten on an admin request. */
+	const SERVER_RULES = array( 'wp-rocket', 'w3-total-cache' );
+
+	/**
+	 * Tests only: overrides whether this runs under WP-CLI.
+	 *
+	 * @var bool|null
+	 */
+	public static $cli = null;
+
 	/**
 	 * Tests only: replaces the default adapters.
 	 *
@@ -159,7 +169,7 @@ class Integration {
 					$current = $adapter->current();
 					$write   = Plan::revert( $current, $record['added'] );
 					if ( $write !== $current || null !== $record['error'] ) {
-						$adapter->write( $write );
+						self::write( $adapter, $write );
 					}
 					self::save( $adapter->id(), null );
 				}
@@ -189,6 +199,7 @@ class Integration {
 				'applied'        => $record['applied'],
 				'error'          => null === $problem ? $record['error'] : $problem,
 				'pending_revert' => $record['pending_revert'],
+				'pending_rules'  => in_array( $adapter->id(), self::stored()['pending_rules'], true ),
 			);
 		}
 		$selftest = SelfTest::result();
@@ -317,7 +328,7 @@ class Integration {
 			);
 			self::save( $id, $partial );
 			try {
-				$adapter->write( $plan['write'] );
+				self::write( $adapter, $plan['write'] );
 			} catch ( \Throwable $e ) {
 				// Keep only what got in: an entry the user adds by hand from now on is theirs.
 				$partial['added'] = array_values( array_intersect( $partial['added'], $adapter->current() ) );
@@ -329,6 +340,65 @@ class Integration {
 			$done['applied'] = time();
 		}
 		self::save( $id, $done );
+	}
+
+	/**
+	 * Writes a cache plugin's list. Under WP-CLI its server rules cannot be rewritten, so the next admin page does it.
+	 *
+	 * @param Adapter  $adapter Cache plugin.
+	 * @param string[] $tokens  New list.
+	 */
+	private static function write( Adapter $adapter, array $tokens ) {
+		$adapter->write( $tokens );
+		if ( self::on_cli() && in_array( $adapter->id(), self::SERVER_RULES, true ) ) {
+			self::mark_rules( $adapter->id(), true );
+		}
+	}
+
+	/**
+	 * On an admin page: rewrites the server rules a WP-CLI change could not. An inactive plugin waits.
+	 */
+	public static function finish_rules() {
+		$pending = self::stored()['pending_rules'];
+		if ( array() === $pending || self::on_cli() ) {
+			return;
+		}
+		foreach ( self::adapters() as $adapter ) {
+			if ( ! in_array( $adapter->id(), $pending, true ) || ! $adapter->active() ) {
+				continue;
+			}
+			$record = self::record( $adapter->id() );
+			self::guarded(
+				$adapter,
+				null !== $record && $record['pending_revert'],
+				function () use ( $adapter ) {
+					$adapter->write( $adapter->current() );
+				}
+			);
+			self::mark_rules( $adapter->id(), false );
+		}
+	}
+
+	/**
+	 * Whether this runs under WP-CLI.
+	 *
+	 * @return bool
+	 */
+	private static function on_cli() {
+		return null === self::$cli ? defined( 'WP_CLI' ) && WP_CLI : self::$cli;
+	}
+
+	/**
+	 * Adds an adapter to, or removes it from, the list waiting for an admin page.
+	 *
+	 * @param string $id Adapter id.
+	 * @param bool   $on Whether it waits.
+	 */
+	private static function mark_rules( $id, $on ) {
+		$stored                  = self::stored();
+		$rest                    = array_values( array_diff( $stored['pending_rules'], array( $id ) ) );
+		$stored['pending_rules'] = $on ? array_merge( $rest, array( $id ) ) : $rest;
+		update_option( Options::CACHE_INTEGRATION, $stored, false );
 	}
 
 	/**
@@ -374,6 +444,7 @@ class Integration {
 		if ( ! isset( $stored['adapters'] ) || ! is_array( $stored['adapters'] ) ) {
 			$stored['adapters'] = array();
 		}
+		$stored['pending_rules'] = isset( $stored['pending_rules'] ) && is_array( $stored['pending_rules'] ) ? array_values( array_filter( $stored['pending_rules'], 'is_string' ) ) : array();
 		return $stored;
 	}
 

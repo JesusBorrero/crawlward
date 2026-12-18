@@ -132,6 +132,7 @@ class Plugin {
 		FailSafe::run( array( Store::class, 'ensure_current' ) );
 		FailSafe::run( array( Scheduler::class, 'ensure' ) );
 		FailSafe::run( array( SpoofGate::class, 'ensure_option' ) );
+		FailSafe::run( array( Integration::class, 'finish_rules' ) );
 	}
 
 	/**

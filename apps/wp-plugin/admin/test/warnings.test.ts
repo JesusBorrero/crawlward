@@ -20,6 +20,14 @@ it.each(WARNING_CODES)("%s has words, without our internal ones", (code) => {
   expect(`${title} ${text} ${fix?.label ?? ""}`).not.toMatch(/operator|spoof|enforce|override|registry|rollup|user agent|undefined|null|%/i);
 });
 
+it("cache plugin: server rules waiting for an admin page", () => {
+  const waiting = warningText(warn("cache_plugin", { plugins: [], pending: [{ id: "wp-rocket", name: "WP Rocket" }] }));
+  expect(waiting.title).toBe("WP Rocket needs one more step");
+  expect(waiting.text).toBe("Open any page of your site's admin to finish setting it up.");
+  expect(waiting.fix).toBeNull();
+  expect(warningText(warn("cache_plugin", { plugins: DATA.cache_plugin?.plugins, pending: [{ id: "wp-rocket", name: "WP Rocket" }] })).title).toBe("WP Super Cache could not be configured");
+});
+
 it("cached visits: the fix depends on what keeps the copies", () => {
   const plugin = warningText(warn("cache_cached", { plugins: [{ id: "wp-super-cache", name: "WP Super Cache" }], hosts: [] }));
   expect(plugin.title).toBe("Some bot visits are hidden from us");

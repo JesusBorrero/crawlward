@@ -126,6 +126,7 @@ const CacheStatus = z.strictObject({
       applied: Time.nullable(),
       error: z.string().nullable(),
       pending_revert: z.boolean(),
+      pending_rules: z.boolean(),
     }),
   ),
   hosts: z.array(z.string()),

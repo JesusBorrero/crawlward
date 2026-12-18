@@ -70,6 +70,15 @@ const WARNING: Record<AdminWarning["code"], (data: Record<string, unknown>) => W
   }),
   cache_plugin: (data) => {
     const plugins = list<Plugin>(data.plugins);
+    const waiting = list<Plugin>(data.pending);
+    if (plugins.length === 0 && waiting.length > 0) {
+      return {
+        /* translators: %s: name of a cache plugin */
+        title: sprintf(__("%s needs one more step", "crawlward"), names(waiting)),
+        text: __("Open any page of your site's admin to finish setting it up.", "crawlward"),
+        fix: null,
+      };
+    }
     return {
       /* translators: %s: name of a cache plugin */
       title: sprintf(__("%s could not be configured", "crawlward"), names(plugins) || __("Your cache plugin", "crawlward")),

@@ -55,6 +55,23 @@ class EmailWordsTest extends WP_UnitTestCase {
 		$this->assertSame( array(), array_diff( Words::LEFT_OUT, self::codes() ) );
 	}
 
+	public function test_server_rules_waiting_are_worded_apart() {
+		$problem = self::problem(
+			'cache_plugin',
+			array(
+				'plugins' => array(),
+				'pending' => array(
+					array(
+						'id'   => 'wp-rocket',
+						'name' => 'WP Rocket',
+					),
+				),
+			)
+		);
+		$this->assertSame( 'WP Rocket needs one more step', $problem['title'] );
+		$this->assertSame( "Open any page of your site's admin to finish setting it up.", $problem['text'] );
+	}
+
 	public function test_same_order_as_the_overview() {
 		$screens = file_get_contents( CRAWLWARD_DIR . 'admin/src/logic/warnings.ts' );
 		$this->assertSame( 1, preg_match( '/const FIRST: [^=]+= \[([^\]]+)\]/', $screens, $m ) );

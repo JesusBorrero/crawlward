@@ -16,7 +16,7 @@ const botRow = {
 };
 const cache = {
   enabled: true,
-  adapters: [{ id: "wp_rocket", name: "WP Rocket", active: true, supported: true, added_count: 160, applied: 1765512000, error: null, pending_revert: false }],
+  adapters: [{ id: "wp_rocket", name: "WP Rocket", active: true, supported: true, added_count: 160, applied: 1765512000, error: null, pending_revert: false, pending_rules: false }],
   hosts: ["cloudflare"], search_engines_cached: true, multisite_unsupported: false,
   selftest: {
     result: "ok", time: 1765512000, hosts: [],

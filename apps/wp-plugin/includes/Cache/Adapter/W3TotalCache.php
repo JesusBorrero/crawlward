@@ -73,7 +73,8 @@ class W3TotalCache implements Adapter {
 		if ( method_exists( '\W3TC\Dispatcher', 'reset_config' ) ) {
 			\W3TC\Dispatcher::reset_config();
 		}
-		if ( array() !== array_diff( $tokens, $this->current() ) ) {
+		$saved = $this->current();
+		if ( array() !== array_diff( $tokens, $saved ) || array() !== array_diff( $saved, $tokens ) ) { // Removed bots too.
 			throw new AdapterError( 'W3 Total Cache did not save the setting' );
 		}
 		if ( ! $config->get_boolean( 'pgcache.enabled' ) ) {
