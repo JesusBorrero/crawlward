@@ -47,6 +47,18 @@ class Rollup {
 	}
 
 	/**
+	 * Pure: MySQL lock name for one site's rollup. MySQL lock names are server-wide and at most 64 characters, so
+	 * the database name and table prefix are hashed in.
+	 *
+	 * @param string $db_name Database name.
+	 * @param string $prefix  Table prefix.
+	 * @return string
+	 */
+	public static function lock_name( $db_name, $prefix ) {
+		return 'crawlward_rollup_' . md5( $db_name . $prefix );
+	}
+
+	/**
 	 * Rebuilds every day still due, oldest first.
 	 *
 	 * @param int $now Unix time.
@@ -55,7 +67,7 @@ class Rollup {
 	 */
 	public static function run( $now ) {
 		global $wpdb;
-		$lock = $wpdb->prefix . 'crawlward_rollup';
+		$lock = self::lock_name( DB_NAME, $wpdb->prefix );
 		if ( '1' !== (string) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK( %s, 0 )', $lock ) ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			return false;
 		}

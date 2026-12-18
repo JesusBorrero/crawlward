@@ -48,7 +48,7 @@ class Retention {
 		$cutoff  = gmdate( 'Y-m-d H:i:s', $now - self::days( Options::settings() ) * DAY_IN_SECONDS );
 		$deleted = 0;
 		for ( $i = 0; $i < self::MAX_BATCHES; $i++ ) {
-			$n = $wpdb->query( $wpdb->prepare( "DELETE FROM {$table} WHERE ts < %s LIMIT %d", $cutoff, $batch ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name from Schema.
+			$n = $wpdb->query( $wpdb->prepare( "DELETE FROM {$table} WHERE ts < %s ORDER BY ts LIMIT %d", $cutoff, $batch ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name from Schema.
 			if ( false === $n ) {
 				break;
 			}

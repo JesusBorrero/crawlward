@@ -10,6 +10,7 @@ namespace Crawlward\Tests\Integration;
 use Crawlward\Logging\Logger;
 use Crawlward\Options;
 use Crawlward\Plugin;
+use Crawlward\Policy\Enforcer;
 use Crawlward\Referrals\Endpoint;
 use Crawlward\Registry\Store;
 use Crawlward\Request;
@@ -30,6 +31,8 @@ class ReferralEndpointTest extends WP_UnitTestCase {
 		Store::install( Store::bundled( CRAWLWARD_DIR . 'data/registry.snapshot.json' ) );
 		add_option( Options::SETTINGS, Options::settings() );
 		Request::reset();
+		Logger::reset();
+		Enforcer::reset();
 		$this->server              = $_SERVER;
 		$_SERVER['REMOTE_ADDR']    = '203.0.113.77';
 		Endpoint::$now             = strtotime( '2026-12-12 10:00:00 UTC' );
@@ -45,6 +48,8 @@ class ReferralEndpointTest extends WP_UnitTestCase {
 		$GLOBALS['wp_rest_server'] = null; // phpcs:ignore WordPress.WP.GlobalVariablesOverride
 		remove_all_actions( 'shutdown' );
 		Request::reset();
+		Logger::reset();
+		Enforcer::reset();
 		$this->tables_tear_down();
 		parent::tear_down();
 	}
@@ -227,6 +232,8 @@ class ReferralEndpointTest extends WP_UnitTestCase {
 			foreach ( array( true, false ) as $tracking ) {
 				update_option( Options::SETTINGS, array_merge( Options::settings(), array( 'referral_tracking' => $tracking ) ) );
 				Request::reset();
+				Logger::reset();
+				Enforcer::reset();
 				$_SERVER['REQUEST_URI'] = $uri;
 				Plugin::detect(
 					array(

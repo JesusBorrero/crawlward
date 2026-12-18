@@ -68,7 +68,10 @@ class Logger {
 			$row['behind_proxy']
 		);
 		// phpcs:enable
+		// A failed insert must not print a database error into the bot's page (WP_DEBUG display on).
+		$suppressed = $wpdb->suppress_errors( true );
 		$wpdb->query( $sql ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared -- prepared above.
+		$wpdb->suppress_errors( $suppressed );
 	}
 
 	/**

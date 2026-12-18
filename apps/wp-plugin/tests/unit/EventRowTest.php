@@ -63,6 +63,11 @@ class EventRowTest extends TestCase {
 		$this->assertSame( 512, strlen( EventRow::path( '/' . str_repeat( 'a', 600 ) ) ) );
 	}
 
+	public function test_truncate_ip_unmaps_ipv4_mapped_addresses() {
+		$this->assertSame( EventRow::truncate_ip( '192.0.2.77' ), EventRow::truncate_ip( '::ffff:192.0.2.77' ) );
+		$this->assertSame( inet_pton( '192.0.2.0' ), EventRow::truncate_ip( '::FFFF:192.0.2.77' ) );
+	}
+
 	public function test_truncate_ip() {
 		$this->assertSame( inet_pton( '203.0.113.0' ), EventRow::truncate_ip( '203.0.113.77' ) );
 		$this->assertSame( inet_pton( '2001:db8:abcd::' ), EventRow::truncate_ip( '2001:db8:abcd:1234::1' ) );

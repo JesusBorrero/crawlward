@@ -169,12 +169,13 @@ class Repository {
 	 * Operators with at least one verified event in the last $days days (exact, from events).
 	 *
 	 * @param int $days Window.
-	 * @param int $now  Unix time.
+	 * @param int|null $now  Unix time (default: now).
 	 * @return string[]
 	 */
-	public static function verified_operators_since( $days, $now ) {
+	public static function verified_operators_since( $days, $now = null ) {
 		global $wpdb;
-		$t = self::tables();
+		$now = null === $now ? time() : (int) $now;
+		$t   = self::tables();
 		return self::checked(
 			$wpdb->get_col(
 				$wpdb->prepare(
@@ -247,11 +248,12 @@ class Repository {
 	 * Events in the last $days days, and how many came through an unrecognised proxy.
 	 *
 	 * @param int $days Window.
-	 * @param int $now  Unix time.
+	 * @param int|null $now  Unix time (default: now).
 	 * @return array{total: int, behind_proxy: int}
 	 */
-	public static function proxy_share( $days, $now ) {
+	public static function proxy_share( $days, $now = null ) {
 		global $wpdb;
+		$now = null === $now ? time() : (int) $now;
 		$t   = self::tables();
 		$row = self::checked(
 			$wpdb->get_row(

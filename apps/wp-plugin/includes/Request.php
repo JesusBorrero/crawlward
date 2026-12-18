@@ -8,8 +8,6 @@
 namespace Crawlward;
 
 use Crawlward\Detection\Classification;
-use Crawlward\Logging\Logger;
-use Crawlward\Policy\Enforcer;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -77,7 +75,5 @@ class Request {
 	public static function reset() {
 		self::$classification = null;
 		self::$action         = self::ALLOWED;
-		Logger::reset();
-		Enforcer::reset();
 	}
 }

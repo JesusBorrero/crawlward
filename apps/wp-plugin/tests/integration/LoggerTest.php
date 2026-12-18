@@ -10,6 +10,7 @@ namespace Crawlward\Tests\Integration;
 use Crawlward\Logging\Logger;
 use Crawlward\Options;
 use Crawlward\Plugin;
+use Crawlward\Policy\Enforcer;
 use Crawlward\Registry\Store;
 use Crawlward\Request;
 use WP_UnitTestCase;
@@ -27,6 +28,8 @@ class LoggerTest extends WP_UnitTestCase {
 		$this->tables_set_up();
 		Store::install( Store::bundled( CRAWLWARD_DIR . 'data/registry.snapshot.json' ) );
 		Request::reset();
+		Logger::reset();
+		Enforcer::reset();
 		remove_all_actions( 'shutdown' );
 	}
 
@@ -34,6 +37,8 @@ class LoggerTest extends WP_UnitTestCase {
 		remove_all_actions( 'shutdown' );
 		remove_all_filters( 'wp_doing_cron' );
 		Request::reset();
+		Logger::reset();
+		Enforcer::reset();
 		$this->tables_tear_down();
 		parent::tear_down();
 	}
@@ -140,6 +145,32 @@ class LoggerTest extends WP_UnitTestCase {
 		$this->shutdown_with_server();
 		$this->shutdown_with_server();
 		$this->assertCount( 1, $this->events() );
+	}
+
+	public function test_failed_insert_prints_nothing_with_errors_shown() {
+		global $wpdb;
+		$this->detect_gptbot();
+		$wpdb->query( 'RENAME TABLE ' . $this->table( 'events' ) . ' TO ' . $this->table( 'events' ) . '_away' );
+		$shown = $wpdb->show_errors( true );
+		$quiet = $wpdb->suppress_errors( false );
+		ob_start();
+		try {
+			$this->shutdown_with_server();
+		} finally {
+			$output = ob_get_clean();
+			$wpdb->show_errors( $shown );
+			$wpdb->suppress_errors( $quiet );
+			$wpdb->query( 'RENAME TABLE ' . $this->table( 'events' ) . '_away TO ' . $this->table( 'events' ) );
+		}
+		$this->assertSame( '', $output );
+	}
+
+	public function test_request_reset_leaves_the_logger_alone() {
+		Logger::skip();
+		Request::reset();
+		$this->detect_gptbot();
+		$this->shutdown_with_server();
+		$this->assertSame( array(), $this->events() );
 	}
 
 	public function test_insert_failure_is_silent() {

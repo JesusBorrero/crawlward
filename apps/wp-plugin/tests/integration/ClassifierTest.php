@@ -10,9 +10,11 @@ namespace Crawlward\Tests\Integration;
 use Crawlward\Detection\Classifier;
 use Crawlward\Detection\Verifier;
 use Crawlward\Lifecycle\Uninstaller;
+use Crawlward\Logging\Logger;
 use Crawlward\Net\ClientIp;
 use Crawlward\Options;
 use Crawlward\Plugin;
+use Crawlward\Policy\Enforcer;
 use Crawlward\Registry\Store;
 use Crawlward\Request;
 use WP_UnitTestCase;
@@ -30,10 +32,14 @@ class ClassifierTest extends WP_UnitTestCase {
 		Uninstaller::delete_options();
 		Store::install( Store::bundled( CRAWLWARD_DIR . 'data/registry.snapshot.json' ) );
 		Request::reset();
+		Logger::reset();
+		Enforcer::reset();
 	}
 
 	public function tear_down() {
 		Request::reset();
+		Logger::reset();
+		Enforcer::reset();
 		Uninstaller::delete_options();
 		parent::tear_down();
 	}

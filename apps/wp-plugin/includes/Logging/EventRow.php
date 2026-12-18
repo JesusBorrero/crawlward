@@ -93,6 +93,9 @@ class EventRow {
 		if ( false === $packed ) {
 			return null;
 		}
+		if ( 16 === strlen( $packed ) && str_repeat( "\0", 10 ) . "\xff\xff" === substr( $packed, 0, 12 ) ) {
+			$packed = substr( $packed, 12 ); // IPv4-mapped IPv6 (::ffff:a.b.c.d) is the IPv4 address.
+		}
 		$keep = 4 === strlen( $packed ) ? 3 : 6;
 		return substr( $packed, 0, $keep ) . str_repeat( "\0", strlen( $packed ) - $keep );
 	}

@@ -13,8 +13,10 @@ use Crawlward\Cache\Tokens;
 use Crawlward\Lifecycle\Activator;
 use Crawlward\Lifecycle\Deactivator;
 use Crawlward\Lifecycle\Uninstaller;
+use Crawlward\Logging\Logger;
 use Crawlward\Options;
 use Crawlward\Plugin;
+use Crawlward\Policy\Enforcer;
 use Crawlward\Registry\Store;
 use Crawlward\Request;
 use Crawlward\Tests\Integration\Stubs\FakeAdapter;
@@ -391,6 +393,8 @@ class CacheIntegrationTest extends WP_UnitTestCase {
 		self::flip( true );
 		global $wpdb;
 		Request::reset();
+		Logger::reset();
+		Enforcer::reset();
 		get_option( Options::MATCHER );
 		$before = $wpdb->num_queries;
 		Plugin::detect(

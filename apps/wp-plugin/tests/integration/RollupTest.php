@@ -317,7 +317,7 @@ class RollupTest extends WP_UnitTestCase {
 		global $wpdb;
 		$this->insert_event( array( 'ts' => '2026-12-12 10:00:00' ) );
 		$other = self::second_connection();
-		$name  = $other->real_escape_string( $wpdb->prefix . 'crawlward_rollup' );
+		$name  = $other->real_escape_string( Rollup::lock_name( DB_NAME, $wpdb->prefix ) );
 		$this->assertSame( '1', (string) $other->query( "SELECT GET_LOCK('{$name}', 0)" )->fetch_row()[0] );
 		try {
 			$this->assertFalse( Rollup::run( $this->now ) );
@@ -388,10 +388,11 @@ class RollupTest extends WP_UnitTestCase {
 		global $wpdb;
 		Rollup::run( $this->now - 1000 );
 		$other = self::second_connection();
-		$other->query( "SELECT GET_LOCK( '{$wpdb->prefix}crawlward_rollup', 0 )" );
+		$lock  = Rollup::lock_name( DB_NAME, $wpdb->prefix );
+		$other->query( "SELECT GET_LOCK( '{$lock}', 0 )" );
 		Rollup::refresh( $this->now );
 		$this->assertSame( $this->now - 1000, Rollup::updated_at() );
-		$other->query( "SELECT RELEASE_LOCK( '{$wpdb->prefix}crawlward_rollup' )" );
+		$other->query( "SELECT RELEASE_LOCK( '{$lock}' )" );
 		$other->close();
 		Rollup::refresh( $this->now + 1 );
 		$this->assertSame( $this->now + 1, Rollup::updated_at() );

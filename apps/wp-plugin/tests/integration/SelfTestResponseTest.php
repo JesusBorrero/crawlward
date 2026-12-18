@@ -39,12 +39,16 @@ class SelfTestResponseTest extends WP_UnitTestCase {
 		update_option( Options::SETTINGS, array_merge( Options::settings(), array( 'enforce' => true ) ) );
 		$this->store_nonce( self::NONCE, time() + 60 );
 		Request::reset();
+		Logger::reset();
+		Enforcer::reset();
 		remove_all_actions( 'shutdown' );
 	}
 
 	public function tear_down() {
 		remove_all_actions( 'shutdown' );
 		Request::reset();
+		Logger::reset();
+		Enforcer::reset();
 		SelfTest::$sender = null;
 		$this->tables_tear_down();
 		parent::tear_down();
@@ -64,6 +68,8 @@ class SelfTestResponseTest extends WP_UnitTestCase {
 	private function visit( $ua, $probe = null ) {
 		$this->sent = array();
 		Request::reset();
+		Logger::reset();
+		Enforcer::reset();
 		Enforcer::$responder  = function () {
 			$this->sent[] = 'blocked';
 			return true;

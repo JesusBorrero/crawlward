@@ -41,6 +41,22 @@ class RetentionPurgeTest extends WP_UnitTestCase {
 		);
 	}
 
+	public function test_deletes_oldest_rows_first() {
+		$seen = array();
+		$spy  = function ( $query ) use ( &$seen ) {
+			if ( 0 === stripos( ltrim( $query ), 'DELETE' ) ) {
+				$seen[] = $query;
+			}
+			return $query;
+		};
+		add_filter( 'query', $spy );
+		$this->event_days_ago( 40, '/old' );
+		Retention::purge( $this->now );
+		remove_filter( 'query', $spy );
+		$this->assertNotEmpty( $seen );
+		$this->assertMatchesRegularExpression( '/ORDER BY ts\b.*LIMIT/s', $seen[0] );
+	}
+
 	public function test_purges_older_than_retention() {
 		$this->retention( 7 );
 		$this->event_days_ago( 8, '/old' );

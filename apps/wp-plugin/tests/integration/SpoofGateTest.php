@@ -7,6 +7,7 @@
 
 namespace Crawlward\Tests\Integration;
 
+use Crawlward\Data\Rollup;
 use Crawlward\Options;
 use Crawlward\Plugin;
 use Crawlward\Policy\SpoofGate;
@@ -60,7 +61,7 @@ class SpoofGateTest extends WP_UnitTestCase {
 		global $wpdb;
 		$this->insert_event( array( 'operator_id' => 'google' ) );
 		$other = self::second_connection();
-		$name  = $other->real_escape_string( $wpdb->prefix . 'crawlward_rollup' );
+		$name  = $other->real_escape_string( Rollup::lock_name( DB_NAME, $wpdb->prefix ) );
 		$other->query( "SELECT GET_LOCK('{$name}', 0)" );
 		try {
 			do_action( 'crawlward_rollup' );

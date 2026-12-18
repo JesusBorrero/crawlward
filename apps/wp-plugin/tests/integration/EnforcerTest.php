@@ -8,6 +8,7 @@
 namespace Crawlward\Tests\Integration;
 
 use Crawlward\Detection\Classifier;
+use Crawlward\Logging\Logger;
 use Crawlward\Options;
 use Crawlward\Plugin;
 use Crawlward\Policy\Enforcer;
@@ -37,6 +38,8 @@ class EnforcerTest extends WP_UnitTestCase {
 		$this->tables_set_up();
 		self::install_site( 'balanced', true );
 		Request::reset();
+		Logger::reset();
+		Enforcer::reset();
 		remove_all_actions( 'shutdown' );
 		$this->response   = null;
 		$this->terminated = false;
@@ -46,6 +49,8 @@ class EnforcerTest extends WP_UnitTestCase {
 	public function tear_down() {
 		remove_all_actions( 'shutdown' );
 		Request::reset();
+		Logger::reset();
+		Enforcer::reset();
 		$this->tables_tear_down();
 		parent::tear_down();
 	}
@@ -104,6 +109,8 @@ class EnforcerTest extends WP_UnitTestCase {
 		$this->response   = null;
 		$this->terminated = false;
 		Request::reset();
+		Logger::reset();
+		Enforcer::reset();
 		$this->record( true );
 		Plugin::detect( self::server( $ua, $ip, $uri ), 'fpm-fcgi' );
 	}
@@ -193,6 +200,8 @@ class EnforcerTest extends WP_UnitTestCase {
 
 	public function test_responder_failure_not_logged_blocked() {
 		Request::reset();
+		Logger::reset();
+		Enforcer::reset();
 		$this->record( false );
 		Plugin::detect( self::server( self::GPTBOT, self::real_ip( 'gptbot' ) ), 'fpm-fcgi' );
 		$this->assertNotNull( $this->response );
