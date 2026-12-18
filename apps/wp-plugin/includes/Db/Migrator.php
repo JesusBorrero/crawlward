@@ -7,6 +7,7 @@
 
 namespace Crawlward\Db;
 
+use Crawlward\Lock;
 use Crawlward\Options;
 
 defined( 'ABSPATH' ) || exit;
@@ -61,7 +62,7 @@ class Migrator {
 	public static function maybe_upgrade() {
 		$installed = (int) get_option( Options::DB_VERSION, 0 );
 		$pending   = self::pending( $installed, CRAWLWARD_DB_VERSION );
-		if ( array() === $pending || ! self::lock( time() ) ) {
+		if ( array() === $pending || ! Lock::take( self::LOCK, time(), self::LOCK_TTL ) ) {
 			return;
 		}
 		try {
@@ -69,24 +70,6 @@ class Migrator {
 		} finally {
 			delete_option( self::LOCK );
 		}
-	}
-
-	/**
-	 * Takes the upgrade lock; a lock older than LOCK_TTL is taken over.
-	 *
-	 * @param int $now Unix time.
-	 * @return bool
-	 */
-	private static function lock( $now ) {
-		if ( add_option( self::LOCK, $now, '', false ) ) {
-			return true;
-		}
-		$held = get_option( self::LOCK );
-		if ( is_numeric( $held ) && (int) $held >= $now - self::LOCK_TTL ) {
-			return false;
-		}
-		update_option( self::LOCK, $now, false );
-		return true;
 	}
 
 	/**

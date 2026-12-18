@@ -58,6 +58,7 @@ class Plugin {
 			}
 		);
 		add_action( 'admin_init', array( __CLASS__, 'admin_init' ) );
+		add_action( 'init', array( __CLASS__, 'cron_init' ) );
 		add_action( 'admin_init', array( Setup::class, 'open' ), 20 );
 		Page::register( $plugin_file );
 		add_action( 'crawlward_rollup', array( Rollup::class, 'hook' ) );
@@ -131,6 +132,15 @@ class Plugin {
 		FailSafe::run( array( Store::class, 'ensure_current' ) );
 		FailSafe::run( array( Scheduler::class, 'ensure' ) );
 		FailSafe::run( array( SpoofGate::class, 'ensure_option' ) );
+	}
+
+	/**
+	 * On cron requests only: puts back any lost job, so a site nobody administers keeps its schedule.
+	 */
+	public static function cron_init() {
+		if ( wp_doing_cron() ) {
+			FailSafe::run( array( Scheduler::class, 'ensure' ) );
+		}
 	}
 
 	/**

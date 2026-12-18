@@ -65,6 +65,23 @@ class Validator {
 	}
 
 	/**
+	 * Decodes registry JSON; null when it is not JSON or has an object where the shared schema wants a list
+	 * (PHP decodes {"0": …} like [ … ], while the TypeScript validator rejects it).
+	 *
+	 * @param string $json Registry JSON.
+	 * @return array|null
+	 */
+	public static function decode( $json ) {
+		$assoc = json_decode( $json, true );
+		if ( ! is_array( $assoc ) ) {
+			return null;
+		}
+		// Re-encoding both decodings differs only where an object turned into a list (or {} into []).
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.json_encode_json_encode -- pure class, also used without WordPress.
+		return json_encode( $assoc ) === json_encode( json_decode( $json ) ) ? $assoc : null;
+	}
+
+	/**
 	 * Whether a value is a token: non-empty, no surrounding whitespace, no control characters (internal spaces allowed).
 	 *
 	 * @param mixed $value Candidate.

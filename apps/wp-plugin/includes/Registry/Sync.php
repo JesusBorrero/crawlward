@@ -8,6 +8,7 @@
 namespace Crawlward\Registry;
 
 use Crawlward\FailSafe;
+use Crawlward\Lock;
 use Crawlward\Options;
 
 defined( 'ABSPATH' ) || exit;
@@ -66,7 +67,7 @@ class Sync {
 		if ( ! Options::flag( Options::settings(), 'registry_sync' ) ) {
 			return 'disabled';
 		}
-		if ( ! self::lock( $now ) ) {
+		if ( ! Lock::take( self::LOCK, $now, self::LOCK_TTL ) ) {
 			return 'busy'; // Another run is in progress; it records its own outcome.
 		}
 		try {
@@ -125,9 +126,9 @@ class Sync {
 			return self::fail( 'Checksum mismatch' );
 		}
 
-		$registry = json_decode( $body, true );
-		if ( ! is_array( $registry ) ) {
-			return self::fail( 'Invalid registry: not JSON' );
+		$registry = Validator::decode( $body );
+		if ( null === $registry ) {
+			return self::fail( 'Invalid registry: not JSON, or an object where a list belongs' );
 		}
 		$errors = Validator::errors( $registry );
 		if ( array() !== $errors ) {
@@ -136,6 +137,9 @@ class Sync {
 
 		$installed = get_option( Options::MATCHER );
 		$installed = is_array( $installed ) && isset( $installed['registry_version'] ) && is_string( $installed['registry_version'] ) ? $installed['registry_version'] : null;
+		if ( null !== $installed && Compiler::is_newer( $installed, $registry['version'] ) ) {
+			return self::current( 'older', $now ); // Even when the stored format is stale: never step back.
+		}
 		if ( null !== $installed && self::current_format() ) {
 			if ( $installed === $registry['version'] ) {
 				return self::current(
@@ -146,9 +150,6 @@ class Sync {
 						'source' => 'downloaded',
 					)
 				);
-			}
-			if ( Compiler::is_newer( $installed, $registry['version'] ) ) {
-				return self::current( 'older', $now );
 			}
 		}
 
@@ -259,23 +260,5 @@ class Sync {
 	 */
 	private static function save( array $changes ) {
 		update_option( Options::REGISTRY_META, array_merge( self::meta(), $changes ), false );
-	}
-
-	/**
-	 * Takes the run lock; a lock older than LOCK_TTL is taken over.
-	 *
-	 * @param int $now Current Unix time.
-	 * @return bool
-	 */
-	private static function lock( $now ) {
-		if ( add_option( self::LOCK, $now, '', false ) ) {
-			return true;
-		}
-		$held = get_option( self::LOCK );
-		if ( is_numeric( $held ) && (int) $held >= $now - self::LOCK_TTL ) {
-			return false;
-		}
-		update_option( self::LOCK, $now, false );
-		return true;
 	}
 }

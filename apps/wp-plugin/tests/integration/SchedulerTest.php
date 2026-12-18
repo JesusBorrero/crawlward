@@ -84,6 +84,18 @@ class SchedulerTest extends WP_UnitTestCase {
 		$this->assertSame( 1, self::count_scheduled( 'crawlward_retention' ) );
 	}
 
+	public function test_lost_cron_entry_restored_without_admin() {
+		Activator::activate( false );
+		wp_clear_scheduled_hook( 'crawlward_registry_sync' );
+		Plugin::cron_init();
+		$this->assertFalse( wp_next_scheduled( 'crawlward_registry_sync' ), 'not on ordinary requests' );
+		add_filter( 'wp_doing_cron', '__return_true' );
+		Plugin::cron_init();
+		remove_filter( 'wp_doing_cron', '__return_true' );
+		$this->assertSame( 'daily', wp_get_schedule( 'crawlward_registry_sync' ) );
+		$this->assertSame( 10, has_action( 'init', array( Plugin::class, 'cron_init' ) ) );
+	}
+
 	public function test_deactivation_clears() {
 		Activator::activate( false );
 		Deactivator::deactivate();

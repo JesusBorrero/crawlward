@@ -11,6 +11,7 @@ use Crawlward\Lifecycle\Uninstaller;
 use Crawlward\Options;
 use Crawlward\Registry\Store;
 use Crawlward\Registry\Sync;
+use Crawlward\Registry\Validator;
 use WpOrg\Requests\Utility\CaseInsensitiveDictionary;
 use WP_Error;
 use WP_UnitTestCase;
@@ -200,6 +201,25 @@ class RegistrySyncTest extends WP_UnitTestCase {
 		$this->assertNull( $meta['last_error'] );
 		$this->assertNull( $meta['etag'] );
 		$this->assertSame( 'bundled', $meta['source'] );
+	}
+
+	public function test_stale_format_still_refuses_older_download() {
+		$matcher           = get_option( Options::MATCHER );
+		$matcher['format'] = 1;
+		update_option( Options::MATCHER, $matcher );
+		$before = self::matcher_raw();
+		$this->serve( self::registry( '2000.01.01' ) );
+		$this->assertSame( 'older', Sync::run( self::NOW ) );
+		$this->assertSame( $before, self::matcher_raw() );
+	}
+
+	public function test_numeric_keyed_bots_object_is_rejected() {
+		$registry         = self::registry();
+		$registry['bots'] = (object) array( '0' => $registry['bots'][0] ); // {"0": {...}} decodes like a list in PHP.
+		$body             = wp_json_encode( $registry );
+		$this->assertNotFalse( strpos( $body, '"bots":{"0":' ) );
+		$this->assertNull( Validator::decode( $body ) );
+		$this->assertIsArray( Validator::decode( wp_json_encode( self::registry() ) ) );
 	}
 
 	public function test_same_version_unchanged() {
