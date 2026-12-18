@@ -9,6 +9,7 @@ namespace Crawlward\Tests\Integration;
 
 use Crawlward\Lifecycle\Uninstaller;
 use Crawlward\Options;
+use Crawlward\Registry\Keys;
 use Crawlward\Registry\Store;
 use Crawlward\Registry\Sync;
 use Crawlward\Registry\Validator;
@@ -26,8 +27,14 @@ class RegistrySyncTest extends WP_UnitTestCase {
 	/** @var array Queued responses. */
 	private $queue = array();
 
+	/** @var string Secret key that signs queued lists. */
+	private $secret;
+
 	public function set_up() {
 		parent::set_up();
+		$pair           = sodium_crypto_sign_keypair();
+		$this->secret   = sodium_crypto_sign_secretkey( $pair );
+		Keys::$override = array( base64_encode( sodium_crypto_sign_publickey( $pair ) ) );
 		Uninstaller::delete_options();
 		foreach ( Options::defaults() as $name => $def ) {
 			add_option( $name, $def['value'], '', $def['autoload'] );
@@ -52,6 +59,7 @@ class RegistrySyncTest extends WP_UnitTestCase {
 		remove_all_filters( 'pre_update_option_' . Options::MATCHER );
 		Sync::$url_override = null;
 		Sync::$bundle_path  = null;
+		Keys::$override     = null;
 		Uninstaller::delete_options();
 		parent::tear_down();
 	}
@@ -80,12 +88,17 @@ class RegistrySyncTest extends WP_UnitTestCase {
 		);
 	}
 
-	/** Queues a 200 registry plus its checksum file. */
-	private function serve( $registry, $etag = '"v1"', $sha_line = null ) {
+	/** Queues a 200 registry plus its checksum and signature files. */
+	private function serve( $registry, $etag = '"v1"', $sha_line = null, $sig = null ) {
 		$body          = is_string( $registry ) ? $registry : wp_json_encode( $registry );
 		$this->queue[] = self::http( 200, $body, null === $etag ? array() : array( 'ETag' => $etag ) );
 		$this->queue[] = self::http( 200, null === $sha_line ? hash( 'sha256', $body ) . "  registry.json\n" : $sha_line );
+		$this->queue[] = null === $sig ? self::http( 200, $this->sign( $body ) . "\n" ) : $sig;
 		return $body;
+	}
+
+	private function sign( $body ) {
+		return base64_encode( sodium_crypto_sign_detached( $body, $this->secret ) );
 	}
 
 	private static function meta() {
@@ -120,9 +133,11 @@ class RegistrySyncTest extends WP_UnitTestCase {
 		$this->assertNull( $meta['last_error'] );
 		$this->assertSame( '2099.01.01-aaaaaaaa', get_option( Options::MATCHER )['registry_version'] );
 
-		$this->assertCount( 2, $this->requests );
+		$this->assertCount( 3, $this->requests );
 		$this->assertSame( CRAWLWARD_REGISTRY_URL, $this->requests[0]['url'] );
 		$this->assertSame( CRAWLWARD_REGISTRY_URL . '.sha256', $this->requests[1]['url'] );
+		$this->assertSame( CRAWLWARD_REGISTRY_URL . '.sig', $this->requests[2]['url'] );
+		$this->assertFalse( $meta['signature_failed'] );
 		$this->assertSame( 'https://registry.crawlward.com/registry.json', CRAWLWARD_REGISTRY_URL );
 		foreach ( $this->requests as $req ) {
 			$this->assertSame( 'Crawlward/' . CRAWLWARD_VERSION, $req['args']['user-agent'] );
@@ -220,6 +235,61 @@ class RegistrySyncTest extends WP_UnitTestCase {
 		$this->assertNotFalse( strpos( $body, '"bots":{"0":' ) );
 		$this->assertNull( Validator::decode( $body ) );
 		$this->assertIsArray( Validator::decode( wp_json_encode( self::registry() ) ) );
+	}
+
+	public function test_missing_signature_keeps_list() {
+		$before = self::matcher_raw();
+		$this->serve( self::registry(), '"v1"', null, self::http( 404 ) );
+		$this->assertSame( 'failed', Sync::run( self::NOW ) );
+		$this->assertSame( 'Signature file: HTTP 404', self::meta()['last_error'] );
+		$this->assertTrue( self::meta()['signature_failed'] );
+		$this->assertSame( $before, self::matcher_raw() );
+	}
+
+	public function test_signature_download_error_keeps_list() {
+		$this->serve( self::registry(), '"v1"', null, new WP_Error( 'http_request_failed', 'reset' ) );
+		$this->assertSame( 'failed', Sync::run( self::NOW ) );
+		$this->assertSame( 'Signature download failed: reset', self::meta()['last_error'] );
+		$this->assertTrue( self::meta()['signature_failed'] );
+	}
+
+	public function test_bad_signature_keeps_list() {
+		$before = self::matcher_raw();
+		$other  = sodium_crypto_sign_secretkey( sodium_crypto_sign_keypair() );
+		$body   = wp_json_encode( self::registry() );
+		$this->serve( $body, '"v1"', null, self::http( 200, base64_encode( sodium_crypto_sign_detached( $body, $other ) ) ) );
+		$this->assertSame( 'failed', Sync::run( self::NOW ) );
+		$this->assertSame( 'Bad signature', self::meta()['last_error'] );
+		$this->assertTrue( self::meta()['signature_failed'] );
+		$this->assertSame( $before, self::matcher_raw() );
+		$this->serve( self::registry() );
+		$this->assertSame( 'installed', Sync::run( self::NOW ) );
+		$this->assertFalse( self::meta()['signature_failed'], 'cleared by the next good list' );
+	}
+
+	public function test_signature_checked_before_parse() {
+		$this->serve( '{"not":"a registry"}', '"v1"', null, self::http( 200, str_repeat( 'A', 86 ) . '==' ) );
+		$this->assertSame( 'failed', Sync::run( self::NOW ) );
+		$this->assertSame( 'Bad signature', self::meta()['last_error'], 'not a schema message: unsigned data is never parsed' );
+	}
+
+	public function test_unsigned_build_makes_no_request() {
+		Keys::$override = array();
+		$before         = self::meta();
+		$this->assertSame( 'unsigned_build', Sync::run( self::NOW ) );
+		$this->assertSame( array(), $this->requests );
+		$this->assertSame( $before['last_attempt'], self::meta()['last_attempt'] );
+		$this->assertNull( self::meta()['last_error'] );
+		$this->assertFalse( self::meta()['signature_failed'] );
+	}
+
+	public function test_key_added_later_syncs() {
+		$keys           = Keys::$override;
+		Keys::$override = array();
+		$this->assertSame( 'unsigned_build', Sync::run( self::NOW ) );
+		Keys::$override = $keys;
+		$this->serve( self::registry() );
+		$this->assertSame( 'installed', Sync::run( self::NOW ) );
 	}
 
 	public function test_same_version_unchanged() {
@@ -371,11 +441,12 @@ class RegistrySyncTest extends WP_UnitTestCase {
 	public function test_etag_case_and_weak_form() {
 		$this->queue[] = self::http( 200, $body = wp_json_encode( self::registry() ), array( 'etag' => 'W/"abc"' ) );
 		$this->queue[] = self::http( 200, hash( 'sha256', $body ) );
+		$this->queue[] = self::http( 200, $this->sign( $body ) );
 		Sync::run( self::NOW );
 		$this->assertSame( 'W/"abc"', self::meta()['etag'] );
 		$this->queue[] = self::http( 304 );
 		Sync::run( self::NOW );
-		$this->assertSame( 'W/"abc"', $this->requests[2]['args']['headers']['If-None-Match'] );
+		$this->assertSame( 'W/"abc"', $this->requests[3]['args']['headers']['If-None-Match'] );
 	}
 
 	public function test_checksum_formats() {

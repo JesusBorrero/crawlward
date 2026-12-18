@@ -61,12 +61,22 @@ class Sync {
 	 * Runs one sync.
 	 *
 	 * @param int|null $now Current Unix time (tests pass a fixed one).
-	 * @return string disabled|busy|installed|unchanged|not_modified|older|failed
+	 * @return string disabled|unsigned_build|busy|installed|unchanged|not_modified|older|failed
 	 */
 	public static function run( $now = null ) {
 		$now = null === $now ? time() : (int) $now;
 		if ( ! Options::flag( Options::settings(), 'registry_sync' ) ) {
 			return 'disabled';
+		}
+		if ( array() === Keys::trusted() ) {
+			// A build without signing keys cannot trust any download: it keeps the list that came with it.
+			self::save(
+				array(
+					'last_error'       => null,
+					'signature_failed' => false,
+				)
+			);
+			return 'unsigned_build';
 		}
 		if ( ! Lock::take( self::LOCK, $now, self::LOCK_TTL ) ) {
 			return 'busy'; // Another run is in progress; it records its own outcome.
@@ -129,6 +139,18 @@ class Sync {
 		$expected = strtolower( (string) strtok( (string) wp_remote_retrieve_body( $sidecar ), " \t\r\n" ) );
 		if ( 1 !== preg_match( '/^[0-9a-f]{64}$/', $expected ) || ! hash_equals( $expected, hash( 'sha256', $body ) ) ) {
 			return self::fail( 'Checksum mismatch' );
+		}
+
+		// Before the body is parsed at all: only a list signed with a trusted key goes further.
+		$signature = self::get( Outbound::sibling( $url, '.sig' ), array() );
+		if ( is_wp_error( $signature ) ) {
+			return self::signature_fail( 'Signature download failed: ' . $signature->get_error_message() );
+		}
+		if ( 200 !== (int) wp_remote_retrieve_response_code( $signature ) ) {
+			return self::signature_fail( 'Signature file: HTTP ' . (int) wp_remote_retrieve_response_code( $signature ) );
+		}
+		if ( ! Keys::verify( $body, (string) wp_remote_retrieve_body( $signature ), Keys::trusted() ) ) {
+			return self::signature_fail( 'Bad signature' );
 		}
 
 		$registry = Validator::decode( $body );
@@ -221,8 +243,9 @@ class Sync {
 			$outcome,
 			array_merge(
 				array(
-					'last_sync'  => $now,
-					'last_error' => null,
+					'last_sync'        => $now,
+					'last_error'       => null,
+					'signature_failed' => false,
 				),
 				$extra
 			),
@@ -236,7 +259,29 @@ class Sync {
 	 * @return array{0:string,1:array}
 	 */
 	private static function fail( $message ) {
-		return array( 'failed', array( 'last_error' => (string) $message ) );
+		return array(
+			'failed',
+			array(
+				'last_error'       => (string) $message,
+				'signature_failed' => false,
+			),
+		);
+	}
+
+	/**
+	 * Status changes for a list whose signature is missing or wrong (Health names it apart: it may be tampering).
+	 *
+	 * @param string $message Short English message.
+	 * @return array{0:string,1:array}
+	 */
+	private static function signature_fail( $message ) {
+		return array(
+			'failed',
+			array(
+				'last_error'       => (string) $message,
+				'signature_failed' => true,
+			),
+		);
 	}
 
 	/**

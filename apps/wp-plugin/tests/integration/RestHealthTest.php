@@ -10,12 +10,16 @@ namespace Crawlward\Tests\Integration;
 use Crawlward\Cache\Integration;
 use Crawlward\Options;
 use Crawlward\Registry\Store;
+use Crawlward\Registry\Keys;
 use Crawlward\Registry\Sync;
 use Crawlward\Tests\Integration\Stubs\FakeAdapter;
 
 require_once __DIR__ . '/stubs/FakeAdapter.php';
 
 class RestHealthTest extends RestCase {
+
+	/** A well-formed public key nobody signs with. */
+	const KEY = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=';
 
 	/** @var array $_SERVER before the test. */
 	private $server;
@@ -34,6 +38,7 @@ class RestHealthTest extends RestCase {
 	public function tear_down() {
 		$_SERVER = $this->server;
 		wp_clear_scheduled_hook( 'crawlward_rollup' );
+		Keys::$override = null;
 		parent::tear_down();
 	}
 
@@ -203,6 +208,7 @@ class RestHealthTest extends RestCase {
 		$this->assertSame( $health['cache']['selftest']['result'], $outcome );
 		$this->assertSame( $this->now, $health['cache']['selftest']['time'] );
 
+		Keys::$override           = array( self::KEY ); // Never reached: the checksum fails first.
 		list( $outcome, $health ) = $this->check( 'registry' );
 		$this->assertSame( 'failed', $outcome );
 		$this->assertContains( 'registry_stale', self::codes( $health ) );
@@ -210,9 +216,14 @@ class RestHealthTest extends RestCase {
 	}
 
 	public function test_registry_check_while_another_runs() {
+		Keys::$override = array( self::KEY );
 		add_option( Sync::LOCK, $this->now - 5, '', false );
 		$this->assertSame( 'busy', $this->check( 'registry' )[0] );
 		delete_option( Sync::LOCK );
+	}
+
+	public function test_registry_check_in_a_build_without_keys() {
+		$this->assertSame( 'unsigned_build', $this->check( 'registry' )[0] );
 	}
 
 	public function test_switched_off_checks_do_nothing() {

@@ -52,4 +52,11 @@
 	<rule ref="WordPress.DB">
 		<exclude-pattern>tests/*</exclude-pattern>
 	</rule>
+	<!-- Signature tests encode keys and signatures in base64, the format the .sig file and Keys.php use. -->
+	<rule ref="WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode">
+		<exclude-pattern>tests/*</exclude-pattern>
+	</rule>
+	<rule ref="WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode">
+		<exclude-pattern>tests/*</exclude-pattern>
+	</rule>
 </ruleset>
