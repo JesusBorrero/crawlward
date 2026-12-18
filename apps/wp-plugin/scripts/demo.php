@@ -55,9 +55,10 @@ delete_transient( Store::FAILED_TRANSIENT );
 $meta = array_merge(
 	(array) get_option( Options::REGISTRY_META ),
 	array(
-		'last_sync'    => null,
-		'last_attempt' => null,
-		'last_error'   => null,
+		'last_sync'        => null,
+		'last_attempt'     => null,
+		'last_error'       => null,
+		'signature_failed' => false,
 	)
 );
 update_option( Options::REGISTRY_META, $meta, false );
