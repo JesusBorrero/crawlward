@@ -1,6 +1,7 @@
 // Runs PHP tooling in Docker (the host has no PHP). Usage: node scripts/php.mjs <composer|unit|lint>
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
+import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("../../../", import.meta.url)).replace(/[\\/]$/, "");
@@ -14,7 +15,17 @@ function docker(args) {
   return r.status ?? 1;
 }
 
-const mount = ["-v", `${ROOT}:/repo`, "-w", WORKDIR];
+/**
+ * `--user uid:gid` on Linux/macOS, so files the container writes (vendor/, caches) belong to the person running the
+ * script and not to root. Docker Desktop on Windows maps owners itself, so nothing is added there.
+ */
+export function dockerUserArgs(platform, getuid, getgid) {
+  if (platform === "win32" || typeof getuid !== "function" || typeof getgid !== "function") return [];
+  return ["--user", `${getuid()}:${getgid()}`];
+}
+
+const user = dockerUserArgs(process.platform, process.getuid, process.getgid);
+const mount = [...user, "-v", `${ROOT}:/repo`, "-w", WORKDIR];
 
 function composer() {
   return docker(["run", "--rm", ...mount, "-v", "crawlward-composer-cache:/tmp/cache", "composer:2", "install", "--no-interaction", "--no-progress"]);
@@ -49,9 +60,11 @@ const tasks = {
   },
 };
 
-const task = tasks[process.argv[2]];
-if (!task) {
-  console.error(`usage: node scripts/php.mjs <${Object.keys(tasks).join("|")}>`);
-  process.exit(1);
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const task = tasks[process.argv[2]];
+  if (!task) {
+    console.error(`usage: node scripts/php.mjs <${Object.keys(tasks).join("|")}>`);
+    process.exit(1);
+  }
+  process.exit(task());
 }
-process.exit(task());

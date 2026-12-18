@@ -11,9 +11,11 @@ namespace Crawlward\Lifecycle;
 use Crawlward\Admin\Setup;
 use Crawlward\Cache\Integration;
 use Crawlward\Cache\SelfTest;
+use Crawlward\Db\Migrator;
 use Crawlward\Db\Schema;
 use Crawlward\FailSafe;
 use Crawlward\Llms\Check;
+use Crawlward\Llms\Content;
 use Crawlward\Options;
 use Crawlward\Ping\State as PingState;
 use Crawlward\Registry\Store;
@@ -90,12 +92,39 @@ class Uninstaller {
 	public static function delete_options() {
 		global $wpdb;
 		$names = array_merge( array_keys( Options::defaults() ), array( Options::DB_VERSION, Options::MATCHER, Options::REGISTRY_INDEX, Options::ROLLUP_LAST_DAY, Check::OPTION, Sync::LOCK, SelfTest::OPTION, SelfTest::NONCE, Options::REFERRALS_SINCE, Options::REFERRAL_CHECK, Options::REFERRAL_OPERATORS_SINCE, Options::ROLLUP_STATUS, Options::DISMISSED, Options::ONBOARDING, Options::EMAIL, Setup::MARKER, PingState::OPTION ) );
-		foreach ( array_merge( $names, Store::stored_range_options() ) as $name ) {
+		foreach ( array_merge( $names, Store::stored_range_options(), array( Migrator::LOCK ) ) as $name ) {
 			delete_option( $name );
 		}
-		$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-			"DELETE FROM {$wpdb->options} WHERE option_name LIKE '\\_transient\\_crawlward\\_%' OR option_name LIKE '\\_transient\\_timeout\\_crawlward\\_%'"
-		);
-		wp_cache_flush();
+		// Transients by name, so a persistent object cache forgets them too; only Crawlward's keys are touched.
+		foreach ( self::transient_names( $wpdb->options, 'option_name', '_transient_' ) as $name ) {
+			delete_transient( $name );
+		}
+		$site_table = is_multisite() ? $wpdb->sitemeta : $wpdb->options;
+		$site_col   = is_multisite() ? 'meta_key' : 'option_name';
+		foreach ( self::transient_names( $site_table, $site_col, '_site_transient_' ) as $name ) {
+			delete_site_transient( $name );
+		}
+		wp_cache_delete( 'alloptions', 'options' );
+		wp_cache_delete( 'notoptions', 'options' );
+	}
+
+	/**
+	 * Crawlward transient names stored in a table (without their prefix), plus the ones the plugin knows by name
+	 * (a persistent object cache may hold those without any database row).
+	 *
+	 * @param string $table  Options or sitemeta table.
+	 * @param string $column Name column.
+	 * @param string $prefix '_transient_' or '_site_transient_'.
+	 * @return string[]
+	 */
+	private static function transient_names( $table, $column, $prefix ) {
+		global $wpdb;
+		$like  = $wpdb->esc_like( $prefix . 'crawlward_' ) . '%';
+		$found = $wpdb->get_col( $wpdb->prepare( "SELECT {$column} FROM {$table} WHERE {$column} LIKE %s", $like ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- core table and column names.
+		$names = '_transient_' === $prefix ? array( Content::CACHE, SelfTest::LOCK, Store::FAILED_TRANSIENT ) : array();
+		foreach ( (array) $found as $row ) {
+			$names[] = substr( $row, strlen( $prefix ) );
+		}
+		return array_values( array_unique( $names ) );
 	}
 }

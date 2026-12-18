@@ -16,6 +16,12 @@ defined( 'ABSPATH' ) || exit;
  */
 class Migrator {
 
+	/** Held while migrations run, so two requests never migrate at once. */
+	const LOCK = 'crawlward_upgrade_lock';
+
+	/** A lock older than this (seconds) belongs to a run that died and is taken over. */
+	const LOCK_TTL = 600;
+
 	/**
 	 * Versions still to run, in order.
 	 *
@@ -53,10 +59,46 @@ class Migrator {
 	 * @throws \RuntimeException When a table is missing after a migration.
 	 */
 	public static function maybe_upgrade() {
+		$installed = (int) get_option( Options::DB_VERSION, 0 );
+		$pending   = self::pending( $installed, CRAWLWARD_DB_VERSION );
+		if ( array() === $pending || ! self::lock( time() ) ) {
+			return;
+		}
+		try {
+			self::run( $pending );
+		} finally {
+			delete_option( self::LOCK );
+		}
+	}
+
+	/**
+	 * Takes the upgrade lock; a lock older than LOCK_TTL is taken over.
+	 *
+	 * @param int $now Unix time.
+	 * @return bool
+	 */
+	private static function lock( $now ) {
+		if ( add_option( self::LOCK, $now, '', false ) ) {
+			return true;
+		}
+		$held = get_option( self::LOCK );
+		if ( is_numeric( $held ) && (int) $held >= $now - self::LOCK_TTL ) {
+			return false;
+		}
+		update_option( self::LOCK, $now, false );
+		return true;
+	}
+
+	/**
+	 * Runs the given migrations in order.
+	 *
+	 * @param int[] $pending Versions.
+	 * @throws \RuntimeException When a table is missing after a migration.
+	 */
+	private static function run( array $pending ) {
 		global $wpdb;
-		$installed  = (int) get_option( Options::DB_VERSION, 0 );
 		$migrations = self::migrations();
-		foreach ( self::pending( $installed, CRAWLWARD_DB_VERSION ) as $version ) {
+		foreach ( $pending as $version ) {
 			call_user_func( $migrations[ $version ], $wpdb->prefix, $wpdb->get_charset_collate() );
 			$missing = self::missing_tables();
 			$missing = $missing ? $missing : self::missing_columns();

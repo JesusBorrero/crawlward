@@ -303,6 +303,71 @@ class LifecycleTest extends WP_UnitTestCase {
 		$this->assertSame( array(), $this->crawlward_options() );
 	}
 
+	public function test_uninstall_keeps_other_cache_entries() {
+		Activator::activate( false );
+		wp_cache_set( 'probe', 'kept', 'another_plugin' );
+		Uninstaller::run();
+		$this->assertSame( 'kept', wp_cache_get( 'probe', 'another_plugin' ) );
+	}
+
+	public function test_uninstall_clears_cached_transients_and_options() {
+		Activator::activate( false );
+		set_transient( Content::CACHE, 'cached llms', 3600 );
+		Uninstaller::run();
+		$this->assertFalse( get_transient( Content::CACHE ) );
+		$this->assertFalse( get_option( Options::DB_VERSION ) );
+	}
+
+	public function test_uninstall_deletes_site_transients() {
+		Activator::activate( false );
+		set_site_transient( 'crawlward_probe', 1, 3600 );
+		Uninstaller::run();
+		$this->assertFalse( get_site_transient( 'crawlward_probe' ) );
+		global $wpdb;
+		$this->assertSame( array(), $wpdb->get_col( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE '%site_transient%crawlward%'" ) );
+	}
+
+	public function test_upgrade_waits_while_another_runs() {
+		global $wpdb;
+		Activator::activate( false );
+		$wpdb->query( 'DROP TABLE ' . $this->table( 'daily_page' ) );
+		update_option( Options::DB_VERSION, 0 );
+		add_option( Migrator::LOCK, time(), '', false );
+		Migrator::maybe_upgrade();
+		$this->assertFalse( $this->table_exists( 'daily_page' ) );
+		$this->assertSame( 0, (int) get_option( Options::DB_VERSION ) );
+	}
+
+	public function test_upgrade_takes_over_a_stale_lock_and_releases_it() {
+		global $wpdb;
+		Activator::activate( false );
+		$wpdb->query( 'DROP TABLE ' . $this->table( 'daily_page' ) );
+		update_option( Options::DB_VERSION, 0 );
+		add_option( Migrator::LOCK, time() - Migrator::LOCK_TTL - 1, '', false );
+		Migrator::maybe_upgrade();
+		$this->assertTrue( $this->table_exists( 'daily_page' ) );
+		$this->assertFalse( get_option( Migrator::LOCK ) );
+	}
+
+	public function test_upgrade_releases_the_lock_after_a_failure() {
+		global $wpdb;
+		Activator::activate( false );
+		$wpdb->query( 'DROP TABLE ' . $this->table( 'daily_page' ) );
+		update_option( Options::DB_VERSION, 0 );
+		add_filter( 'query', array( $this, 'refuse_create' ) );
+		try {
+			Migrator::maybe_upgrade();
+		} catch ( \RuntimeException $e ) {
+			$this->assertStringContainsString( 'missing', $e->getMessage() );
+		}
+		remove_filter( 'query', array( $this, 'refuse_create' ) );
+		$this->assertFalse( get_option( Migrator::LOCK ) );
+	}
+
+	public function refuse_create( $query ) {
+		return 0 === stripos( ltrim( $query ), 'CREATE TABLE' ) || 0 === stripos( ltrim( $query ), 'ALTER TABLE' ) ? 'SELECT 1' : $query;
+	}
+
 	public function test_uninstall_removes_rollup_last_day() {
 		Activator::activate( false );
 		update_option( Options::ROLLUP_LAST_DAY, '2026-12-11', false );
