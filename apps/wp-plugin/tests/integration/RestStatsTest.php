@@ -402,6 +402,7 @@ class RestStatsTest extends RestCase {
 	}
 
 	public function test_page_visits_not_counted() {
+		$this->bot( 0, 'gptbot', 'openai', 'training', array() );
 		$this->page( '/a/', 'training', 4 );
 		$this->page( '/b/', 'training', 3 );
 		$this->visitors( 'openai', '/a/', 2, 10 );
@@ -417,6 +418,7 @@ class RestStatsTest extends RestCase {
 	}
 
 	public function test_page_labels() {
+		$this->bot( 0, 'gptbot', 'openai', 'training', array() );
 		$labels = array(
 			'/caf%C3%A9'    => '/café',
 			'/%FF'          => '/%FF',
@@ -435,6 +437,7 @@ class RestStatsTest extends RestCase {
 	}
 
 	public function test_page_url_in_subdirectory() {
+		$this->bot( 0, 'gptbot', 'openai', 'training', array() );
 		add_filter(
 			'home_url',
 			function () {
