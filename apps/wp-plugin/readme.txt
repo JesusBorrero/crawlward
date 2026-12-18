@@ -87,6 +87,10 @@ Some cache plugins (WP Rocket, W3 Total Cache) write their server rules only whe
 
 Your site is probably behind a CDN or proxy that WordPress does not know about. Every visit then seems to come from the same address. Open Health → "Visitor addresses" and choose the header your CDN sets. If your CDN is not in the list, choose the header it documents for the visitor's address.
 
+= Does it work on a multisite network? =
+
+Crawlward works on single sites. On a network, activate it on each site where you want it, not for the whole network. On a network it does not change the settings of your cache plugins.
+
 = Is robots.txt enough? =
 
 robots.txt is a request, not a lock: well-behaved bots follow it, others ignore it or pretend to be someone else. Crawlward writes your rules into robots.txt and also blocks bots you chose to block with a real 403 answer.

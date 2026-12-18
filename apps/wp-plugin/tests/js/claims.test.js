@@ -56,6 +56,11 @@ describe("what the readme and the website promise", () => {
     expect(readme).toContain("open any page of your site's admin as an administrator");
   });
 
+  it("says how to use it on a multisite network", () => {
+    expect(readme).toContain("= Does it work on a multisite network? =");
+    expect(readme).toContain("not for the whole network");
+  });
+
   it("says where the source of the admin screens is", () => {
     expect(readme).toContain("admin/src");
     expect(readme).toContain("admin/shared");

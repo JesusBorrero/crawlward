@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-18T11:10:24+00:00\n"
+"POT-Creation-Date: 2026-12-18T15:14:07+00:00\n"
 "Project-Id-Version: Crawlward – AI Bot Analytics, Blocker & llms.txt 0.1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/crawlward/\n"
 "X-Domain: crawlward\n"
@@ -155,7 +155,8 @@ msgstr ""
 
 #. translators: 1: company, 2: number of visits
 #: includes/Email/Letter.php:153
-#, php-format
+#: build/index.js
+#, js-format,php-format
 msgid "%1$s was turned away most: %2$s visit."
 msgid_plural "%1$s was turned away most: %2$s visits."
 msgstr[0] ""
@@ -853,8 +854,8 @@ msgstr ""
 msgid "The saved rules are damaged. Choose a preset or save your rules again."
 msgstr ""
 
-#: includes/Rest/Rules.php:243
-#: includes/Rest/Stats.php:218
+#: includes/Rest/Rules.php:244
+#: includes/Rest/Stats.php:223
 msgid "Crawlward does not know this bot."
 msgstr ""
 
@@ -966,6 +967,84 @@ msgstr[1] ""
 #. translators: %s: e.g. "212 pages"
 #: build/index.js
 #, js-format
+msgid "So far, AI bots read %s."
+msgstr ""
+
+#: build/index.js
+msgid "Some visitors may be missing, because counting is broken. Health says more."
+msgstr ""
+
+#. translators: 1: number of visits, 2: company
+#: build/index.js
+#, js-format
+msgid "Crawlward turned away %1$s bot visit, from %2$s."
+msgid_plural "Crawlward turned away %1$s bot visits, all of them from %2$s."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: number of visits, 2: company
+#: build/index.js
+#, js-format
+msgid "Crawlward turned away %1$s bot visit, most of them from %2$s."
+msgid_plural "Crawlward turned away %1$s bot visits, most of them from %2$s."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of visits
+#: build/index.js
+#, js-format
+msgid "Crawlward turned away %s bot visit, from a fake bot."
+msgid_plural "Crawlward turned away %s bot visits, all of them fake bots."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of visits
+#: build/index.js
+#, js-format
+msgid "Crawlward turned away %s bot visit, most of them fake bots."
+msgid_plural "Crawlward turned away %s bot visits, most of them fake bots."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: number of visits, 2: company whose name they used
+#: build/index.js
+#, js-format
+msgid "Crawlward turned away %1$s bot visit, from a fake bot posing as %2$s."
+msgid_plural "Crawlward turned away %1$s bot visits, all of them fakes posing as %2$s."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: number of visits, 2: company whose name they used
+#: build/index.js
+#, js-format
+msgid "Crawlward turned away %1$s bot visit, most of them fakes posing as %2$s."
+msgid_plural "Crawlward turned away %1$s bot visits, most of them fakes posing as %2$s."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of visits
+#: build/index.js
+#, js-format
+msgid "Crawlward turned away %s bot visit."
+msgid_plural "Crawlward turned away %s bot visits."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: a date such as "Dec 3"
+#: build/index.js
+#, js-format
+msgid "Since %s."
+msgstr ""
+
+#. translators: %s: number of days, 7 or 30
+#: build/index.js
+#, js-format
+msgid "In the last %s days."
+msgstr ""
+
+#. translators: %s: e.g. "212 pages"
+#: build/index.js
+#, js-format
 msgid "AI bots read %s."
 msgstr ""
 
@@ -979,10 +1058,6 @@ msgstr ""
 #: build/index.js
 #, js-format
 msgid "%1$s reads you most: %2$s."
-msgstr ""
-
-#: build/index.js
-msgid "Some visitors may be missing, because counting is broken. Health says more."
 msgstr ""
 
 #: build/index.js
@@ -1009,12 +1084,6 @@ msgstr ""
 
 #: build/index.js
 msgid "The figures below say who else came."
-msgstr ""
-
-#. translators: %s: e.g. "212 pages"
-#: build/index.js
-#, js-format
-msgid "So far, AI bots read %s."
 msgstr ""
 
 #: build/index.js
@@ -1634,6 +1703,10 @@ msgstr ""
 
 #: build/index.js
 msgid "Your rules add nothing to robots.txt."
+msgstr ""
+
+#: build/index.js
+msgid "The __usage_ai-training lines ask AI companies not to train on your pages. Google, Microsoft, OpenAI and Anthropic have said they will support it."
 msgstr ""
 
 #. translators: 1: name used in robots.txt, 2: bots you block, 3: bots you allow
@@ -2618,7 +2691,7 @@ msgid "Balanced"
 msgstr ""
 
 #: build/index.js
-msgid "Blocks AI training and scrapers. AI search and assistants may still read you, so they can cite you."
+msgid "Blocks AI training and scrapers. AI search and assistants may still read you, so they can cite you. Only Google's Gemini app may stop, because Google uses one name for both."
 msgstr ""
 
 #: build/index.js
