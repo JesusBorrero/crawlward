@@ -8,6 +8,7 @@
 namespace Crawlward\Email;
 
 use Crawlward\Data\Days;
+use Crawlward\Data\TurnedAway;
 use Crawlward\Referrals\Ratio;
 
 defined( 'ABSPATH' ) || exit;
@@ -69,7 +70,7 @@ class Digest {
 			'turned_away'      => array(
 				'total'  => $sums['blocked'],
 				'change' => self::change( $sums['blocked'], $facts['bots_before'] ),
-				'whom'   => $untrusted ? null : self::whom( $facts['bots'], $facts['index'], $sums ),
+				'whom'   => $untrusted ? null : TurnedAway::whom( $facts['bots'], $facts['index'] ),
 			),
 			'companies'        => array_map( array( __CLASS__, 'public_row' ), $shown ),
 			'more'             => count( $rows ) - count( $shown ),
@@ -173,49 +174,6 @@ class Digest {
 	}
 
 	/**
-	 * Who was turned away, as far as one thing can be said about it.
-	 *
-	 * @param array[]           $bots  Rows of Repository::bot_totals().
-	 * @param array             $index Registry index.
-	 * @param array<string,int> $sums  See sums().
-	 * @return array{type: string, share: ?string, name: ?string, count: int}|null
-	 */
-	private static function whom( array $bots, array $index, array $sums ) {
-		$total = $sums['blocked'];
-		$real  = array();
-		$fake  = array();
-		foreach ( $bots as $bot ) {
-			$id          = $bot['operator_id'];
-			$real[ $id ] = ( isset( $real[ $id ] ) ? $real[ $id ] : 0 ) + $bot['blocked'] - $bot['fake_blocked'];
-			$fake[ $id ] = ( isset( $fake[ $id ] ) ? $fake[ $id ] : 0 ) + $bot['fake_blocked'];
-		}
-		$unidentified = isset( $real[ Ratio::UNGROUPED ] ) ? $real[ Ratio::UNGROUPED ] : 0;
-		unset( $real[ Ratio::UNGROUPED ], $fake[ Ratio::UNGROUPED ] );
-		arsort( $real );
-		arsort( $fake );
-		$say = function ( $type, $id, $count ) use ( $total, $index ) {
-			return array(
-				'type'  => $type,
-				'share' => 'top' === $type ? null : ( $count === $total ? 'all' : 'most' ),
-				'name'  => null === $id ? null : self::company( $id, $index ),
-				'count' => $count,
-			);
-		};
-
-		$most = (int) reset( $real );
-		if ( 2 * $most > $total ) {
-			return $say( 'company', (string) key( $real ), $most );
-		}
-		if ( 2 * $sums['fake_blocked'] > $total ) {
-			$as = (int) reset( $fake );
-			return 2 * $as > $total ? $say( 'fakes_as', (string) key( $fake ), $as ) : $say( 'fakes', null, $sums['fake_blocked'] );
-		}
-		$name   = (string) key( $real );
-		$others = max( (int) next( $real ), $unidentified, $sums['fake_blocked'] );
-		return $most > $others ? $say( 'top', $name, $most ) : null;
-	}
-
-	/**
 	 * Every company with pages read, visitors or visits turned away, the most active first.
 	 *
 	 * @param array $facts     Facts.
@@ -243,7 +201,7 @@ class Digest {
 			$visitors_before = isset( $facts['visits_before'][ $id ] ) ? $facts['visits_before'][ $id ] : 0;
 			$rows[]          = array(
 				'id'              => $id,
-				'name'            => self::company( $id, $facts['index'] ),
+				'name'            => TurnedAway::company( $id, $facts['index'] ),
 				'unidentified'    => Ratio::UNGROUPED === $id,
 				'read'            => $read,
 				'read_change'     => null === $facts['bots_before'] ? null : $read - self::read_by( $id, $facts['bots_before'] ),
@@ -349,17 +307,6 @@ class Digest {
 	}
 
 	/**
-	 * A company's name.
-	 *
-	 * @param string $id    Company.
-	 * @param array  $index Registry index.
-	 * @return string
-	 */
-	private static function company( $id, array $index ) {
-		return isset( $index['operators'][ $id ]['name'] ) ? $index['operators'][ $id ]['name'] : $id;
-	}
-
-	/**
 	 * A row without the parts only needed here.
 	 *
 	 * @param array $row Row.
@@ -383,7 +330,7 @@ class Digest {
 			$bot     = isset( $index['bots'][ $id ] ) ? $index['bots'][ $id ] : null;
 			$names[] = array(
 				'bot'     => isset( $bot['name'] ) ? $bot['name'] : $id,
-				'company' => null === $bot || Ratio::UNGROUPED === $bot['operator'] ? null : self::company( $bot['operator'], $index ),
+				'company' => null === $bot || Ratio::UNGROUPED === $bot['operator'] ? null : TurnedAway::company( $bot['operator'], $index ),
 			);
 		}
 		return array(

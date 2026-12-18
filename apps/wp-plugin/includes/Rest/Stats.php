@@ -12,6 +12,7 @@ use Crawlward\Data\Days;
 use Crawlward\Data\PageAddress;
 use Crawlward\Data\Repository;
 use Crawlward\Data\Rollup;
+use Crawlward\Data\TurnedAway;
 use Crawlward\Health\Warnings;
 use Crawlward\Options;
 use Crawlward\Policy\Policy;
@@ -69,7 +70,8 @@ class Stats {
 	 */
 	private static function overview( array $meta ) {
 		$totals = array_fill_keys( array( 'ai_visits', 'ai_verified', 'ai_unverifiable', 'ai_read', 'search_visits', 'fake', 'blocked' ), 0 );
-		foreach ( self::bot_totals( $meta ) as $bot ) {
+		$bots   = self::bot_totals( $meta );
+		foreach ( $bots as $bot ) {
 			$totals['fake']    += $bot['spoofed'];
 			$totals['blocked'] += $bot['blocked'];
 			if ( Ratio::EXCLUDED_CATEGORY === $bot['category'] ) {
@@ -83,9 +85,12 @@ class Stats {
 		}
 		$report   = Report::operators( $meta['period']['days'], Api::now() );
 		$selftest = SelfTest::result();
+		$warnings = Warnings::current( Api::now(), $_SERVER );
+		$trusted  = ! in_array( 'only_fakes', array_column( $warnings, 'code' ), true );
 		return array(
 			'meta'         => $meta,
 			'totals'       => $totals,
+			'turned_away'  => $trusted ? TurnedAway::whom( $bots, Index::read() ) : null,
 			'operators'    => array_slice( $report['operators'], 0, self::TOP_OPERATORS ),
 			'ratio_period' => self::period( $report ),
 			'suggestions'  => Suggestions::current( Api::now() ),
@@ -93,7 +98,7 @@ class Stats {
 				'result' => $selftest['result'],
 				'time'   => $selftest['time'],
 			),
-			'warnings'     => Warnings::current( Api::now(), $_SERVER ),
+			'warnings'     => $warnings,
 		);
 	}
 

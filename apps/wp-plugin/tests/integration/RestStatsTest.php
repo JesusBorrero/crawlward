@@ -201,6 +201,40 @@ class RestStatsTest extends RestCase {
 		);
 	}
 
+	public function test_turned_away() {
+		$this->assertNull( $this->screen( 'overview' )['turned_away'] );
+		$this->bot( 1, 'gptbot', 'openai', 'training', array( 'blocked' => 8 ) );
+		$this->bot( 2, 'bytespider', 'bytedance', 'training', array( 'blocked' => 1 ) );
+		$this->bot( 10, 'bytespider', 'bytedance', 'training', array( 'blocked' => 90 ) );
+		$this->assertSame(
+			array(
+				'type'  => 'company',
+				'share' => 'most',
+				'name'  => 'OpenAI',
+				'count' => 8,
+			),
+			$this->screen( 'overview' )['turned_away']
+		);
+		$this->assertSame( 'ByteDance', $this->screen( 'overview', array( 'days' => '30' ) )['turned_away']['name'] );
+	}
+
+	public function test_turned_away_names_nobody_when_every_checked_bot_looks_fake() {
+		for ( $i = 0; $i < 10; $i++ ) {
+			$this->insert_event(
+				array(
+					'ts'           => self::TODAY . ' 17:00:00',
+					'verification' => 2,
+					'action'       => 1,
+				)
+			);
+		}
+		delete_option( Options::ROLLUP_STATUS );
+		$data = $this->screen( 'overview' );
+		$this->assertContains( 'only_fakes', array_column( $data['warnings'], 'code' ) );
+		$this->assertSame( 10, $data['totals']['blocked'] );
+		$this->assertNull( $data['turned_away'] );
+	}
+
 	public function test_overview_lists_five_companies() {
 		foreach ( array( 'openai', 'google', 'anthropic', 'meta', 'amazon', 'apple' ) as $i => $operator ) {
 			$this->bot( 0, 'bot-' . $i, $operator, 'training', array( 'delivered' => 10 - $i ) );

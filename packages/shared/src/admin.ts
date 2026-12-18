@@ -263,6 +263,15 @@ export const ADMIN_RESPONSES = {
       fake: Count,
       blocked: Count,
     }),
+    /** Whose the blocked visits were; null when there were none or nothing true can be said about it. */
+    turned_away: z
+      .strictObject({
+        type: z.enum(["company", "fakes_as", "fakes", "top"]),
+        share: z.enum(["all", "most"]).nullable(),
+        name: z.string().nullable(),
+        count: Count,
+      })
+      .nullable(),
     operators: z.array(RatioRow).max(5),
     ratio_period: Period,
     suggestions: z.array(Suggestion),

@@ -15,6 +15,8 @@ async function show(change: (o: OverviewResponse) => void = () => {}) {
     o.suggestions = [suggestion(), bytedance];
     o.operators = [ratioRow(), ratioRow({ operator_id: "bytedance", name: "ByteDance", read: 455, state: "not_measurable", visits: null, ratio: null })];
     o.warnings = [];
+    o.totals.blocked = 0;
+    o.turned_away = null;
     change(o);
   });
   const load = vi.spyOn(api, "overview").mockResolvedValue(body);
@@ -60,6 +62,8 @@ it('"Not now" hides the suggestion', async () => {
     o.suggestions = [];
     o.meta.data_since = "2026-11-01";
     o.operators = [ratioRow()];
+    o.totals.blocked = 0;
+    o.turned_away = null;
   });
   load.mockResolvedValue(none);
   const dismiss = vi.spyOn(api, "dismiss").mockResolvedValue({ suggestions: [], enforcement: { on: false, dormant_rules: false, allows_all: false } });
@@ -76,6 +80,15 @@ it("a suggestion that changed is loaded again", async () => {
   await user.click(screen.getByRole("button", { name: "Block OpenAI training" }));
   await waitFor(() => expect(load).toHaveBeenCalledTimes(2));
   expect(screen.getByRole("status")).toHaveTextContent("This suggestion changed.");
+});
+
+it("leads with what was turned away", async () => {
+  await show((o) => {
+    o.suggestions = [];
+    o.totals.blocked = 1051;
+    o.turned_away = { type: "company", share: "most", name: "OpenAI", count: 900 };
+  });
+  expect(card()).toHaveTextContent("Crawlward turned away 1,051 bot visits, most of them from OpenAI.");
 });
 
 it("the other suggestions are in the table, with what they block", async () => {

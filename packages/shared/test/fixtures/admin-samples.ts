@@ -45,6 +45,7 @@ export const ADMIN_SAMPLES = {
   overview: {
     meta, ratio_period: period, operators: [ratio], suggestions: [suggestion],
     totals: { ai_visits: 8, ai_verified: 5, ai_unverifiable: 3, ai_read: 7, search_visits: 7, fake: 2, blocked: 1 },
+    turned_away: { type: "company", share: "all", name: "OpenAI", count: 1 },
     coverage: { result: "ok", time: 1765512000 }, warnings: health.warnings,
   },
   operators: {

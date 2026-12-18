@@ -10,6 +10,8 @@ const overview = (change: (o: OverviewResponse) => void = () => {}) =>
     o.ratio_period = { from: "2026-11-13", to: "2026-12-12" };
     o.meta.data_since = "2026-11-01";
     o.totals.ai_read = 212;
+    o.totals.blocked = 0;
+    o.turned_away = null;
     o.suggestions = [];
     o.operators = [ratioRow({ read: 320, visits: 41, ratio: 320 / 41 })];
     change(o);
@@ -102,4 +104,60 @@ it("unidentified bots are not a company", () => {
 
 it("visitors may be missing while counting is broken", () => {
   expect(text((o) => (o.meta.counting = "broken")).detail).toBe("Some visitors may be missing, because counting is broken. Health says more.");
+});
+
+type TurnedAway = OverviewResponse["turned_away"];
+const turnedAway = (who: TurnedAway, change: (o: OverviewResponse) => void = () => {}, blocked = 1051) =>
+  text((o) => {
+    o.totals.blocked = blocked;
+    o.turned_away = who;
+    change(o);
+  });
+const fromOpenAI: TurnedAway = { type: "company", share: "all", name: "OpenAI", count: 1051 };
+const mostly: TurnedAway = { type: "top", share: null, name: "OpenAI", count: 320 };
+
+it.each<[TurnedAway, string]>([
+  [fromOpenAI, "Crawlward turned away 1,051 bot visits, all of them from OpenAI."],
+  [{ type: "company", share: "most", name: "OpenAI", count: 900 }, "Crawlward turned away 1,051 bot visits, most of them from OpenAI."],
+  [{ type: "fakes", share: "all", name: null, count: 1051 }, "Crawlward turned away 1,051 bot visits, all of them fake bots."],
+  [{ type: "fakes", share: "most", name: null, count: 600 }, "Crawlward turned away 1,051 bot visits, most of them fake bots."],
+  [{ type: "fakes_as", share: "all", name: "Google", count: 1051 }, "Crawlward turned away 1,051 bot visits, all of them fakes posing as Google."],
+  [{ type: "fakes_as", share: "most", name: "Google", count: 600 }, "Crawlward turned away 1,051 bot visits, most of them fakes posing as Google."],
+  [mostly, "Crawlward turned away 1,051 bot visits."],
+  [null, "Crawlward turned away 1,051 bot visits."],
+])("turned away: %o", (who, title) => {
+  expect(turnedAway(who)).toMatchObject({ kind: "turned_away", title });
+});
+
+it.each<[TurnedAway, string]>([
+  [{ type: "company", share: "all", name: "OpenAI", count: 1 }, "Crawlward turned away 1 bot visit, from OpenAI."],
+  [{ type: "fakes", share: "all", name: null, count: 1 }, "Crawlward turned away 1 bot visit, from a fake bot."],
+  [{ type: "fakes_as", share: "all", name: "Google", count: 1 }, "Crawlward turned away 1 bot visit, from a fake bot posing as Google."],
+  [null, "Crawlward turned away 1 bot visit."],
+])("one visit turned away: %o", (who, title) => {
+  expect(turnedAway(who, () => {}, 1).title).toBe(title);
+});
+
+it("turned away: says when, then who reads most", () => {
+  const reads = "OpenAI reads you most: 320 pages, and it sent 41 visitors.";
+  expect(turnedAway(fromOpenAI).detail).toBe(`In the last 30 days. ${reads}`);
+  expect(turnedAway(mostly).detail).toBe(`In the last 30 days. OpenAI was turned away most: 320 visits. ${reads}`);
+  expect(turnedAway(null).detail).toBe(`In the last 30 days. ${reads}`);
+});
+
+it("turned away in the first week", () => {
+  expect(turnedAway(fromOpenAI, (o) => (o.meta.data_since = "2026-12-09")).detail).toBe("Since Dec 9. So far, AI bots read 212 pages.");
+});
+
+it("turned away while nothing was read", () => {
+  expect(turnedAway(fromOpenAI, (o) => (o.totals.ai_read = 0)).detail).toBe("In the last 30 days.");
+});
+
+it("turned away while counting is broken: the visitor count never stands alone", () => {
+  expect(turnedAway(fromOpenAI, (o) => (o.meta.counting = "broken")).detail).toMatch(/41 visitors\. Some visitors may be missing, because counting is broken\. Health says more\.$/);
+});
+
+it("a suggestion comes before what was turned away, and no data before both", () => {
+  expect(turnedAway(fromOpenAI, (o) => (o.suggestions = [suggestion()])).kind).toBe("suggestion");
+  expect(turnedAway(fromOpenAI, (o) => (o.meta.data_since = null)).kind).toBe("nothing");
 });
