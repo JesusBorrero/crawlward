@@ -103,20 +103,18 @@ class Content {
 				'post_type'           => self::post_types(),
 				'post_status'         => 'publish',
 				'has_password'        => false,
-				'post__not_in'        => array_keys( $ids ),
 				'orderby'             => 'date',
 				'order'               => 'DESC',
-				'posts_per_page'      => 30,
+				'posts_per_page'      => 30 + count( $ids ), // Most-read posts are skipped below, not excluded in SQL.
 				'no_found_rows'       => true,
 				'ignore_sticky_posts' => true,
-				'suppress_filters'    => true,
 			)
 		);
 		foreach ( $query->posts as $post ) {
 			if ( count( $recent ) >= self::LIMIT ) {
 				break;
 			}
-			if ( $post instanceof \WP_Post && self::eligible( $post ) ) {
+			if ( $post instanceof \WP_Post && ! isset( $ids[ $post->ID ] ) && self::eligible( $post ) ) {
 				$recent[] = self::entry( $post );
 			}
 		}

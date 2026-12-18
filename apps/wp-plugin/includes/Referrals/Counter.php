@@ -37,7 +37,8 @@ class Counter {
 		try {
 			$updated = $wpdb->query(
 				$wpdb->prepare(
-					"UPDATE {$table} SET visits = visits + 1 WHERE day = %s AND operator_id = %s AND path_hash = UNHEX(%s)",
+					'UPDATE %i SET visits = visits + 1 WHERE day = %s AND operator_id = %s AND path_hash = UNHEX(%s)',
+					$table,
 					$day,
 					$operator_id,
 					md5( $path )
@@ -49,13 +50,14 @@ class Counter {
 			if ( $updated > 0 ) {
 				return true;
 			}
-			if ( (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE day = %s", $day ) ) >= self::MAX_ROWS ) {
+			if ( (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE day = %s', $table, $day ) ) >= self::MAX_ROWS ) {
 				$path = '';
 			}
 			return false !== $wpdb->query(
 				$wpdb->prepare(
-					"INSERT INTO {$table} (day, operator_id, path_hash, path, visits) VALUES (%s, %s, UNHEX(%s), %s, 1)
-					ON DUPLICATE KEY UPDATE visits = visits + 1",
+					'INSERT INTO %i (day, operator_id, path_hash, path, visits) VALUES (%s, %s, UNHEX(%s), %s, 1)
+					ON DUPLICATE KEY UPDATE visits = visits + 1',
+					$table,
 					$day,
 					$operator_id,
 					md5( $path ),

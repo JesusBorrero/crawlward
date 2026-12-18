@@ -88,6 +88,22 @@ class LoggerTest extends WP_UnitTestCase {
 		$this->assertSame( substr( $ip, 0, 3 ) . "\0", $row['ip_trunc'] );
 	}
 
+	public function test_a_visit_without_an_address_stores_null() {
+		Plugin::detect(
+			array(
+				'HTTP_USER_AGENT' => self::GPTBOT,
+				'REMOTE_ADDR'     => 'not an address',
+				'REQUEST_URI'     => '/hello',
+				'REQUEST_TIME'    => self::TIME,
+			),
+			'fpm-fcgi'
+		);
+		$this->shutdown_with_server( '/hello' );
+		$rows = $this->events();
+		$this->assertCount( 1, $rows );
+		$this->assertNull( $rows[0]['ip_trunc'] );
+	}
+
 	public function test_bot_request_costs_exactly_one_query() {
 		global $wpdb;
 		// wpdb caches column metadata per process; clear it so a SHOW FULL COLUMNS lookup would be counted.

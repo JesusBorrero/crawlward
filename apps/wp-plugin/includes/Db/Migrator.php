@@ -109,7 +109,7 @@ class Migrator {
 		global $wpdb;
 		$missing = array();
 		foreach ( Schema::table_names( $wpdb->prefix ) as $short => $table ) {
-			$have = $wpdb->get_col( "SHOW COLUMNS FROM {$table}" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name from Schema.
+			$have = $wpdb->get_col( $wpdb->prepare( 'SHOW COLUMNS FROM %i', $table ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name from Schema.
 			foreach ( Schema::DEFINITIONS[ $short ] as $line ) {
 				if ( preg_match( '/^(PRIMARY KEY|KEY)\b/', $line ) ) {
 					continue;

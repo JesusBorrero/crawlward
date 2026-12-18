@@ -181,14 +181,15 @@ class Rollup {
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table names come from Schema.
 		$wpdb->query( 'START TRANSACTION' );
 		try {
-			self::check( $wpdb->query( $wpdb->prepare( "DELETE FROM {$tables['daily_bot']} WHERE day = %s", $day ) ) );
+			self::check( $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE day = %s', $tables['daily_bot'], $day ) ) );
 			$bots = $wpdb->get_results(
 				$wpdb->prepare(
 					"SELECT bot_id, MAX(operator_id) AS operator_id, MAX(category) AS category,
 						SUM(verification = 1) AS verified, SUM(verification = 0) AS unverifiable,
 						SUM(verification = 2) AS spoofed, SUM(action = 1) AS blocked, SUM({$delivered}) AS delivered,
 						SUM(action = 1 AND verification = 2) AS fake_blocked
-					FROM {$tables['events']} WHERE ts >= %s AND ts < %s GROUP BY bot_id",
+					FROM %i WHERE ts >= %s AND ts < %s GROUP BY bot_id",
+					$tables['events'],
 					$range['start'],
 					$range['end']
 				),
@@ -207,14 +208,15 @@ class Rollup {
 				)
 			);
 
-			self::check( $wpdb->query( $wpdb->prepare( "DELETE FROM {$tables['daily_page']} WHERE day = %s", $day ) ) );
+			self::check( $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE day = %s', $tables['daily_page'], $day ) ) );
 			// Grouped by MD5 so paths differing only in case stay apart under case-insensitive collations.
 			$pages = $wpdb->get_results(
 				$wpdb->prepare(
 					"SELECT MD5(path) AS hash, MAX(path) AS path, category, COUNT(*) AS crawls
-					FROM {$tables['events']}
+					FROM %i
 					WHERE ts >= %s AND ts < %s AND {$delivered}
 					GROUP BY MD5(path), category ORDER BY crawls DESC, hash, category LIMIT %d",
+					$tables['events'],
 					$range['start'],
 					$range['end'],
 					self::TOP_PAGES

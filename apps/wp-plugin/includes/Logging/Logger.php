@@ -52,11 +52,11 @@ class Logger {
 		$table  = Schema::table_names( $wpdb->prefix )['events'];
 		// One plain query: $wpdb->insert() would first run SHOW FULL COLUMNS once per PHP process to check
 		// charsets. Every value is ASCII (registry ids, ASCII path, hex IP), so that check is not needed.
-		$ip = null === $row['ip_trunc'] ? 'NULL' : $wpdb->prepare( 'UNHEX(%s)', bin2hex( $row['ip_trunc'] ) );
-		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from Schema, $ip prepared above.
+		// An empty hex string stands for "no address": NULLIF turns UNHEX('') into NULL.
 		$sql = $wpdb->prepare(
-			"INSERT INTO {$table} (ts, bot_id, operator_id, category, verification, action, path, status, behind_proxy, ip_trunc)
-			VALUES (%s, %s, %s, %s, %d, %d, %s, %d, %d, {$ip})",
+			'INSERT INTO %i (ts, bot_id, operator_id, category, verification, action, path, status, behind_proxy, ip_trunc)
+			VALUES (%s, %s, %s, %s, %d, %d, %s, %d, %d, NULLIF(UNHEX(%s), \'\'))',
+			$table,
 			$row['ts'],
 			$row['bot_id'],
 			$row['operator_id'],
@@ -65,9 +65,9 @@ class Logger {
 			$row['action'],
 			$row['path'],
 			$row['status'],
-			$row['behind_proxy']
+			$row['behind_proxy'],
+			null === $row['ip_trunc'] ? '' : bin2hex( $row['ip_trunc'] )
 		);
-		// phpcs:enable
 		// A failed insert must not print a database error into the bot's page (WP_DEBUG display on).
 		$suppressed = $wpdb->suppress_errors( true );
 		$wpdb->query( $sql ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared -- prepared above.

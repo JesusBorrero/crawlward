@@ -74,7 +74,7 @@ class Csv {
 	 */
 	public static function first_day( $file ) {
 		global $wpdb;
-		$day = $wpdb->get_var( 'SELECT MIN(day) FROM ' . self::table( $file ) ); // phpcs:ignore WordPress.DB
+		$day = $wpdb->get_var( $wpdb->prepare( 'SELECT MIN(day) FROM %i', self::table( $file ) ) ); // phpcs:ignore WordPress.DB
 		return self::read_failed() ? null : $day;
 	}
 

@@ -83,7 +83,7 @@ class Uninstaller {
 	public static function drop_tables() {
 		global $wpdb;
 		foreach ( Schema::table_names( $wpdb->prefix ) as $table ) {
-			$wpdb->query( "DROP TABLE IF EXISTS {$table}" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery,WordPress.DB.SchemaChange -- table names come from Schema.
+			$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $table ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery,WordPress.DB.SchemaChange -- table names come from Schema.
 		}
 	}
 
@@ -121,7 +121,7 @@ class Uninstaller {
 	private static function transient_names( $table, $column, $prefix ) {
 		global $wpdb;
 		$like  = $wpdb->esc_like( $prefix . 'crawlward_' ) . '%';
-		$found = $wpdb->get_col( $wpdb->prepare( "SELECT {$column} FROM {$table} WHERE {$column} LIKE %s", $like ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- core table and column names.
+		$found = $wpdb->get_col( $wpdb->prepare( 'SELECT %i FROM %i WHERE %i LIKE %s', $column, $table, $column, $like ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- core table and column names.
 		$names = '_transient_' === $prefix ? array( Content::CACHE, SelfTest::LOCK, Store::FAILED_TRANSIENT ) : array();
 		foreach ( (array) $found as $row ) {
 			$names[] = substr( $row, strlen( $prefix ) );

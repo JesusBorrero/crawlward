@@ -216,6 +216,19 @@ class LlmsContentTest extends WP_UnitTestCase {
 		$this->assertSame( array( 'R23', 'R22', 'R21', 'R20', 'R19', 'R18', 'R17', 'R16', 'R15', 'R14' ), self::titles( $text, 'Recent posts' ) );
 	}
 
+	public function test_recent_follows_other_plugins_query_filters() {
+		$this->post( 'shown', array( 'post_date' => '2026-01-02 10:00:00' ) );
+		$hidden = $this->post( 'members only', array( 'post_date' => '2026-01-03 10:00:00' ) );
+		$hide   = function ( $where ) use ( $hidden ) {
+			global $wpdb;
+			return $where . $wpdb->prepare( " AND {$wpdb->posts}.ID <> %d", $hidden ); // A membership plugin hiding a post.
+		};
+		add_filter( 'posts_where', $hide );
+		$text = Content::build( time() );
+		remove_filter( 'posts_where', $hide );
+		$this->assertSame( array( 'Shown' ), self::titles( $text, 'Recent posts' ) );
+	}
+
 	public function test_pages_count() {
 		self::factory()->post->create(
 			array(
