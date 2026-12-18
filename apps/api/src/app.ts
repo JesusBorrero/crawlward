@@ -14,6 +14,19 @@ export const MAX_BODY = 2048;
 
 export const app = new Hono<{ Bindings: Env }>();
 
+/** Sent with every answer, errors and 404s included: https only, nothing to sniff, cache, frame or run. */
+export const SECURITY_HEADERS = {
+  "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+  "X-Content-Type-Options": "nosniff",
+  "Cache-Control": "no-store",
+  "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+} as const;
+
+app.use("*", async (c, next) => {
+  await next();
+  for (const [name, value] of Object.entries(SECURITY_HEADERS)) c.res.headers.set(name, value);
+});
+
 const invalid = { error: "invalid" } as const;
 
 /** The body as text, or null when it is longer than MAX_BODY (read no further than that). */
