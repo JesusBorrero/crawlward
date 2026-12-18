@@ -4,6 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { runCli } from "../src/cli.js";
+import { generateKeyPair } from "../src/keygen.js";
+import { verifyRegistry } from "../src/sign.js";
 
 const dirs: string[] = [];
 const temp = () => {
@@ -30,6 +32,28 @@ describe("runCli", () => {
     const hex = createHash("sha256").update(json, "utf8").digest("hex");
     expect(readFileSync(join(out, "registry.json.sha256"), "utf8")).toBe(`${hex}  registry.json\n`);
     expect(readFileSync(join(out, "report.md"), "utf8")).toMatch(/^# Registry build/);
+  });
+
+  it("signs registry.json when REGISTRY_SIGNING_KEY is set, and copies _headers", async () => {
+    quiet();
+    const out = temp();
+    const pair = generateKeyPair();
+    expect(await runCli(["--offline", "--out", out], { now, env: { REGISTRY_SIGNING_KEY: pair.privateKeyPem } })).toBe(0);
+    const json = readFileSync(join(out, "registry.json"), "utf8");
+    const sig = readFileSync(join(out, "registry.json.sig"), "utf8");
+    expect(sig.endsWith("\n")).toBe(true);
+    expect(verifyRegistry(json, sig.trim(), pair.publicKeyB64)).toBe(true);
+    expect(readFileSync(join(out, "_headers"), "utf8")).toContain("Strict-Transport-Security: max-age=31536000; includeSubDomains");
+  });
+
+  it("without a key: no .sig, and the report says so", async () => {
+    const lines: string[] = [];
+    vi.spyOn(console, "log").mockImplementation((line: string) => void lines.push(line));
+    const out = temp();
+    expect(await runCli(["--offline", "--out", out], { now, env: {} })).toBe(0);
+    expect(existsSync(join(out, "registry.json.sig"))).toBe(false);
+    expect(lines.join("\n")).toContain("Signed: no (REGISTRY_SIGNING_KEY not set)");
+    expect(readFileSync(join(out, "report.md"), "utf8")).toContain("Signed: no (REGISTRY_SIGNING_KEY not set)");
   });
 
   it("--snapshot also writes the plugin snapshot under the repo root", async () => {

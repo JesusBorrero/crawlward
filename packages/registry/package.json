@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "build:registry": "tsx src/cli.ts",
+    "keygen": "tsx src/keygen.ts",
+    "verify-dist": "tsx src/verify-dist.ts",
     "test": "vitest run",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit"

@@ -1,10 +1,11 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { RegistrySchema, type Registry } from "@crawlward/shared";
 import { buildRegistry, type FetchLike } from "./build.js";
 import { fakeFetch, offlineBodies } from "./offline.js";
+import { loadSigningKey, signRegistry } from "./sign.js";
 
 const REPO_ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 
@@ -15,7 +16,11 @@ export interface CliDeps {
   root?: string;
   /** Wait between retries of the previous-registry fetch (injectable for tests). */
   sleep?: (ms: number) => Promise<void>;
+  /** Environment holding REGISTRY_SIGNING_KEY (defaults to process.env). */
+  env?: NodeJS.ProcessEnv;
 }
+
+const HEADERS = fileURLToPath(new URL("../public/_headers", import.meta.url));
 
 const PREVIOUS_ATTEMPTS = 3;
 
@@ -72,12 +77,16 @@ export async function runCli(argv: string[], deps: CliDeps = {}): Promise<number
     const result = await buildRegistry({ fetch, now: (deps.now ?? (() => new Date()))(), previous });
 
     const out = resolve(values.out);
+    const key = loadSigningKey(deps.env ?? process.env);
     writePair(out, "registry.json", result.json, result.sha256);
-    writeFileSync(join(out, "report.md"), result.report);
+    if (key !== null) writeFileSync(join(out, "registry.json.sig"), `${signRegistry(result.json, key)}\n`);
+    copyFileSync(HEADERS, join(out, "_headers"));
+    const report = `${result.report.trimEnd()}\n\nSigned: ${key === null ? "no (REGISTRY_SIGNING_KEY not set)" : "yes"}\n`;
+    writeFileSync(join(out, "report.md"), report);
     if (values.snapshot) {
       writePair(join(deps.root ?? REPO_ROOT, "apps", "wp-plugin", "data"), "registry.snapshot.json", result.json, result.sha256);
     }
-    console.log(result.report);
+    console.log(report);
     console.log(`wrote ${out} (version ${result.registry.version}, ${Buffer.byteLength(result.json)} bytes)`);
     return 0;
   } catch (e) {

@@ -35,3 +35,31 @@ daily at 03:17 UTC. Configure repository variable `REGISTRY_URL` (the Pages URL)
 `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`; until `REGISTRY_URL` is set the workflow builds
 without deploying. For the very first deploy, run the workflow manually with **bootstrap** ticked: it
 builds without `--previous` (the site does not exist yet). The previous-registry fetch is retried 3 times.
+
+## Signing (owner, T16)
+
+Each build signs `registry.json` with Ed25519 and writes `dist/registry.json.sig` (base64, one line). The plugin
+downloads the file, its `.sha256` and its `.sig`, and installs it only when a key in
+`apps/wp-plugin/includes/Registry/Keys.php` (`TRUSTED`) verifies the signature. The checksum catches a damaged
+download; the signature proves the list came from you, even if the host serving it were taken over.
+
+1. Make the key pair once, **outside the repository** (the command refuses a path inside it and never overwrites a
+   file):
+
+   ```
+   pnpm --filter @crawlward/registry keygen --out <path outside the repo>/crawlward-registry-signing.pem
+   ```
+
+   It prints the public key and the `const TRUSTED = array( '…' );` line for `Keys.php`.
+2. Store the private key as the repository secret `REGISTRY_SIGNING_KEY` (the PEM as is, or base64 of it), and keep a
+   backup in your password manager. Without the backup, a lost key means shipping a plugin update with a new key.
+3. Put the public key in `Keys.php` and release the plugin with it.
+
+Without `REGISTRY_SIGNING_KEY` the build still works and the report says `Signed: no`. Once `REGISTRY_URL` is set, the
+workflow refuses to deploy unless `registry.json.sig` exists and a key in `Keys.php` verifies it
+(`pnpm --filter @crawlward/registry verify-dist dist`).
+
+**Changing the key:** add the new public key to `TRUSTED` next to the old one and release the plugin; switch the
+secret once most sites run that release; drop the old key in a later release.
+
+`dist/_headers` (copied from `public/_headers`) makes Cloudflare Pages send HSTS and `nosniff` with every file.

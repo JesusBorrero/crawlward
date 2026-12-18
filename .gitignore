@@ -15,3 +15,6 @@ apps/wp-plugin/build/
 apps/wp-plugin/email-preview/
 apps/wp-plugin/test-results/
 apps/wp-plugin/playwright-report/
+
+# Private signing keys never belong in the repository (packages/registry keygen refuses paths inside it too).
+*.pem
