@@ -80,6 +80,72 @@ class ClassifierTest extends WP_UnitTestCase {
 		$this->assertSame( 0, $wpdb->num_queries - $before );
 	}
 
+	/** Runs $run and returns the PHP warnings/notices it raised. */
+	private static function warnings( callable $run ) {
+		$seen = array();
+		set_error_handler( // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler
+			function ( $errno, $errstr ) use ( &$seen ) {
+				if ( error_reporting() & $errno ) { // phpcs:ignore WordPress.PHP.DevelopmentFunctions.prevent_path_disclosure_error_reporting,WordPress.PHP.DiscouragedPHPFunctions.runtime_configuration_error_reporting -- reads the level; silenced errors (@) are shown to no one.
+					$seen[] = $errstr;
+				}
+				return true;
+			}
+		);
+		try {
+			$run();
+		} finally {
+			restore_error_handler();
+		}
+		return $seen;
+	}
+
+	public function test_broken_regex_is_silent() {
+		$matcher          = get_option( Options::MATCHER );
+		$matcher['regex'] = '/(unclosed/';
+		update_option( Options::MATCHER, $matcher, true );
+		$result = 'unset';
+		$this->assertSame(
+			array(),
+			self::warnings(
+				function () use ( &$result ) {
+					$result = Classifier::classify( self::server( self::GPTBOT, self::PUBLIC_OTHER ) );
+				}
+			)
+		);
+		$this->assertNull( $result );
+	}
+
+	public function test_wrong_value_types_in_the_index_are_silent() {
+		$index                                  = get_option( Options::REGISTRY_INDEX );
+		$index['tokens']['gptbot']              = array( 'x' );
+		$index['bots']['googlebot']['operator'] = array( 'x' );
+		update_option( Options::REGISTRY_INDEX, $index, false );
+		$results = array();
+		$this->assertSame(
+			array(),
+			self::warnings(
+				function () use ( &$results ) {
+					$results[] = Classifier::classify( self::server( self::GPTBOT, self::PUBLIC_OTHER ) );
+					$results[] = Classifier::classify( self::server( self::GOOGLEBOT, self::PUBLIC_OTHER ) );
+				}
+			)
+		);
+		$this->assertNull( $results[0] );
+		$this->assertSame( 'unknown', $results[1]->operator_id );
+	}
+
+	public function test_missing_bot_list_costs_no_query_per_request() {
+		global $wpdb;
+		delete_option( Options::MATCHER );
+		Store::install_bundled_if_newer( '/nonexistent/registry.json' );
+		wp_cache_delete( 'alloptions', 'options' );
+		wp_cache_delete( 'notoptions', 'options' );
+		wp_load_alloptions();
+		$before = $wpdb->num_queries;
+		$this->assertNull( Classifier::classify( self::server( self::CHROME, self::PUBLIC_OTHER ) ) );
+		$this->assertSame( 0, $wpdb->num_queries - $before );
+	}
+
 	public function test_missing_or_empty_ua_is_null() {
 		$this->assertNull( Classifier::classify( array( 'REMOTE_ADDR' => self::PUBLIC_OTHER ) ) );
 		$this->assertNull( Classifier::classify( self::server( '', self::PUBLIC_OTHER ) ) );

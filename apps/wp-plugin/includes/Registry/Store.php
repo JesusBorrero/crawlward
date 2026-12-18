@@ -100,7 +100,7 @@ class Store {
 			$registry = self::bundled( $path );
 			$matcher  = get_option( Options::MATCHER );
 			$version  = isset( $registry['version'] ) && is_string( $registry['version'] ) ? $registry['version'] : '';
-			if ( is_array( $matcher ) && self::current_format( $matcher ) && Index::intact() && ! Compiler::is_newer( $version, isset( $matcher['registry_version'] ) ? $matcher['registry_version'] : null ) ) {
+			if ( is_array( $matcher ) && self::intact( $matcher ) && ! Compiler::is_newer( $version, isset( $matcher['registry_version'] ) ? $matcher['registry_version'] : null ) ) {
 				delete_transient( self::FAILED_TRANSIENT );
 				return false;
 			}
@@ -109,6 +109,10 @@ class Store {
 			return true;
 		} catch ( \Throwable $e ) {
 			set_transient( self::FAILED_TRANSIENT, $e->getMessage(), HOUR_IN_SECONDS );
+			if ( false === get_option( Options::MATCHER ) ) {
+				// Autoloaded stand-in that matches nothing, so visitor requests do not query for the missing option.
+				add_option( Options::MATCHER, array( 'regex' => null ), '', true );
+			}
 			return false;
 		}
 	}
@@ -125,7 +129,7 @@ class Store {
 			self::install_bundled_if_newer();
 			return;
 		}
-		if ( self::current_format( $matcher ) && isset( $matcher['plugin_version'] ) && CRAWLWARD_VERSION === $matcher['plugin_version'] && Index::intact() ) {
+		if ( isset( $matcher['plugin_version'] ) && CRAWLWARD_VERSION === $matcher['plugin_version'] && self::intact( $matcher ) ) {
 			return;
 		}
 		self::install_bundled_if_newer();
@@ -152,6 +156,47 @@ class Store {
 		if ( in_array( plugin_basename( CRAWLWARD_FILE ), (array) $extra['plugins'], true ) ) {
 			self::install_bundled_if_newer();
 		}
+	}
+
+	/**
+	 * Whether the stored list is complete and usable: current format, a pattern that compiles, an undamaged index,
+	 * and the IP ranges of every bot that has them.
+	 *
+	 * @param array $matcher Stored matcher.
+	 * @return bool
+	 */
+	private static function intact( array $matcher ) {
+		return self::current_format( $matcher )
+			&& isset( $matcher['regex'] ) && is_string( $matcher['regex'] )
+			&& false !== @preg_match( $matcher['regex'], '' ) // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- a damaged pattern is the thing being checked.
+			&& Index::intact()
+			&& self::ranges_intact();
+	}
+
+	/**
+	 * Whether every bot marked has_ranges has a stored list of CIDR strings. One query for all range options.
+	 *
+	 * @return bool
+	 */
+	private static function ranges_intact() {
+		global $wpdb;
+		$index = get_option( Options::REGISTRY_INDEX );
+		$like  = $wpdb->esc_like( Options::RANGES_PREFIX ) . '%';
+		$rows  = $wpdb->get_results( $wpdb->prepare( "SELECT option_name, option_value FROM {$wpdb->options} WHERE option_name LIKE %s", $like ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- all range options in one read.
+		$have  = array();
+		foreach ( (array) $rows as $row ) {
+			$have[ $row['option_name'] ] = maybe_unserialize( $row['option_value'] );
+		}
+		foreach ( $index['bots'] as $bot_id => $bot ) {
+			if ( empty( $bot['has_ranges'] ) ) {
+				continue;
+			}
+			$cidrs = isset( $have[ Options::RANGES_PREFIX . $bot_id ] ) ? $have[ Options::RANGES_PREFIX . $bot_id ] : null;
+			if ( ! is_array( $cidrs ) || array() === $cidrs || count( array_filter( $cidrs, 'is_string' ) ) !== count( $cidrs ) ) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	/**

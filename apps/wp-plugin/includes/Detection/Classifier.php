@@ -29,7 +29,8 @@ class Classifier {
 			return null;
 		}
 		$ua = isset( $server['HTTP_USER_AGENT'] ) ? $server['HTTP_USER_AGENT'] : null;
-		if ( ! is_string( $ua ) || '' === $ua || 1 !== preg_match( $matcher['regex'], $ua ) ) {
+		// A damaged pattern must not print a warning into every page; the admin-load check reinstalls it.
+		if ( ! is_string( $ua ) || '' === $ua || 1 !== @preg_match( $matcher['regex'], $ua ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 			return null;
 		}
 
@@ -55,8 +56,8 @@ class Classifier {
 
 		return new Classification(
 			$bot_id,
-			isset( $bot['operator'] ) ? $bot['operator'] : 'unknown',
-			isset( $bot['category'] ) ? $bot['category'] : 'ai_other',
+			isset( $bot['operator'] ) && is_string( $bot['operator'] ) ? $bot['operator'] : 'unknown',
+			isset( $bot['category'] ) && is_string( $bot['category'] ) ? $bot['category'] : 'ai_other',
 			Verifier::verify( $client['ip'], $client['behind_proxy'], $cidrs ),
 			$client['ip'],
 			$client['source'],

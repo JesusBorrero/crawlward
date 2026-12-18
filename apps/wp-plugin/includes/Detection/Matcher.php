@@ -75,6 +75,9 @@ class Matcher {
 		$best     = null;
 		$best_len = 0;
 		foreach ( $tokens as $token => $bot_id ) {
+			if ( ! is_string( $bot_id ) ) {
+				continue; // Damaged stored index: skip the entry rather than warn on every request.
+			}
 			$token = (string) $token;
 			$len   = strlen( $token );
 			if ( $len < $best_len || ( $len === $best_len && null !== $best && strcmp( $bot_id, $best ) >= 0 ) ) {

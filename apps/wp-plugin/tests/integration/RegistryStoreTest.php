@@ -359,6 +359,47 @@ class RegistryStoreTest extends WP_UnitTestCase {
 		);
 	}
 
+	public function test_ensure_current_repairs_damaged_ranges() {
+		Store::install( self::snapshot() );
+		$ranges = get_option( Options::RANGES_PREFIX . 'gptbot' );
+		$this->assertNotEmpty( $ranges );
+		update_option( Options::RANGES_PREFIX . 'gptbot', 'garbage', false );
+		Store::ensure_current();
+		$this->assertSame( $ranges, get_option( Options::RANGES_PREFIX . 'gptbot' ) );
+	}
+
+	public function test_ensure_current_repairs_missing_ranges() {
+		Store::install( self::snapshot() );
+		$ranges = get_option( Options::RANGES_PREFIX . 'gptbot' );
+		delete_option( Options::RANGES_PREFIX . 'gptbot' );
+		Store::ensure_current();
+		$this->assertSame( $ranges, get_option( Options::RANGES_PREFIX . 'gptbot' ) );
+	}
+
+	public function test_ensure_current_repairs_a_broken_regex() {
+		Store::install( self::snapshot() );
+		$matcher          = get_option( Options::MATCHER );
+		$good             = $matcher['regex'];
+		$matcher['regex'] = '/(unclosed/';
+		update_option( Options::MATCHER, $matcher, true );
+		Store::ensure_current();
+		$this->assertSame( $good, get_option( Options::MATCHER )['regex'] );
+	}
+
+	public function test_failed_first_install_leaves_an_autoloaded_placeholder() {
+		global $wpdb;
+		delete_option( Options::MATCHER );
+		$this->assertFalse( Store::install_bundled_if_newer( '/nonexistent/registry.json' ) );
+		$matcher = get_option( Options::MATCHER );
+		$this->assertIsArray( $matcher );
+		$this->assertNull( $matcher['regex'] );
+		$autoload = $wpdb->get_var( $wpdb->prepare( "SELECT autoload FROM {$wpdb->options} WHERE option_name = %s", Options::MATCHER ) );
+		$this->assertContains( $autoload, array( 'yes', 'on' ) );
+		delete_transient( Store::FAILED_TRANSIENT );
+		Store::ensure_current();
+		$this->assertIsString( get_option( Options::MATCHER )['regex'] );
+	}
+
 	public function test_lost_list_is_repaired_from_an_older_bundle_too() {
 		Store::install( self::versioned( '2099.01.01-aaaaaaaa' ), 'downloaded' );
 		delete_option( Options::REGISTRY_INDEX );
