@@ -64,7 +64,8 @@ class Ratio {
 				'read'            => $total[0],
 				'blocked'         => $total[1],
 				'visits'          => in_array( $state, array( 'tracking_off', 'not_measurable', 'not_working' ), true ) ? null : $sent,
-				'ratio'           => 'ratio' === $state ? $total[0] / $sent : null,
+				// While counting is broken visitors are missing since it broke: a ratio would look worse than it is.
+				'ratio'           => 'ratio' === $state && 'broken' !== $status ? $total[0] / $sent : null,
 				'state'           => $state,
 				'search_excluded' => isset( $search[ $id ] ),
 			);
@@ -94,11 +95,9 @@ class Ratio {
 		if ( ! $measurable ) {
 			return 'not_measurable';
 		}
-		if ( 'broken' === $status ) {
-			return 'not_working'; // Visitors are missing since it broke: a ratio would look worse than it is.
-		}
 		if ( 0 === $visits ) {
 			$without = array(
+				'broken'      => 'not_working',
 				'unconfirmed' => 'unconfirmed',
 			);
 			return isset( $without[ $status ] ) ? $without[ $status ] : 'no_visitors';

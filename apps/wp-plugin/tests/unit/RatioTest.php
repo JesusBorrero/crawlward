@@ -63,7 +63,7 @@ class RatioTest extends TestCase {
 		$row      = self::rows( array( self::bot( $bot, $read, 1 ) ), $visits ? array( $operator => $visits ) : array(), $status )[ $operator ];
 		$this->assertSame( $state, $row['state'] );
 		$this->assertSame( $visits_shown, $row['visits'] );
-		$this->assertSame( 'ratio' === $state, null !== $row['ratio'] );
+		$this->assertSame( 'ratio' === $state && 'broken' !== $status, null !== $row['ratio'], 'no ratio while counting is broken' );
 	}
 
 	public static function states() {
@@ -77,7 +77,7 @@ class RatioTest extends TestCase {
 			'off'                            => array( 'tracking_off', null, 'gptbot', 10, 3, 'off' ),
 			'off, no source'                 => array( 'tracking_off', null, 'bytespider', 10, 0, 'off' ),
 			'broken without visits'          => array( 'not_working', null, 'gptbot', 10, 0, 'broken' ),
-			'broken with visits'             => array( 'not_working', null, 'gptbot', 10, 3, 'broken' ),
+			'broken with visits'             => array( 'ratio', 3, 'gptbot', 10, 3, 'broken' ),
 			'unconfirmed without visits'     => array( 'unconfirmed', 0, 'gptbot', 10, 0, 'unconfirmed' ),
 			'unconfirmed with visits'        => array( 'ratio', 3, 'gptbot', 10, 3, 'unconfirmed' ),
 		);
