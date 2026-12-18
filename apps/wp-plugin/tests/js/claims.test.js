@@ -12,7 +12,10 @@ const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 describe("the bundled bot list", () => {
   it("cannot break link previews or ordinary crawlers", () => {
     const names = registry.bots.filter((bot) => bot.category !== "seo_search").flatMap((bot) => bot.robots_tokens);
-    for (const other of JSON.parse(read("../../../../packages/registry/data/other-crawlers.json")))
+    const searchEngines = registry.bots.filter((bot) => bot.category === "seo_search").flatMap((bot) => bot.robots_tokens);
+    const others = JSON.parse(read("../../../../packages/registry/data/other-crawlers.json"));
+    expect(searchEngines).toContain("Googlebot");
+    for (const other of [...others, ...searchEngines])
       expect(names.filter((name) => other.toLowerCase().includes(name.toLowerCase())), other).toEqual([]);
     expect(names).not.toContain("Code");
   });

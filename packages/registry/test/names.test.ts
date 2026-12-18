@@ -20,6 +20,13 @@ describe("dropUnsafeNames", () => {
     expect(dropped).toEqual(["nBot (anbot): inside LinkedInBot; left out"]);
   });
 
+  it("drops an uncurated name that occurs inside one of our search engines' names", () => {
+    const bing: Bot = { ...bot("bingbot", ["Bingbot"]), category: "seo_search" };
+    const { bots, dropped } = dropUnsafeNames([bot("bing", ["Bing"]), bing], new Set(["bingbot"]), []);
+    expect(bots.map((b) => b.id)).toEqual(["bingbot"]);
+    expect(dropped).toEqual(["Bing (bing): inside Bingbot; left out"]);
+  });
+
   it("refuses a curated one", () =>
     expect(() => dropUnsafeNames([bot("x", ["Spider"])], new Set(["x"]), ["Baiduspider"])).toThrow(/Spider.*Baiduspider/));
 

@@ -20,5 +20,5 @@ Bot names and descriptive fields are derived in part from the ai.robots.txt proj
   DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-IP ranges are published by their operators (OpenAI, Google, Microsoft, Perplexity, Apple,
-Common Crawl, DuckDuckGo, Cloudflare) at the URLs listed in src/sources.ts.
+IP ranges are published by their operators (OpenAI, Anthropic, Google, Microsoft, Perplexity,
+Apple, Common Crawl, DuckDuckGo, Cloudflare) at the URLs listed in src/sources.ts.
