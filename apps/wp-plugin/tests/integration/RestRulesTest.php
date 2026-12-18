@@ -127,6 +127,16 @@ class RestRulesTest extends RestCase {
 		$this->assertSame( Policy::preset( 'strict' ), get_option( Options::POLICY ) );
 	}
 
+	public function test_says_whether_the_training_signal_is_sent() {
+		foreach ( array(
+			'balanced' => true,
+			'open'     => false,
+		) as $preset => $sent ) {
+			$data = $this->ok( 'rules', $this->post( '/rules/preset', array( 'preset' => $preset ) ) );
+			$this->assertSame( $sent, $data['robots']['training_signal'], $preset );
+		}
+	}
+
 	public function test_one_bot_while_on() {
 		Writer::save( Policy::preset( 'open' ), true, array() );
 		$data = $this->ok( 'rules', $this->post( '/rules/bots/ccbot', array( 'action' => 'block' ) ) );

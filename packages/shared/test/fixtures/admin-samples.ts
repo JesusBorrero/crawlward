@@ -64,7 +64,7 @@ export const ADMIN_SAMPLES = {
   rules: {
     enforcement, policy: PRESETS.balanced, policy_invalid: false, presets: PRESETS,
     bots: [{ id: "gptbot", name: "GPTBot", operator_name: "OpenAI", category: "training", robots_only: false, rule }],
-    robots: { mode: "virtual", block: "# BEGIN Crawlward\n", conflicts: [robotsConflict] },
+    robots: { mode: "virtual", block: "# BEGIN Crawlward\n", training_signal: true, conflicts: [robotsConflict] },
     llms: { ...llms, preview: null },
   },
   settings,

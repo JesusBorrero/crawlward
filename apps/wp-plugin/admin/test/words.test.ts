@@ -1,8 +1,14 @@
 import { CATEGORIES, COVERAGE_STATES } from "@crawlward/shared";
 import { expect, it } from "vitest";
-import { accessText, CHECK_RESULT, hostName, llmsReason, purposeName, purposeText } from "../src/words.js";
+import { accessText, CHECK_RESULT, hostName, llmsReason, presetText, purposeName, purposeText } from "../src/words.js";
 
 const INTERNAL = /operator|spoof|enforce|override|registry|rollup|user agent|undefined|null|%/i;
+
+it("Balanced says what it costs", () => {
+  expect(presetText("balanced")).toBe(
+    "Blocks AI training and scrapers. AI search and assistants may still read you, so they can cite you. Only Google's Gemini app may stop, because Google uses one name for both.",
+  );
+});
 
 it("every purpose has a name and a sentence", () => {
   for (const category of CATEGORIES) {

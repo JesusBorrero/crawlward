@@ -28,7 +28,7 @@ export const PURPOSES: Category[] = ["training", "ai_search", "user_fetch", "scr
 
 const PRESET: Record<PresetName, [name: () => string, text: () => string]> = {
   open: [() => __("Open", "crawlward"), () => __("Every bot may read your site.", "crawlward")],
-  balanced: [() => __("Balanced", "crawlward"), () => __("Blocks AI training and scrapers. AI search and assistants may still read you, so they can cite you.", "crawlward")],
+  balanced: [() => __("Balanced", "crawlward"), () => __("Blocks AI training and scrapers. AI search and assistants may still read you, so they can cite you. Only Google's Gemini app may stop, because Google uses one name for both.", "crawlward")],
   strict: [() => __("Strict", "crawlward"), () => __("Blocks every AI bot and scraper. AI answers may stop citing you. Search engines stay allowed.", "crawlward")],
 };
 export const presetName = (preset: PresetName): string => PRESET[preset][0]();

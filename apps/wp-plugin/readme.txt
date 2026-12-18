@@ -20,12 +20,12 @@ AI companies send bots to read your pages. Some of them train models, some answe
 
 = Features =
 
-* **Rules by intent.** Choose a starting point (Open, Balanced or Strict) and change it per kind of bot (training, AI search, assistants, scrapers) or per bot. Search engines stay allowed unless you confirm otherwise.
+* **Rules by intent.** Choose a starting point (Open, Balanced or Strict) and change it per kind of bot (training, AI search, assistants, scrapers) or per bot. Search engines stay allowed unless you confirm otherwise. Balanced also blocks the name Google uses for both AI training and its Gemini app, so Gemini may stop citing you; Google Search is not affected.
 * **A real block.** Blocked bots get a short 403 page from WordPress, not only a line in robots.txt that they may ignore.
 * **Verification.** Bots are confirmed by their address; fake ones are counted apart and can be blocked.
 * **Crawl-to-visit ratio.** Pages read by each company next to the visits it sent you.
 * **Cache coverage.** Page caches can hide bots from WordPress. Crawlward tests your pages, tells you how much it sees, and can keep supported cache plugins configured so bot visits reach it.
-* **robots.txt and llms.txt.** Your rules are added to the robots.txt WordPress makes. An optional /llms.txt lists your pages for AI tools.
+* **robots.txt and llms.txt.** Your rules are added to the robots.txt WordPress makes. An optional /llms.txt lists your pages for AI tools. When you block AI training, robots.txt also carries the new shared "do not train" signal that Google, Microsoft, OpenAI and Anthropic have announced they will support.
 * **Weekly email.** A short summary to your site's admin address (off until you switch it on).
 * **Local first.** Everything is counted and stored on your own site. Single visits (with the shortened address) are kept for 30 days by default (7 to 90); daily totals are kept until you uninstall.
 * **Health.** One screen that says what works, what does not, and how to fix it.

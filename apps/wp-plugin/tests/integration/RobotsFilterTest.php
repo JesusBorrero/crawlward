@@ -79,7 +79,10 @@ class RobotsFilterTest extends WP_UnitTestCase {
 			$this->markTestSkipped( 'A robots.txt already exists in ABSPATH.' );
 		}
 		file_put_contents( $this->physical, "User-agent: *\n" ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
-		$this->assertSame( 'physical', Robots::status()['mode'] );
+		$status = Robots::status();
+		$this->assertSame( 'physical', $status['mode'] );
+		$this->assertTrue( $status['training_signal'] );
+		$this->assertStringContainsString( "User-agent: __usage_ai-training\nDisallow: /\n", $status['block'], 'The lines to copy have the signal too.' );
 	}
 
 	public function test_status_not_root() {

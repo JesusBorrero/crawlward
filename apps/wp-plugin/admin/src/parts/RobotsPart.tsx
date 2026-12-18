@@ -14,7 +14,7 @@ const WHY: Record<Exclude<Robots["mode"], "virtual">, () => string> = {
 };
 const names = (bots: { name: string }[]): string => formatList(bots.map((bot) => bot.name));
 
-export function RobotsPart({ robots: { mode, block, conflicts }, on, dirty }: { robots: Robots; on: boolean; dirty: boolean }) {
+export function RobotsPart({ robots: { mode, block, training_signal, conflicts }, on, dirty }: { robots: Robots; on: boolean; dirty: boolean }) {
   const { say } = useShared();
   const lines = block.trim();
   const copy = async () => say((await copyText(lines)) ? __("Copied.", "crawlward") : __("Could not copy. Please select the lines and copy them.", "crawlward"));
@@ -36,6 +36,11 @@ export function RobotsPart({ robots: { mode, block, conflicts }, on, dirty }: { 
           <pre className="cw-text" tabIndex={0}>
             {lines}
           </pre>
+          {training_signal && (
+            <p>
+              {__("The __usage_ai-training lines ask AI companies not to train on your pages. Google, Microsoft, OpenAI and Anthropic have said they will support it.", "crawlward")}
+            </p>
+          )}
           {mode !== "virtual" && (
             <Button variant="secondary" onClick={copy}>
               {__("Copy the lines", "crawlward")}

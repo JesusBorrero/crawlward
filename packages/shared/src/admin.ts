@@ -346,7 +346,7 @@ export const ADMIN_RESPONSES = {
         rule: Rule,
       }),
     ),
-    robots: z.strictObject({ mode: RobotsMode, block: z.string(), conflicts: z.array(RobotsConflict) }),
+    robots: z.strictObject({ mode: RobotsMode, block: z.string(), training_signal: z.boolean(), conflicts: z.array(RobotsConflict) }),
     llms: z.strictObject({ ...LLMS_STATUS, preview: z.string().nullable() }),
   }),
   settings: Settings,

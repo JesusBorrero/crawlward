@@ -195,9 +195,10 @@ class Rules {
 			);
 		}
 		return array(
-			'mode'      => $status['mode'],
-			'block'     => $status['block'],
-			'conflicts' => $conflicts,
+			'mode'            => $status['mode'],
+			'block'           => $status['block'],
+			'training_signal' => $status['training_signal'],
+			'conflicts'       => $conflicts,
 		);
 	}
 

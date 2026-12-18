@@ -14,7 +14,7 @@ use Crawlward\Registry\Validator;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * block() and conflicts() are pure; filter() and status() read WordPress.
+ * block(), training_signal() and conflicts() are pure; filter() and status() read WordPress.
  */
 class Robots {
 
@@ -22,8 +22,15 @@ class Robots {
 	const END   = '# END Crawlward';
 	const NOTE  = '# Managed by the Crawlward plugin; edit your rules in its settings.';
 
+	/** Announced by Google, Microsoft, OpenAI and Anthropic: "do not use my pages for AI training". */
+	const TRAINING_SIGNAL = '__usage_ai-training';
+
+	/** Google's name for both AI training and its Gemini app; it never visits under it. */
+	const GOOGLE_EXTENDED = 'google-extended';
+
 	/**
-	 * The managed block: one group naming every robots token whose bots are all blocked. Empty when none.
+	 * The managed block: one group naming every robots token whose bots are all blocked, then the training signal.
+	 * Empty when there is neither.
 	 *
 	 * @param array $policy Valid policy.
 	 * @param mixed $index  Registry index (crawlward_registry_index).
@@ -36,17 +43,41 @@ class Robots {
 				$names[] = $token['name'];
 			}
 		}
-		if ( array() === $names ) {
-			return '';
-		}
 		usort( $names, 'strcasecmp' );
-		$lines = array( '', self::BEGIN, self::NOTE );
-		foreach ( $names as $name ) {
-			$lines[] = 'User-agent: ' . $name;
+		$groups = array();
+		if ( array() !== $names ) {
+			$groups[] = self::group( $names, 'Disallow' );
 		}
-		$lines[] = 'Disallow: /';
-		$lines[] = self::END;
-		return implode( "\n", $lines ) . "\n";
+		if ( self::training_signal( $policy, $index ) ) {
+			$groups[] = self::group( array( self::TRAINING_SIGNAL ), 'Disallow' );
+			$bots     = self::bots( $index );
+			if ( isset( $bots[ self::GOOGLE_EXTENDED ] ) && ! self::blocks( $policy, self::GOOGLE_EXTENDED, $bots[ self::GOOGLE_EXTENDED ] ) ) {
+				// Without its own group the signal would speak for it too, against the owner's exception.
+				$groups[] = self::group( array( 'Google-Extended' ), 'Allow' );
+			}
+		}
+		return array() === $groups ? '' : "\n" . self::BEGIN . "\n" . self::NOTE . "\n" . implode( "\n", $groups ) . self::END . "\n";
+	}
+
+	/**
+	 * Whether robots.txt asks every company not to train on these pages: training is blocked and no exception lets a
+	 * training bot in. An exception for Google-Extended alone gets its own group instead.
+	 *
+	 * @param array $policy Valid policy.
+	 * @param mixed $index  Registry index.
+	 * @return bool
+	 */
+	public static function training_signal( array $policy, $index ) {
+		if ( 'block' !== $policy['categories']['training'] ) {
+			return false;
+		}
+		$bots = self::bots( $index );
+		foreach ( $bots as $bot_id => $bot ) {
+			if ( self::GOOGLE_EXTENDED !== $bot_id && 'training' === self::category( $bot ) && ! self::blocks( $policy, $bot_id, $bot ) ) {
+				return false;
+			}
+		}
+		return array() !== $bots; // Without a bot list, nobody knows whether an exception lets a training bot in.
 	}
 
 	/**
@@ -93,15 +124,16 @@ class Robots {
 	/**
 	 * Status for the Health screen; block and conflicts are computed even while blocking is off (preview).
 	 *
-	 * @return array{mode: string, block: string, conflicts: array}
+	 * @return array{mode: string, block: string, training_signal: bool, conflicts: array}
 	 */
 	public static function status() {
 		$policy = Policy::effective( get_option( Options::POLICY ) );
 		$index  = get_option( Options::REGISTRY_INDEX );
 		return array(
-			'mode'      => self::mode(),
-			'block'     => self::block( $policy, $index ),
-			'conflicts' => self::conflicts( $policy, $index ),
+			'mode'            => self::mode(),
+			'block'           => self::block( $policy, $index ),
+			'training_signal' => self::training_signal( $policy, $index ),
+			'conflicts'       => self::conflicts( $policy, $index ),
 		);
 	}
 
@@ -122,6 +154,49 @@ class Robots {
 	}
 
 	/**
+	 * One robots.txt group.
+	 *
+	 * @param string[] $names Names.
+	 * @param string   $rule  Allow or Disallow.
+	 * @return string
+	 */
+	private static function group( array $names, $rule ) {
+		return 'User-agent: ' . implode( "\nUser-agent: ", $names ) . "\n{$rule}: /\n";
+	}
+
+	/**
+	 * Bots of the index that can be read, by id.
+	 *
+	 * @param mixed $index Registry index.
+	 * @return array<string, array>
+	 */
+	private static function bots( $index ) {
+		return is_array( $index ) && isset( $index['bots'] ) && is_array( $index['bots'] ) ? array_filter( $index['bots'], 'is_array' ) : array();
+	}
+
+	/**
+	 * Category of a bot of the index.
+	 *
+	 * @param array $bot Bot.
+	 * @return string
+	 */
+	private static function category( array $bot ) {
+		return isset( $bot['category'] ) && is_string( $bot['category'] ) ? $bot['category'] : 'ai_other';
+	}
+
+	/**
+	 * Whether the rules block a bot of the index.
+	 *
+	 * @param array  $policy Valid policy.
+	 * @param string $bot_id Bot id.
+	 * @param array  $bot    Bot.
+	 * @return bool
+	 */
+	private static function blocks( array $policy, $bot_id, array $bot ) {
+		return Evaluator::by_rule( $policy, (string) $bot_id, self::category( $bot ) )['block'];
+	}
+
+	/**
 	 * Every robots token (case-insensitive, first spelling kept) with the bots using it, split by decision.
 	 *
 	 * @param array $policy Valid policy.
@@ -130,13 +205,11 @@ class Robots {
 	 */
 	private static function tokens( array $policy, $index ) {
 		$tokens = array();
-		$bots   = is_array( $index ) && isset( $index['bots'] ) && is_array( $index['bots'] ) ? $index['bots'] : array();
-		foreach ( $bots as $bot_id => $bot ) {
-			if ( ! is_array( $bot ) || ! isset( $bot['robots'] ) || ! is_array( $bot['robots'] ) ) {
+		foreach ( self::bots( $index ) as $bot_id => $bot ) {
+			if ( ! isset( $bot['robots'] ) || ! is_array( $bot['robots'] ) ) {
 				continue;
 			}
-			$category = isset( $bot['category'] ) && is_string( $bot['category'] ) ? $bot['category'] : 'ai_other';
-			$side     = Evaluator::by_rule( $policy, (string) $bot_id, $category )['block'] ? 'blocked' : 'allowed';
+			$side = self::blocks( $policy, $bot_id, $bot ) ? 'blocked' : 'allowed';
 			foreach ( $bot['robots'] as $name ) {
 				if ( ! Validator::is_token( $name ) ) { // No line breaks or control characters may reach robots.txt.
 					continue;

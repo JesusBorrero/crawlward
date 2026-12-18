@@ -212,6 +212,13 @@ it("robots.txt: what is added, and from which rules", async () => {
   expect(part("robots.txt")).toHaveTextContent("from your saved rules");
 });
 
+it.each([true, false])("robots.txt: explains the training signal when it is sent: %s", async (sent) => {
+  await show((r) => (r.robots = { mode: "virtual", block: "User-agent: GPTBot\nDisallow: /", conflicts: [], training_signal: sent }));
+  const text = "The __usage_ai-training lines ask AI companies not to train on your pages. Google, Microsoft, OpenAI and Anthropic have said they will support it.";
+  if (sent) expect(part("robots.txt")).toHaveTextContent(text);
+  else expect(part("robots.txt")).not.toHaveTextContent("__usage");
+});
+
 it("robots.txt: nothing to add, and nothing yet", async () => {
   await show((r) => (r.robots.block = ""));
   expect(part("robots.txt")).toHaveTextContent("Your rules add nothing to robots.txt.");
@@ -229,7 +236,7 @@ it.each([
   ["physical", "a real robots.txt file"],
   ["not_root", "not at the root of your domain"],
 ] as const)("robots.txt: %s gives the text to copy", async (mode, why) => {
-  const { user } = await show((r) => (r.robots = { mode, block: "User-agent: GPTBot\nDisallow: /", conflicts: [] }));
+  const { user } = await show((r) => (r.robots = { mode, block: "User-agent: GPTBot\nDisallow: /", conflicts: [], training_signal: false }));
   expect(part("robots.txt")).toHaveTextContent(why);
   await user.click(button("Copy the lines"));
   expect(await navigator.clipboard.readText()).toBe("User-agent: GPTBot\nDisallow: /");
