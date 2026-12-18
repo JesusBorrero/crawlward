@@ -399,12 +399,35 @@ class CacheIntegrationTest extends WP_UnitTestCase {
 		);
 		$writes           = $rocket->writes;
 		Integration::$cli = false;
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		Plugin::admin_init();
 		$this->assertSame( $writes + 1, $rocket->writes, 'the next admin page rewrites the server rules' );
 		$this->assertFalse( Integration::status()['adapters'][1]['pending_rules'] );
 		$writes = $rocket->writes;
 		Plugin::admin_init();
 		$this->assertSame( $writes, $rocket->writes, 'once' );
+	}
+
+	public function test_anonymous_admin_requests_change_nothing() {
+		$this->skip_on_multisite();
+		$rocket                = new FakeAdapter( 'wp-rocket' );
+		Integration::$adapters = array( $rocket );
+		Integration::$cli      = true;
+		self::flip( true );
+		Integration::$cli = false;
+		delete_option( Options::SPOOF_GATE );
+		$writes = $rocket->writes;
+		foreach ( array( 0, self::factory()->user->create( array( 'role' => 'editor' ) ) ) as $user ) {
+			wp_set_current_user( $user ); // admin-ajax.php and admin-post.php fire admin_init for anyone.
+			Plugin::admin_init();
+			$this->assertSame( $writes, $rocket->writes, "user {$user}" );
+			$this->assertTrue( Integration::status()['adapters'][0]['pending_rules'] );
+			$this->assertFalse( get_option( Options::SPOOF_GATE ) );
+		}
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		Plugin::admin_init();
+		$this->assertSame( $writes + 1, $rocket->writes );
+		$this->assertNotFalse( get_option( Options::SPOOF_GATE ) );
 	}
 
 	public function test_cli_undo_records_pending_server_rules() {
@@ -416,6 +439,7 @@ class CacheIntegrationTest extends WP_UnitTestCase {
 		self::flip( false );
 		Integration::$cli = false;
 		$this->assertTrue( Integration::status()['adapters'][0]['pending_rules'] );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		Plugin::admin_init();
 		$this->assertFalse( Integration::status()['adapters'][0]['pending_rules'] );
 	}

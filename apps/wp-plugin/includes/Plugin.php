@@ -126,9 +126,13 @@ class Plugin {
 
 	/**
 	 * Keeps registry data current after updates that bypass the upgrader (FTP, upload), makes sure the
-	 * rollup and retention jobs are scheduled and that the autoloaded spoof gate option exists.
+	 * rollup and retention jobs are scheduled and that the autoloaded spoof gate option exists. Administrators only:
+	 * admin-ajax.php and admin-post.php fire admin_init for anyone, logged in or not (cron covers the schedule).
 	 */
 	public static function admin_init() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
 		FailSafe::run( array( Store::class, 'ensure_current' ) );
 		FailSafe::run( array( Scheduler::class, 'ensure' ) );
 		FailSafe::run( array( SpoofGate::class, 'ensure_option' ) );

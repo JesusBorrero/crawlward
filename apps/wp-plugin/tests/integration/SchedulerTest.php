@@ -78,6 +78,7 @@ class SchedulerTest extends WP_UnitTestCase {
 	public function test_admin_init_reschedules_missing() {
 		Activator::activate( false );
 		wp_clear_scheduled_hook( 'crawlward_rollup' );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		Plugin::admin_init();
 		$this->assertSame( 'hourly', wp_get_schedule( 'crawlward_rollup' ) );
 		$this->assertSame( 1, self::count_scheduled( 'crawlward_rollup' ) );

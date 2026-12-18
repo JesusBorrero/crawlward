@@ -81,6 +81,7 @@ class SpoofGateTest extends WP_UnitTestCase {
 
 	public function test_ensure_option_runs_on_admin_init() {
 		delete_option( Options::SPOOF_GATE );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		Plugin::admin_init();
 		$this->assertSame( array(), get_option( Options::SPOOF_GATE ) );
 	}
