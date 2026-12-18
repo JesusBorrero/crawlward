@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
 import { RegistrySchema } from "@crawlward/shared";
 import { describe, expect, it } from "vitest";
-import { buildRegistry, computeVersion } from "../src/build.js";
+import { assertOneSourcePerBot, buildRegistry, computeVersion } from "../src/build.js";
 import { NoFallbackError } from "../src/guard.js";
-import { UPSTREAM_URL } from "../src/sources.js";
+import { IP_SOURCES, UPSTREAM_URL } from "../src/sources.js";
 import { fakeFetch, fixture, sourceBodies } from "./fake-fetch.js";
 
 const now = new Date("2026-12-11T03:17:00Z");
@@ -171,5 +171,45 @@ describe("review fixes", () => {
     bodies.set(UPSTREAM_URL, { status: 200, body: JSON.stringify(robots) });
     const { report } = await build(bodies);
     expect(report).toMatch(/## Overlapping tokens[\s\S]*Diffbot.*Diffbot-User/);
+  });
+});
+
+describe("deferred minors from T02", () => {
+  it("skips an upstream entry whose name is not usable and reports it, instead of failing the build", async () => {
+    const bodies = sourceBodies();
+    const upstream = JSON.parse(bodies.get(UPSTREAM_URL)!.body) as Record<string, unknown>;
+    upstream["Bad\nBot"] = { operator: "Someone", respect: "No", function: "AI Data Scrapers" };
+    upstream["!!!"] = { operator: "Someone", respect: "No", function: "AI Data Scrapers" };
+    bodies.set(UPSTREAM_URL, { status: 200, body: JSON.stringify(upstream) });
+    const { registry, report } = await build(bodies);
+    expect(registry.bots.length).toBe((await build()).registry.bots.length);
+    expect(report).toContain('skipped upstream entry "Bad\\nBot"');
+    expect(report).toContain('skipped upstream entry "!!!"');
+  });
+
+  it("keeps curated respects_robots from the previous registry when the community list fails", async () => {
+    const previous = (await build()).registry;
+    const bodies = sourceBodies();
+    bodies.set(UPSTREAM_URL, { status: 503, body: "" });
+    const { registry } = await build(bodies, { previous });
+    const before = new Map(previous.bots.map((b) => [b.id, b.respects_robots]));
+    const changed = registry.bots.filter((b) => before.has(b.id) && before.get(b.id) !== b.respects_robots);
+    expect(changed.map((b) => b.id)).toEqual([]);
+    expect(previous.bots.some((b) => b.respects_robots !== null)).toBe(true);
+  });
+
+  it("refuses a source list where one bot gets ranges from two sources", () => {
+    expect(() =>
+      assertOneSourcePerBot([
+        { id: "a", urls: ["https://a"], format: "plain-cidr", target: { bots: ["x"] } },
+        { id: "b", urls: ["https://b"], format: "plain-cidr", target: { bots: ["x"] } },
+      ]),
+    ).toThrow(/x.*a.*b/);
+    expect(() => assertOneSourcePerBot(IP_SOURCES)).not.toThrow();
+  });
+
+  it("builds the same registry from CRLF bodies as from LF bodies", async () => {
+    const crlf = new Map([...sourceBodies()].map(([url, r]) => [url, { ...r, body: r.body.replace(/\n/g, "\r\n") }]));
+    expect((await build(crlf)).json).toBe((await build()).json);
   });
 });

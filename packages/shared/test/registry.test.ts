@@ -24,6 +24,27 @@ describe("RegistrySchema", () => {
     expect(issues(r).some((m) => m.startsWith("bots") && m.includes("gptbot"))).toBe(true);
   });
 
+  it("points a duplicate bot id at the second item", () => {
+    const r = validRegistry();
+    r.bots.push({ ...r.bots[0]! });
+    const dup = RegistrySchema.safeParse(r);
+    expect(dup.success).toBe(false);
+    expect(dup.error!.issues.find((i) => i.message.includes("duplicate"))!.path).toEqual(["bots", r.bots.length - 1, "id"]);
+  });
+
+  it("points a duplicate operator id at the second item", () => {
+    const r = validRegistry();
+    r.operators.push({ ...r.operators[0]! });
+    const dup = RegistrySchema.safeParse(r);
+    expect(dup.error!.issues.find((i) => i.message.includes("duplicate"))!.path).toEqual(["operators", r.operators.length - 1, "id"]);
+  });
+
+  it("rejects an IP range with host bits set", () => {
+    const r = validRegistry();
+    r.trusted_proxies.cloudflare = ["10.0.0.1/8"];
+    expect(issues(r).some((m) => m.startsWith("trusted_proxies.cloudflare.0"))).toBe(true);
+  });
+
   it("rejects duplicate operator ids", () => {
     const r = validRegistry();
     r.operators.push({ ...r.operators[0]! });

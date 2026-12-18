@@ -7,6 +7,8 @@
 
 namespace Crawlward\Registry;
 
+use Crawlward\Net\Cidr;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -73,7 +75,7 @@ class Validator {
 	}
 
 	/**
-	 * Whether a value is exactly "address/prefix" (port of isValidCidr in @crawlward/shared).
+	 * Whether a value is exactly "address/prefix" with no host bits set (port of isValidCidr + isCanonicalCidr in @crawlward/shared).
 	 *
 	 * @param mixed $value Candidate.
 	 * @return bool
@@ -88,10 +90,10 @@ class Validator {
 		}
 		$n = (int) $bits;
 		if ( self::is_ipv4( $addr ) ) {
-			return $n <= 32;
+			return $n <= 32 && Cidr::is_network( $value );
 		}
 		if ( self::is_ipv6( $addr ) ) {
-			return $n <= 128;
+			return $n <= 128 && Cidr::is_network( $value );
 		}
 		return false;
 	}

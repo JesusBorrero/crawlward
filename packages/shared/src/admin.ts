@@ -388,7 +388,9 @@ export const ADMIN_REQUESTS = {
   "bot-rule": z.strictObject({ action: RuleAction.nullable(), confirm_seo_block }),
   enforcement: z.strictObject({ on: z.boolean(), confirm_seo_block }),
   accept: z.strictObject({ block: z.array(Slug).min(1), confirm_seo_block }),
-  "settings-patch": Settings.partial().refine((s) => Object.keys(s).length > 0, "must change something"),
+  "settings-patch": Settings.partial()
+    .refine((s) => Object.keys(s).length > 0, "must change something")
+    .meta({ minProperties: 1 }),
   onboarding: z.strictObject({ completed: z.boolean() }),
 } as const;
 

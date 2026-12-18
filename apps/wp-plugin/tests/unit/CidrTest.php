@@ -75,4 +75,13 @@ class CidrTest extends TestCase {
 		$this->assertFalse( Cidr::contains( '1.2.3.4', 'nope' ) );
 		$this->assertFalse( Cidr::contains( '1.2.3.4', '1.2.3.4/40' ) );
 	}
+
+	public function test_is_network() {
+		foreach ( array( '10.0.0.0/8', '10.0.0.1/32', '0.0.0.0/0', '2001:db8::/32', '2001:DB8::/32', '::1/128' ) as $ok ) {
+			$this->assertTrue( Cidr::is_network( $ok ), $ok );
+		}
+		foreach ( array( '10.0.0.1/8', '20.15.240.65/28', '2001:db8::1/32', '1.2.3.4/0', 'x', null ) as $bad ) {
+			$this->assertFalse( Cidr::is_network( $bad ), (string) json_encode( $bad ) );
+		}
+	}
 }

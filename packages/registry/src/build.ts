@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { RegistrySchema, type Bot, type Operator, type Registry } from "@crawlward/shared";
+import { BotSchema, RegistrySchema, type Bot, type Operator, type Registry } from "@crawlward/shared";
 import { resolveCollisions } from "./collisions.js";
 import { NoFallbackError, SHRINK_THRESHOLD, decideSource, type SourceResult } from "./guard.js";
 import { mergeRegistry } from "./merge.js";
@@ -62,6 +62,30 @@ async function fetchSource(fetch: FetchLike, source: IpSource): Promise<SourceRe
   }
 }
 
+/**
+ * Each bot gets its ranges from one source only. The published registry does not record which source a range came
+ * from, so a failed source's fallback (the bot's previously published ranges) would otherwise also bring back ranges
+ * another source has since dropped.
+ */
+export function assertOneSourcePerBot(sources: IpSource[]): void {
+  const owner = new Map<string, string>();
+  for (const source of sources) {
+    if ("proxy" in source.target) continue;
+    for (const bot of source.target.bots) {
+      const first = owner.get(bot);
+      if (first !== undefined) throw new Error(`bot ${bot} gets IP ranges from two sources: ${first} and ${source.id}`);
+      owner.set(bot, source.id);
+    }
+  }
+}
+
+const TokenSchema = BotSchema.shape.ua_tokens.element;
+
+/** An upstream name we can publish: a valid robots.txt/User-Agent token that gives a non-empty id. */
+function usableName(key: string): boolean {
+  return TokenSchema.safeParse(key).success && slugify(key) !== "";
+}
+
 function previousRanges(source: IpSource, previous: Registry | undefined): string[] | undefined {
   if (!previous) return undefined;
   if ("proxy" in source.target) return previous.trusted_proxies.cloudflare;
@@ -115,6 +139,7 @@ function report({ warnings, uncurated, generic, collisions, overlaps }: ReportLi
 }
 
 export async function buildRegistry({ fetch, now, previous }: BuildOptions): Promise<BuildResult> {
+  assertOneSourcePerBot(IP_SOURCES);
   const overlay = loadOverlay();
   const warnings: string[] = [];
 
@@ -123,7 +148,11 @@ export async function buildRegistry({ fetch, now, previous }: BuildOptions): Pro
   let fallbackOperators: Operator[] = [];
   const curatedIds = new Set(overlay.bots.map(botIdOf));
   try {
-    const parsed = parseUpstream(await fetchText(fetch, UPSTREAM_URL));
+    const parsed = parseUpstream(await fetchText(fetch, UPSTREAM_URL)).filter((u) => {
+      if (usableName(u.key)) return true;
+      warnings.push(`community list: skipped upstream entry ${JSON.stringify(u.key)} (not a usable name)`);
+      return false;
+    });
     const fresh = new Set(parsed.map((u) => slugify(u.key)).filter((id) => !curatedIds.has(id))).size;
     const before = previous ? previous.bots.filter((b) => !curatedIds.has(b.id)).length : 0;
     if (fresh === 0) throw new Error("returned no uncurated bots");
@@ -148,6 +177,13 @@ export async function buildRegistry({ fetch, now, previous }: BuildOptions): Pro
   }
 
   const merged = mergeRegistry({ upstream, overlay, ranges });
+  if (upstream.length === 0 && previous) {
+    // Without the community list, curated bots that take respects_robots from it keep the published value.
+    const published = new Map(previous.bots.map((b) => [b.id, b.respects_robots]));
+    for (const bot of merged.bots) {
+      if (bot.respects_robots === null && curatedIds.has(bot.id)) bot.respects_robots = published.get(bot.id) ?? null;
+    }
+  }
   const operatorIds = new Set(merged.operators.map((o) => o.id));
   const operators = [...merged.operators, ...fallbackOperators.filter((o) => !operatorIds.has(o.id))].sort((a, b) =>
     a.id < b.id ? -1 : 1,

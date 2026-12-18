@@ -1,4 +1,4 @@
-import { isValidCidr } from "@crawlward/shared";
+import { isValidCidr, normalizeCidr } from "@crawlward/shared";
 
 /** A source responded, but its body is not in the expected format (e.g. an HTML error page). */
 export class SourceFormatError extends Error {
@@ -13,9 +13,10 @@ function parseJson(text: string): unknown {
   }
 }
 
+/** A valid CIDR in canonical form: host bits cleared (vendors sometimes publish `1.2.3.4/24`), IPv6 lower case. */
 function checkCidr(cidr: string): string {
   if (!isValidCidr(cidr)) throw new SourceFormatError(`invalid CIDR "${cidr}"`);
-  return cidr;
+  return normalizeCidr(cidr);
 }
 
 /** Google-style `{ creationTime, prefixes: [{ ipv4Prefix } | { ipv6Prefix }] }` used by most vendors. */

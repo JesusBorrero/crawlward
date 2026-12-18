@@ -93,6 +93,17 @@ class Cidr {
 	}
 
 	/**
+	 * Whether a CIDR has no host bits set ('10.0.0.0/8' yes, '10.0.0.1/8' no).
+	 *
+	 * @param mixed $cidr Candidate.
+	 * @return bool
+	 */
+	public static function is_network( $cidr ) {
+		$parsed = self::parse( $cidr );
+		return null !== $parsed && self::mask( $parsed[0], $parsed[1] ) === $parsed[0];
+	}
+
+	/**
 	 * Clears every bit after the first $bits.
 	 *
 	 * @param string $packed Packed address.

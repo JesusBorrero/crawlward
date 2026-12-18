@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isValidCidr } from "./cidr.js";
+import { isCanonicalCidr, isValidCidr } from "./cidr.js";
 
 export const CATEGORIES = ["training", "ai_search", "user_fetch", "seo_search", "ai_other", "scraper"] as const;
 export const CategorySchema = z.enum(CATEGORIES);
@@ -10,6 +10,7 @@ const CidrSchema = z
   .string()
   .regex(/^[0-9A-Fa-f:.]+\/\d{1,3}$/, "must look like address/prefix")
   .refine(isValidCidr, "must be a valid IPv4 or IPv6 CIDR")
+  .refine((c) => !isValidCidr(c) || isCanonicalCidr(c), "must not have host bits set (use the network address)")
   .meta({
     description:
       "IPv4 or IPv6 CIDR. The pattern checks shape only; octet ranges and prefix length are validated by the TypeScript schema.",
@@ -60,11 +61,12 @@ export const BotSchema = z.strictObject({
 });
 export type Bot = z.infer<typeof BotSchema>;
 
-function duplicates(ids: string[]): string[] {
+/** Positions of ids already seen earlier in the list. */
+function duplicates(ids: string[]): number[] {
   const seen = new Set<string>();
-  const dup = new Set<string>();
-  for (const id of ids) (seen.has(id) ? dup : seen).add(id);
-  return [...dup];
+  const dup: number[] = [];
+  ids.forEach((id, i) => (seen.has(id) ? dup.push(i) : seen.add(id)));
+  return dup;
 }
 
 export const RegistrySchema = z
@@ -77,11 +79,11 @@ export const RegistrySchema = z
     trusted_proxies: z.strictObject({ cloudflare: z.array(CidrSchema) }),
   })
   .superRefine((reg, ctx) => {
-    for (const id of duplicates(reg.operators.map((o) => o.id))) {
-      ctx.addIssue({ code: "custom", path: ["operators"], message: `duplicate operator id "${id}"` });
+    for (const i of duplicates(reg.operators.map((o) => o.id))) {
+      ctx.addIssue({ code: "custom", path: ["operators", i, "id"], message: `duplicate operator id "${reg.operators[i]!.id}"` });
     }
-    for (const id of duplicates(reg.bots.map((b) => b.id))) {
-      ctx.addIssue({ code: "custom", path: ["bots"], message: `duplicate bot id "${id}"` });
+    for (const i of duplicates(reg.bots.map((b) => b.id))) {
+      ctx.addIssue({ code: "custom", path: ["bots", i, "id"], message: `duplicate bot id "${reg.bots[i]!.id}"` });
     }
     const operatorIds = new Set(reg.operators.map((o) => o.id));
     reg.bots.forEach((bot, i) => {

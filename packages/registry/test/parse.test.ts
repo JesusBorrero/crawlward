@@ -114,3 +114,13 @@ describe("slugify", () => {
     ["Claude-Web", "claude-web"],
   ])("%s → %s", (input, expected) => expect(slugify(input)).toBe(expected));
 });
+
+describe("vendor ranges with host bits set", () => {
+  it("are published as their network address", () => {
+    expect(parsePrefixesJson('{"prefixes":[{"ipv4Prefix":"1.2.3.4/24"},{"ipv6Prefix":"2001:DB8::1/32"}]}').cidrs).toEqual([
+      "1.2.3.0/24",
+      "2001:db8::/32",
+    ]);
+    expect(parsePlainCidr("10.1.2.3/8\r\n173.245.48.0/20\n")).toEqual(["10.0.0.0/8", "173.245.48.0/20"]);
+  });
+});
