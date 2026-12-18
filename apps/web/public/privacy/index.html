@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy – Crawlward</title>
+<meta name="description" content="What the Crawlward plugin and its two servers receive and keep, and what this website does not do.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header><div class="wrap"><a class="brand" href="/"><img src="/favicon.svg" alt="">Crawlward</a><nav><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></nav></div></header>
+<main><div class="wrap">
+<h1>Privacy</h1>
+<p class="lead">Crawlward is run by Crawlward. Questions or requests: <a href="mailto:privacy@crawlward.com">privacy@crawlward.com</a>.</p>
+
+<h2>The plugin keeps its data on your site</h2>
+<p>The WordPress plugin stores what it counts (bot visits, the pages they read, visits from AI assistants) in your own site's database. Visitor addresses are cut to their network (the first three parts of an IPv4 address, the first three groups of an IPv6 address) before anything is stored. Counting visitors from AI assistants uses no cookies and no IDs. None of this is sent to us.</p>
+
+<h2>The bot list server: registry.crawlward.com</h2>
+<p>Once a day, unless the site owner switches it off, the plugin downloads the public list of AI bots from <code>registry.crawlward.com</code>. The request carries only a <code>User-Agent</code> naming the plugin and its version, and a tag saying which list the site already has. It carries no site address, settings or visitor data. The server sees the IP address of the website's server, as every server does; we do not store it. The list is served by Cloudflare, whose own logs apply.</p>
+
+<h2>The usage numbers server: ping.crawlward.com</h2>
+<p>Only if the site owner switches on "Send anonymous usage numbers" (it is off by default), the plugin sends a small report to <code>ping.crawlward.com</code> once a week:</p>
+<ul>
+<li>a random number for the site, made on the site and never from its address;</li>
+<li>the versions of Crawlward, WordPress, PHP and the bot list;</li>
+<li>the starting point of the rules, whether they were changed, and whether blocking is on;</li>
+<li>whether bot visits reach the plugin past the page cache;</li>
+<li>a range (not an exact number) of bot visits in the last 7 days.</li>
+</ul>
+<p>Never the site's address, its pages, its visitors or any email address. The server uses the sender's IP address for a moment to limit how often it can send, and does not store it. Reports are kept for two years, then deleted. Switching the setting off deletes the site's random number, so later reports, if switched on again, cannot be linked to earlier ones. The plugin shows the exact report before anything is sent.</p>
+
+<h2>This website</h2>
+<p>This website sets no cookies, runs no scripts and uses no analytics.</p>
+
+<h2>Your rights</h2>
+<p>We keep no data that names a person or a website. If you believe we hold data about you, or want something deleted, write to <a href="mailto:privacy@crawlward.com">privacy@crawlward.com</a>.</p>
+<p class="small">Last changed: December 2026.</p>
+</div></main>
+<footer><div class="wrap"><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="mailto:privacy@crawlward.com">Contact</a><a href="mailto:security@crawlward.com">Report a security problem</a><p>Crawlward is free software under the GPLv2 or later.</p></div></footer>
+</body>
+</html>

@@ -4,9 +4,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    
+    "build": "tsx src/build.ts",
     "test": "vitest run",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "tsx": "^4.23.15"
   }
 }
