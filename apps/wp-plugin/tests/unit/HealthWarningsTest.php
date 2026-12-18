@@ -44,10 +44,12 @@ class HealthWarningsTest extends TestCase {
 			),
 			'spoof_gate' => array( 'companies' => array() ),
 			'registry'   => array(
-				'sync'          => true,
-				'last_sync'     => self::NOW - 60,
-				'last_error'    => null,
-				'install_error' => null,
+				'sync'             => true,
+				'last_sync'        => self::NOW - 60,
+				'last_error'       => null,
+				'install_error'    => null,
+				'signed_build'     => true,
+				'signature_failed' => false,
 			),
 			'system'     => array(
 				'db_expected'  => 3,
@@ -223,6 +225,36 @@ class HealthWarningsTest extends TestCase {
 			'synced 7 days ago'              => array( $registry( array( 'last_sync' => self::NOW - self::WEEK ) ), array() ),
 			'synced more than 7 days ago'    => array( $registry( array( 'last_sync' => self::NOW - self::WEEK - 1 ) ), array( 'registry_stale' ) ),
 			'one failure after a good sync'  => array( $registry( array( 'last_error' => 'x' ) ), array() ),
+			'signature failed'               => array( $registry( array( 'signature_failed' => true ) ), array( 'registry_signature' ) ),
+			'signature failed, also stale'   => array(
+				$registry(
+					array(
+						'signature_failed' => true,
+						'last_sync'        => self::NOW - self::WEEK - 1,
+						'last_error'       => 'Bad signature',
+					)
+				),
+				array( 'registry_signature' ),
+			),
+			'signature failed, sync off'     => array(
+				$registry(
+					array(
+						'signature_failed' => true,
+						'sync'             => false,
+					)
+				),
+				array(),
+			),
+			'build without keys, stale'      => array(
+				$registry(
+					array(
+						'signed_build' => false,
+						'last_sync'    => null,
+						'last_error'   => 'x',
+					)
+				),
+				array(),
+			),
 			'never synced, no error'         => array( $registry( array( 'last_sync' => null ) ), array() ),
 			'never synced, failed'           => array(
 				$registry(

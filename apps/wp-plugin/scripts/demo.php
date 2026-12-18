@@ -33,10 +33,10 @@ if ( ! in_array( $scenario, array( 'busy', 'blocking', 'new', 'first-week', 'pro
 	WP_CLI::error( 'Unknown scenario.' );
 }
 
-$now    = time();
-$tz     = wp_timezone();
-$today  = Days::today( $now, $tz );
-$tables = Schema::table_names( $wpdb->prefix );
+$now      = time();
+$tz       = wp_timezone();
+$today    = Days::today( $now, $tz );
+$tables   = Schema::table_names( $wpdb->prefix );
 $index    = Index::read();
 $defaults = Options::merge_settings( null );
 
@@ -112,7 +112,7 @@ $fakes      = $first_week ? array( 'googlebot' => 6 ) : array(
 if ( 'problems' === $scenario ) {
 	$fakes = array( 'googlebot' => 400 ); // Enough in the last days to look like a wrong address, not like fakes.
 }
-$visitors   = $first_week
+$visitors = $first_week
 	? array(
 		'openai'     => 2,
 		'perplexity' => 3,
@@ -126,16 +126,16 @@ $visitors   = $first_week
 	);
 // Share of the reads, or of the visitors, each page gets.
 $pages = array(
-	'/'                                         => 18,
-	'/guides/sourdough-for-beginners/'          => 22,
-	'/guides/how-to-feed-a-starter/'            => 15,
-	'/recipes/rye-bread/'                       => 12,
-	'/recipes/focaccia/'                        => 9,
+	'/'                                            => 18,
+	'/guides/sourdough-for-beginners/'             => 22,
+	'/guides/how-to-feed-a-starter/'               => 15,
+	'/recipes/rye-bread/'                          => 12,
+	'/recipes/focaccia/'                           => 9,
 	'/recipes/' . rawurlencode( 'крендель' ) . '/' => 6,
-	'/shop/?p=42'                               => 5,
-	'/about/'                                   => 4,
+	'/shop/?p=42'                                  => 5,
+	'/about/'                                      => 4,
 	'/archive/' . str_repeat( 'a-very-long-address-', 19 ) . 'end/' => 3,
-	''                                          => 2,
+	''                                             => 2,
 );
 
 /**
@@ -191,7 +191,7 @@ if ( 'blocking' === $scenario ) {
 		}
 	}
 }
-$problems      = 'problems' === $scenario;
+$problems = 'problems' === $scenario;
 // Rules on since before last week began, whatever the weekday: the email about last week must see them on every day.
 $blocked_since = min( Days::add( $today, -9 ), Days::add( Week::last( $now, $tz )['from'], -1 ) );
 
@@ -302,9 +302,10 @@ if ( $problems ) {
 	$settings = array( 'llms_txt' => true );
 	update_option( Options::POLICY, array( 'schema_version' => 1 ) );
 	set_transient( Store::FAILED_TRANSIENT, 'Bundled registry file does not match its checksum.', DAY_IN_SECONDS );
-	$meta['last_sync']    = $now - 12 * DAY_IN_SECONDS;
-	$meta['last_attempt'] = $now - DAY_IN_SECONDS;
-	$meta['last_error']   = 'HTTP 404';
+	$meta['last_sync']        = $now - 12 * DAY_IN_SECONDS;
+	$meta['last_attempt']     = $now - DAY_IN_SECONDS;
+	$meta['last_error']       = 'Bad signature';
+	$meta['signature_failed'] = true; // Shows in any build; "not updated for a while" needs a signing key.
 	update_option( Options::REGISTRY_META, $meta, false );
 }
 update_option( Options::SETTINGS, array_merge( $defaults, $settings ) );

@@ -17,6 +17,7 @@ use Crawlward\Policy\Evaluator;
 use Crawlward\Policy\Policy;
 use Crawlward\Referrals\Check;
 use Crawlward\Registry\Index;
+use Crawlward\Registry\Keys;
 use Crawlward\Registry\Store;
 use Crawlward\Rest\Catalog;
 use Crawlward\Rest\Input;
@@ -195,13 +196,15 @@ class Status {
 			return isset( $stored[ $key ] ) ? Options::time( $stored[ $key ] ) : null;
 		};
 		return array(
-			'version'       => $text( 'version' ),
-			'source'        => in_array( $text( 'source' ), array( 'bundled', 'downloaded' ), true ) ? $text( 'source' ) : null,
-			'sync'          => $sync,
-			'last_sync'     => $time( 'last_sync' ),
-			'last_attempt'  => $time( 'last_attempt' ),
-			'last_error'    => $text( 'last_error' ),
-			'install_error' => false === $failed ? null : (string) $failed,
+			'version'          => $text( 'version' ),
+			'source'           => in_array( $text( 'source' ), array( 'bundled', 'downloaded' ), true ) ? $text( 'source' ) : null,
+			'sync'             => $sync,
+			'last_sync'        => $time( 'last_sync' ),
+			'last_attempt'     => $time( 'last_attempt' ),
+			'last_error'       => $text( 'last_error' ),
+			'install_error'    => false === $failed ? null : (string) $failed,
+			'signed_build'     => array() !== Keys::trusted(), // False: this build downloads nothing (no signing key yet).
+			'signature_failed' => isset( $stored['signature_failed'] ) && true === $stored['signature_failed'],
 		);
 	}
 }

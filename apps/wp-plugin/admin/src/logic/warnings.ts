@@ -154,6 +154,11 @@ const WARNING: Record<AdminWarning["code"], (data: Record<string, unknown>) => W
     text: sentences(__("New bots are missed.", "crawlward"), reason(data.error)),
     fix: checkNow("registry"),
   }),
+  registry_signature: () => ({
+    title: __("The latest bot list failed its signature check", "crawlward"),
+    text: __("Crawlward kept the list it had. This can mean the download was tampered with. We try again by ourselves.", "crawlward"),
+    fix: null,
+  }),
   database: () => ({
     title: __("Visit data could not be read", "crawlward"),
     text: __("Deactivate and activate Crawlward; your data is kept. If it stays, ask your host.", "crawlward"),

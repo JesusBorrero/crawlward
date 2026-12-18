@@ -222,6 +222,26 @@ class RestHealthTest extends RestCase {
 		delete_option( Sync::LOCK );
 	}
 
+	public function test_signature_state_in_health() {
+		$registry = $this->ok( 'health', $this->get( '/health' ) )['registry'];
+		$this->assertFalse( $registry['signed_build'] );
+		$this->assertFalse( $registry['signature_failed'] );
+		update_option(
+			Options::REGISTRY_META,
+			array(
+				'last_error'       => 'Bad signature',
+				'signature_failed' => true,
+			)
+		);
+		Keys::$override = array( self::KEY );
+		$data           = $this->ok( 'health', $this->get( '/health' ) );
+		$this->assertTrue( $data['registry']['signed_build'] );
+		$this->assertTrue( $data['registry']['signature_failed'] );
+		$this->assertContains( 'registry_signature', self::codes( $data ) );
+		update_option( Options::REGISTRY_META, array( 'signature_failed' => 'yes' ) ); // Old or damaged meta.
+		$this->assertFalse( $this->ok( 'health', $this->get( '/health' ) )['registry']['signature_failed'] );
+	}
+
 	public function test_registry_check_in_a_build_without_keys() {
 		$this->assertSame( 'unsigned_build', $this->check( 'registry' )[0] );
 	}

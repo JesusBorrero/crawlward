@@ -20,6 +20,13 @@ it.each(WARNING_CODES)("%s has words, without our internal ones", (code) => {
   expect(`${title} ${text} ${fix?.label ?? ""}`).not.toMatch(/operator|spoof|enforce|override|registry|rollup|user agent|undefined|null|%/i);
 });
 
+it("bot list: a failed signature check", () => {
+  const { title, text, fix } = warningText(warn("registry_signature"));
+  expect(title).toBe("The latest bot list failed its signature check");
+  expect(text).toBe("Crawlward kept the list it had. This can mean the download was tampered with. We try again by ourselves.");
+  expect(fix).toBeNull();
+});
+
 it("cache plugin: server rules waiting for an admin page", () => {
   const waiting = warningText(warn("cache_plugin", { plugins: [], pending: [{ id: "wp-rocket", name: "WP Rocket" }] }));
   expect(waiting.title).toBe("WP Rocket needs one more step");

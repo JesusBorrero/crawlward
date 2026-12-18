@@ -65,6 +65,7 @@ it("one check at a time per part, the others stay usable", async () => {
 it.each([
   ["disabled", "switched off in Settings"],
   ["busy", "still running"],
+  ["unsigned_build", "cannot download bot list updates"],
   ["registry_missing", "the list of AI bots is missing"],
   ["failed", "did not work"],
   ["not_modified", "Checked."],
@@ -179,6 +180,15 @@ it("parts that could not be read say so, the others are still shown", async () =
   });
   for (const name of ["Counting visitors", "Visitor addresses", "Fake bots"]) expect(part(name)).toHaveTextContent("could not be read");
   expect(part("Bot list")).toHaveTextContent("2026.12.11-1");
+});
+
+it("bot list: a build without signing keys says it cannot download updates", async () => {
+  await show((h) => {
+    well(h);
+    h.registry.signed_build = false;
+  });
+  expect(part("Bot list")).toHaveTextContent("This build cannot download bot list updates. The list that came with the plugin is used.");
+  expect(part("Bot list")).not.toHaveTextContent("No update downloaded yet");
 });
 
 it("fake bots: active or waiting, per company", async () => {

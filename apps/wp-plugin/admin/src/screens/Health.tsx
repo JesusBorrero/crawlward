@@ -162,7 +162,7 @@ function Fakes({ health: { spoof_gate } }: { health: HealthResponse }) {
 }
 
 function BotList({ health: { registry }, onChange }: SectionProps) {
-  const { version, sync, last_sync, last_error, install_error } = registry;
+  const { version, sync, last_sync, last_error, install_error, signed_build } = registry;
   const error = install_error ?? last_error;
   return (
     <HealthSection
@@ -177,7 +177,9 @@ function BotList({ health: { registry }, onChange }: SectionProps) {
       onChange={onChange}
     >
       <p>
-        {sync ? (
+        {!signed_build ? (
+          __("This build cannot download bot list updates. The list that came with the plugin is used.", "crawlward")
+        ) : sync ? (
           last_sync === null ? (
             __("No update downloaded yet. The list that came with the plugin is used.", "crawlward")
           ) : (

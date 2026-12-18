@@ -72,12 +72,18 @@ class EmailWordsTest extends WP_UnitTestCase {
 		$this->assertSame( "Open any page of your site's admin to finish setting it up.", $problem['text'] );
 	}
 
+	public function test_signature_failure_is_worded() {
+		$problem = self::problem( 'registry_signature' );
+		$this->assertSame( 'The latest bot list failed its signature check', $problem['title'] );
+		$this->assertSame( 'The old one is still used.', $problem['text'] );
+	}
+
 	public function test_same_order_as_the_overview() {
 		$screens = file_get_contents( CRAWLWARD_DIR . 'admin/src/logic/warnings.ts' );
 		$this->assertSame( 1, preg_match( '/const FIRST: [^=]+= \[([^\]]+)\]/', $screens, $m ) );
 		$this->assertSame( json_decode( "[{$m[1]}]" ), Words::ORDER );
 		$all = array_column( Words::problems( array_map( array( __CLASS__, 'warning' ), self::codes() ) ), 'code' );
-		$this->assertSame( array_merge( Words::ORDER, array( 'cache_plugin', 'robots_file', 'robots_not_root', 'registry_install', 'registry_stale' ) ), $all );
+		$this->assertSame( array_merge( Words::ORDER, array( 'cache_plugin', 'robots_file', 'robots_not_root', 'registry_install', 'registry_stale', 'registry_signature' ) ), $all );
 	}
 
 	public function test_advice_depends_on_the_cause() {

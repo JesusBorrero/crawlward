@@ -143,6 +143,8 @@ class Words {
 				);
 			case 'registry_install':
 				return array( __( 'The bot list could not be installed', 'crawlward' ), __( 'An older list is used.', 'crawlward' ), $health, 'health' );
+			case 'registry_signature':
+				return array( __( 'The latest bot list failed its signature check', 'crawlward' ), __( 'The old one is still used.', 'crawlward' ), $health, 'health' );
 			case 'registry_stale':
 				return array( __( 'The bot list has not been updated for a while', 'crawlward' ), __( 'New bots are missed.', 'crawlward' ), $health, 'health' );
 			default:

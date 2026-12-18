@@ -106,6 +106,7 @@ export const WARNING_CODES = [
   "registry_install",
   "registry_missing",
   "registry_stale",
+  "registry_signature",
   "database",
   "cron",
 ] as const;
@@ -233,6 +234,10 @@ const Health = z.strictObject({
     last_attempt: Time.nullable(),
     last_error: z.string().nullable(),
     install_error: z.string().nullable(),
+    /** False: this build has no signing key, so it downloads no bot list update. */
+    signed_build: z.boolean(),
+    /** The latest download was refused because its signature was missing or wrong. */
+    signature_failed: z.boolean(),
   }),
   system: z.strictObject({ db_expected: Count, db_installed: Count, updated_at: Time.nullable() }),
 });

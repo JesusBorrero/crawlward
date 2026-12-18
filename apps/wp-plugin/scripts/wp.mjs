@@ -190,7 +190,7 @@ function demoCheck() {
     check(ask("overview").totals.ai_read === 212, "first-week: not 212 pages read");
     demo("problems");
     const problems = ask("health").warnings.map((w) => w.code);
-    for (const code of ["cache_cached", "counting_broken", "proxy", "only_fakes", "policy_invalid", "llms", "registry_install", "registry_stale", "cron"]) {
+    for (const code of ["cache_cached", "counting_broken", "proxy", "only_fakes", "policy_invalid", "llms", "registry_install", "registry_signature", "cron"]) {
       check(problems.includes(code), `problems: no ${code}, only ${problems}`);
     }
     const trouble = email().text;

@@ -36,7 +36,7 @@ const health = {
   robots: { mode: "virtual", conflicts: [robotsConflict] },
   ip: { trusted_header: null, visits: { total: 10, behind_proxy: 9 }, headers_present: ["X-Forwarded-For"], suggested_header: "X-Forwarded-For" },
   spoof_gate: { on: true, companies: [{ operator_id: "openai", name: "OpenAI", state: "active", last_verified: 1765512000, fake: 2 }] },
-  registry: { version: "2026.12.11-1", source: "bundled", sync: true, last_sync: null, last_attempt: null, last_error: null, install_error: null },
+  registry: { version: "2026.12.11-1", source: "bundled", sync: true, last_sync: null, last_attempt: null, last_error: null, install_error: null, signed_build: true, signature_failed: false },
   system: { db_expected: 3, db_installed: 3, updated_at: 1765512000 },
 };
 
