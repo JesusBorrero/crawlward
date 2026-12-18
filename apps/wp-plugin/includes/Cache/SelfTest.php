@@ -198,9 +198,29 @@ class SelfTest {
 			)
 		);
 		if ( array() !== $posts ) {
-			$urls[] = get_permalink( $posts[0] );
+			$link = get_permalink( $posts[0] );
+			// Filters can point a post elsewhere; the request skips certificate checks, so it goes to this site only.
+			if ( is_string( $link ) && self::origin( $link ) === self::origin( $urls[0] ) && null !== self::origin( $link ) ) {
+				$urls[] = $link;
+			}
 		}
 		return $urls;
+	}
+
+	/**
+	 * Scheme, host and port of a URL ("https://example.com:443"), or null for anything but http(s).
+	 *
+	 * @param string $url URL.
+	 * @return string|null
+	 */
+	private static function origin( $url ) {
+		$parts  = wp_parse_url( $url );
+		$scheme = isset( $parts['scheme'] ) ? strtolower( $parts['scheme'] ) : '';
+		if ( ! in_array( $scheme, array( 'http', 'https' ), true ) || empty( $parts['host'] ) ) {
+			return null;
+		}
+		$port = isset( $parts['port'] ) ? (int) $parts['port'] : ( 'https' === $scheme ? 443 : 80 );
+		return $scheme . '://' . strtolower( $parts['host'] ) . ':' . $port;
 	}
 
 	/**

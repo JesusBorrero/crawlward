@@ -122,6 +122,32 @@ class SelfTestRunTest extends WP_UnitTestCase {
 		$this->assertSame( get_permalink( $newest ), SelfTest::run()['pages'][1]['url'] );
 	}
 
+	public function test_post_on_another_host_is_not_requested() {
+		self::factory()->post->create();
+		$this->site( self::live() );
+		foreach ( array( 'https://example.org/x', 'http://169.254.169.254/latest/', '//example.org/x', 'ftp://' . wp_parse_url( home_url(), PHP_URL_HOST ) . '/x' ) as $outside ) {
+			$link = function () use ( $outside ) {
+				return $outside;
+			};
+			add_filter( 'post_link', $link );
+			$this->requests = array();
+			$this->assertCount( 1, SelfTest::run()['pages'], $outside );
+			$this->assertSame( array( home_url( '/' ), home_url( '/' ) ), array_column( $this->requests, 0 ), $outside );
+			remove_filter( 'post_link', $link );
+		}
+	}
+
+	public function test_post_on_the_site_with_another_port_is_not_requested() {
+		self::factory()->post->create();
+		$link = function ( $url ) {
+			$parts = wp_parse_url( $url );
+			return $parts['scheme'] . '://' . $parts['host'] . ':8443' . ( isset( $parts['path'] ) ? $parts['path'] : '/' );
+		};
+		add_filter( 'post_link', $link );
+		$this->site( self::live() );
+		$this->assertCount( 1, SelfTest::run()['pages'] );
+	}
+
 	public function test_error_and_redirect() {
 		$this->site(
 			function ( $n ) {
