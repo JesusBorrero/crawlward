@@ -13,6 +13,7 @@
     "test:php": "node scripts/php.mjs unit",
     "lint:php": "node scripts/php.mjs lint",
     "test:php:wp": "node scripts/wp.mjs integration",
+    "test:php:wp:oldest": "node scripts/wp.mjs integration-oldest",
     "test:ui": "node scripts/wp.mjs ui",
     "wp-env": "wp-env",
     "demo": "node scripts/demo.mjs",

@@ -1,4 +1,4 @@
-// WordPress integration checks in @wordpress/env. Usage: node scripts/wp.mjs integration|schemas|admin|referrals|demo|cache|ui [newest|oldest]|release
+// WordPress integration checks in @wordpress/env. Usage: node scripts/wp.mjs integration|integration-oldest|schemas|admin|referrals|demo|cache|ui [newest|oldest]|release
 import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, readFileSync, rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -315,6 +315,27 @@ async function integration() {
   return data !== 0 ? data : cacheE2e();
 }
 
+const OLDEST_TESTS = ".wp-env.oldest-tests.json";
+
+/** The WordPress tests again, single site, on the oldest WordPress and PHP we support (CI runs the same pair). */
+function integrationOldest() {
+  const schemas = copySchemas();
+  if (schemas !== 0) return schemas;
+  if (!existsSync(`${PLUGIN_DIR}vendor/autoload.php`)) {
+    const c = run("node", ["scripts/php.mjs", "composer"]).code;
+    if (c !== 0) return c;
+  }
+  const option = `--config=${OLDEST_TESTS}`;
+  try {
+    const started = wpEnv("start", option);
+    if (started.code !== 0) return started.code;
+    const phpunit = ["vendor/bin/phpunit", "-c", "phpunit-integration.xml.dist", "--colors=never"];
+    return wpEnv("run", option, "tests-cli", `--env-cwd=wp-content/plugins/${SLUG}`, ...phpunit).code;
+  } finally {
+    wpEnv("stop", option);
+  }
+}
+
 /** The sites the browser tests run on: the newest WordPress, and the oldest one we support with the oldest PHP. */
 const SITES = {
   newest: { url: "http://localhost:8888" },
@@ -405,7 +426,7 @@ async function release() {
   }
 }
 
-const tasks = { release, integration, schemas: copySchemas, admin: adminE2e, referrals: referralsE2e, demo: demoCheck, cache: cacheE2e, ui };
+const tasks = { release, integration, "integration-oldest": integrationOldest, schemas: copySchemas, admin: adminE2e, referrals: referralsE2e, demo: demoCheck, cache: cacheE2e, ui };
 const task = tasks[process.argv[2]];
 if (!task) {
   console.error(`usage: node scripts/wp.mjs <${Object.keys(tasks).join("|")}>`);

@@ -9,6 +9,7 @@ const STEPS = [
   ["test:php", ["test:php"]],
   ["build", ["build"]],
   ["test:php:wp", ["test:php:wp"]],
+  ["test:php:wp:oldest", ["test:php:wp:oldest"]],
   ["test:ui", ["test:ui"]],
   ["release", ["--filter", "@crawlward/wp-plugin", "release"]],
 ];

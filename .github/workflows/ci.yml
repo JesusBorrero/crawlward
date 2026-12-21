@@ -62,6 +62,7 @@ jobs:
   php-integration:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false # A failure on one WordPress must not hide the result on the other.
       matrix:
         include:
           - { core: "", php: "8.3" }
@@ -92,6 +93,7 @@ jobs:
   browser:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         site: [newest, oldest]
     steps:
