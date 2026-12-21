@@ -38,6 +38,7 @@ class BeaconTest extends WP_UnitTestCase {
 
 	public function test_printed_in_footer() {
 		remove_action( 'wp_footer', 'the_block_template_skip_link' ); // Deprecated core callback; would fail the test.
+		wp_styles(); // Exists on every real page; WordPress 6.4 reads it in the footer.
 		ob_start();
 		do_action( 'wp_footer' );
 		$this->assertSame( 1, substr_count( ob_get_clean(), Beacon::ID ) );

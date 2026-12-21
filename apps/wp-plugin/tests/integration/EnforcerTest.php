@@ -142,6 +142,7 @@ class EnforcerTest extends WP_UnitTestCase {
 		$this->assertSame( 'blocked', $headers['X-Crawlward'] );
 		$this->assertSame( 'noindex', $headers['X-Robots-Tag'] );
 		$this->assertStringContainsString( 'no-store', $headers['Cache-Control'] );
+		$this->assertStringContainsString( 'private', $headers['Cache-Control'] );
 		$this->assertStringStartsWith( "403 Forbidden\n\nBlocked by Crawlward on ", $this->response['body'] );
 		$this->assertStringContainsString( 'AI training crawlers', $this->response['body'] );
 		$this->assertStringContainsString( 'Questions: ' . home_url( '/' ), $this->response['body'] );

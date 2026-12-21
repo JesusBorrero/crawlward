@@ -62,9 +62,11 @@ class Enforcer {
 		$headers = array_merge(
 			wp_get_nocache_headers(),
 			array(
-				'Content-Type' => 'text/plain; charset=utf-8',
-				'X-Crawlward'  => 'blocked',
-				'X-Robots-Tag' => 'noindex',
+				// WordPress 6.4 leaves out no-store and private; no cache may keep a 403 and show it to people.
+				'Cache-Control' => 'no-cache, must-revalidate, max-age=0, no-store, private',
+				'Content-Type'  => 'text/plain; charset=utf-8',
+				'X-Crawlward'   => 'blocked',
+				'X-Robots-Tag'  => 'noindex',
 			)
 		);
 		$send    = null === self::$responder ? array( __CLASS__, 'respond' ) : self::$responder;

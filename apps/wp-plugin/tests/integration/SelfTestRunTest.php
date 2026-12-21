@@ -35,7 +35,8 @@ class SelfTestRunTest extends WP_UnitTestCase {
 		add_filter(
 			'pre_http_request',
 			function ( $pre, $args, $url ) use ( $answer ) {
-				$echo             = SelfTest::echo_value( array( 'HTTP_X_CRAWLWARD_PROBE' => $args['headers'][ SelfTest::PROBE_HEADER ] ) );
+				$probe            = isset( $args['headers'][ SelfTest::PROBE_HEADER ] ) ? $args['headers'][ SelfTest::PROBE_HEADER ] : '';
+				$echo             = SelfTest::echo_value( array( 'HTTP_X_CRAWLWARD_PROBE' => $probe ) );
 				$this->requests[] = array( $url, $args );
 				return $answer( count( $this->requests ), self::http( 200, null === $echo ? array() : array( 'x-crawlward' => $echo ) ) );
 			},
@@ -268,6 +269,8 @@ class SelfTestRunTest extends WP_UnitTestCase {
 	}
 
 	public function test_both_cron_hooks_run_it() {
+		// The weekly hook also runs the referral check, which asks the site too; this test counts the self-test alone.
+		update_option( Options::SETTINGS, array_merge( Options::settings(), array( 'referral_tracking' => false ) ) );
 		$this->site( self::live() );
 		do_action( SelfTest::HOOK );
 		$this->assertCount( 2, $this->requests );

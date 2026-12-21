@@ -62,6 +62,8 @@ class Mailer {
 	 * @return string
 	 */
 	private static function reason( $reason ) {
-		return mb_substr( wp_check_invalid_utf8( sanitize_text_field( wp_check_invalid_utf8( (string) $reason, true ) ), true ), 0, self::REASON, 'UTF-8' );
+		// Broken bytes become U+FFFD: asked to strip them, WordPress 6.4 turns the whole text into ''.
+		$valid = htmlspecialchars_decode( htmlspecialchars( (string) $reason, ENT_NOQUOTES | ENT_SUBSTITUTE, 'UTF-8' ), ENT_NOQUOTES );
+		return mb_substr( sanitize_text_field( $valid ), 0, self::REASON, 'UTF-8' );
 	}
 }

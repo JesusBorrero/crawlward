@@ -71,7 +71,7 @@ class LlmsCheckTest extends WP_UnitTestCase {
 		);
 		$this->assertSame( $result, get_option( Check::OPTION ) );
 		global $wpdb;
-		$this->assertSame( 'off', $wpdb->get_var( $wpdb->prepare( "SELECT autoload FROM {$wpdb->options} WHERE option_name = %s", Check::OPTION ) ) );
+		$this->assertContains( $wpdb->get_var( $wpdb->prepare( "SELECT autoload FROM {$wpdb->options} WHERE option_name = %s", Check::OPTION ) ), array( 'no', 'off' ) );
 	}
 
 	public function test_other_missing_error() {
