@@ -228,6 +228,10 @@ async function cacheE2e() {
   };
   const twice = async (...args) => [await visit(...args), await visit(...args)];
   const none = (visits) => visits.every((v) => !v.cached);
+  // WP-CLI writes wp-cache-config.php, but only its own (disabled) opcache is told. The web server rereads the file
+  // once its copy is opcache.revalidate_freq (2 s in the WordPress image) old. On a site the admin screen does the
+  // writing, in the web server itself, so this wait exists only here.
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 2500));
 
   try {
     check(wpCli(["plugin", "install", WPSC, `--version=${WPSC_VERSION}`, "--force", "--activate"]).code === 0, "install WP Super Cache");
@@ -242,6 +246,7 @@ async function cacheE2e() {
     check(step("events") === before, "switch off: cached visits cannot be logged");
 
     check(step("on")?.added?.includes("GPTBot"), "switch on: WP Super Cache was not configured");
+    await settle();
     check(none(await twice(GPTBOT)), "switch on: GPTBot got a cached page");
     check(step("events") === before + 2, "switch on: both GPTBot visits should be logged");
     check((await visit(BROWSER)).cached, "switch on: visitors lost the cache");
@@ -255,6 +260,7 @@ async function cacheE2e() {
 
     step("off");
     check(step("config") === untouched, "switch off: wp-cache-config.php is not as it was");
+    await settle();
     await visit(BROWSER);
     before = step("events");
     check((await twice(GPTBOT)).every((v) => v.cached) && step("events") === before, "switch off again: a bot should get the cached page");
