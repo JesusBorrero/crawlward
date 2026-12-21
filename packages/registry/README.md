@@ -2,7 +2,6 @@
 
 Builds `registry.json` (+ `registry.json.sha256`, `report.md`): every AI bot Crawlward knows,
 its operator, category, robots.txt names, User-Agent tokens and verified IP ranges.
-Design: [`docs/superpowers/specs/2026-12-11-t02-registry-pipeline-design.md`](../../docs/superpowers/specs/2026-12-11-t02-registry-pipeline-design.md).
 
 ## Build
 

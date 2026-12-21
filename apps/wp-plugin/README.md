@@ -1,7 +1,6 @@
 # Crawlward WordPress plugin
 
 PHP 7.4+, WordPress 6.4+, single site. No runtime dependencies: `composer.json` holds dev tooling only.
-Design: [`docs/superpowers/specs/2026-12-11-t03-plugin-skeleton-design.md`](../../docs/superpowers/specs/2026-12-11-t03-plugin-skeleton-design.md).
 
 ## Layout
 
@@ -14,11 +13,10 @@ Design: [`docs/superpowers/specs/2026-12-11-t03-plugin-skeleton-design.md`](../.
 - `includes/Registry`: compiles the registry into options (`crawlward_matcher` autoloaded, `crawlward_registry_index`,
   `crawlward_ranges_{bot}`), installed on activation, plugin update and admin loads — never during a visitor's request.
   A human request reads only `crawlward_matcher` (no query) and runs one regex; the result is in `Request::classification()`.
-  Design: [`T04`](../../docs/superpowers/specs/2026-12-12-t04-detection-verification-design.md).
 
 - `includes/Rest`: admin API under `/wp-json/crawlward/v1/`, administrators only. Bodies are described once, in
   `packages/shared/src/admin.ts`; the WordPress tests check real answers against those schemas. Rules change only through
-  `Policy\Writer`. Design: [`T11`](../../docs/superpowers/specs/2026-12-16-t11-admin-rest-api-design.md).
+  `Policy\Writer`.
 
   | Route | Methods |
   |---|---|
@@ -34,7 +32,6 @@ Design: [`docs/superpowers/specs/2026-12-11-t03-plugin-skeleton-design.md`](../.
 ## Admin screens
 TypeScript and React in `admin/src`, built by `pnpm --filter @crawlward/wp-plugin build` into `build/` (git-ignored; `start` rebuilds on
 every change). The page uses the React and the components of the WordPress it runs on (6.4 and newer).
-Design: [`T12`](../../docs/superpowers/specs/2026-12-16-t12-admin-ui-design.md).
 
 - `src/app`: the frame: address, loading, changes with their questions, messages. `src/screens`: one file per tab, and setup.
 - `src/parts`: pieces of screens. `src/logic`: pure decisions (headline, rules form, warnings). `src/words.ts`: the words for every code

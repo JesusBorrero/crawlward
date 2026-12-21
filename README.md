@@ -2,8 +2,6 @@
 
 See which AI companies read your site, which ones send readers back, and decide who gets in.
 
-- Spec: [docs/SPEC-v2.md](docs/SPEC-v2.md) · Tickets: [docs/tickets](docs/tickets/README.md)
-
 ## Development
 
 Requires Node 24+ and Docker (for the WordPress test environment). pnpm comes through corepack:

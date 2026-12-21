@@ -22,3 +22,7 @@ apps/wp-plugin/pot-js/
 apps/wp-plugin/languages/.crawlward.check.pot
 apps/wp-plugin/dist/
 apps/web/dist/
+
+# Private planning notes: a separate repository kept on the owner's computer, never published here.
+/docs/
+/CLAUDE.md
