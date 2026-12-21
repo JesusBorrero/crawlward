@@ -223,7 +223,8 @@ class RestHealthTest extends RestCase {
 	}
 
 	public function test_signature_state_in_health() {
-		$registry = $this->ok( 'health', $this->get( '/health' ) )['registry'];
+		Keys::$override = array(); // A build without keys first.
+		$registry       = $this->ok( 'health', $this->get( '/health' ) )['registry'];
 		$this->assertFalse( $registry['signed_build'] );
 		$this->assertFalse( $registry['signature_failed'] );
 		update_option(
@@ -243,6 +244,7 @@ class RestHealthTest extends RestCase {
 	}
 
 	public function test_registry_check_in_a_build_without_keys() {
+		Keys::$override = array();
 		$this->assertSame( 'unsigned_build', $this->check( 'registry' )[0] );
 	}
 

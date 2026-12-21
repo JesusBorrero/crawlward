@@ -20,7 +20,7 @@ class Keys {
 	 * Raw 32-byte public keys, base64. Set at release (packages/registry keygen prints the line). Keep the old key next
 	 * to a new one for a release or two when changing it.
 	 */
-	const TRUSTED = array();
+	const TRUSTED = array( '1WJJnZucVkG3i3hL3TOxsc511yJydAriqCaFq62CYIY=' );
 
 	/**
 	 * Tests only: replaces TRUSTED.

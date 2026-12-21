@@ -24,9 +24,17 @@ class RegistryKeysTest extends TestCase {
 		return base64_encode( sodium_crypto_sign_detached( $body, $secret ) );
 	}
 
-	public function test_ships_without_keys() {
-		$this->assertSame( array(), Keys::TRUSTED );
-		$this->assertSame( array(), Keys::trusted() );
+	public function test_ships_the_owners_key() {
+		$this->assertSame( array( '1WJJnZucVkG3i3hL3TOxsc511yJydAriqCaFq62CYIY=' ), Keys::TRUSTED ); // Made 2026-12-21.
+		$this->assertSame( Keys::TRUSTED, Keys::trusted() );
+	}
+
+	public function test_every_shipped_key_is_a_public_key() {
+		// A mistyped key would not fail loudly: it is skipped, and with no other key no list update ever installs.
+		$this->assertNotEmpty( Keys::TRUSTED );
+		foreach ( Keys::TRUSTED as $key ) {
+			$this->assertSame( 32, strlen( (string) base64_decode( $key, true ) ), $key ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- key encoding.
+		}
 	}
 
 	public function test_good_signature() {
@@ -59,6 +67,6 @@ class RegistryKeysTest extends TestCase {
 		Keys::$override = array( 'x' );
 		$this->assertSame( array( 'x' ), Keys::trusted() );
 		Keys::$override = null;
-		$this->assertSame( array(), Keys::trusted() );
+		$this->assertSame( Keys::TRUSTED, Keys::trusted() );
 	}
 }
