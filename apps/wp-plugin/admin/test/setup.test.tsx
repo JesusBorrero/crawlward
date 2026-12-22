@@ -72,7 +72,7 @@ it("tests by itself, once, and does not make anyone wait", async () => {
   const slow = deferred<ReturnType<typeof answer>>();
   check.mockReturnValue(slow.promise);
   const { user } = await show();
-  expect(check).toHaveBeenCalledWith("cache");
+  await waitFor(() => expect(check).toHaveBeenCalledWith("cache")); // It starts just after the screen appears.
   expect(screen.getByText(/up to half a minute/)).toBeInTheDocument();
   await toRules(user);
   await press(user, "Back");
