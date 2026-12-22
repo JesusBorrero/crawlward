@@ -48,6 +48,8 @@ async function screens(browser) {
   const page = await context.newPage();
   // wp-env's own account of the local test site.
   await page.goto("/wp-login.php");
+  // wp-login.php moves the cursor to the username 200 ms after it loads: typing before that can fill the wrong box.
+  await page.waitForFunction(() => document.activeElement?.id === "user_login");
   await page.locator("#user_login").fill("admin");
   await page.locator("#user_pass").fill("password");
   await page.locator("#wp-submit").click();

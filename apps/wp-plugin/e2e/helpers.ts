@@ -22,6 +22,8 @@ export const demo = (scenario: string) => write(scenario, process.env.CRAWLWARD_
 /** Signs in with wp-env's own account of the local test site. */
 export async function login(page: Page) {
   await page.goto("/wp-login.php");
+  // wp-login.php moves the cursor to the username 200 ms after it loads: typing before that can fill the wrong box.
+  await expect(page.locator("#user_login")).toBeFocused();
   await page.locator("#user_login").fill("admin");
   await page.locator("#user_pass").fill("password");
   await page.locator("#wp-submit").click();
