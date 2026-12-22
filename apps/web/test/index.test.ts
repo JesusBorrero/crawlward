@@ -57,6 +57,12 @@ describe("site checks", () => {
     for (const fact of ["registry.crawlward.com", "ping.crawlward.com", "User-Agent", "two years", "no cookies"]) expect(privacy).toContain(fact);
   });
 
+  it("the privacy page says who is responsible, why data is used, who else handles it, and what people can ask for", () => {
+    const privacy = readFileSync(join(PUBLIC, "privacy", "index.html"), "utf8");
+    expect(privacy).not.toContain("run by Crawlward");
+    for (const fact of ["Jesús Borrero", "Spain", "legitimate interest", "consent", "Data Privacy Framework", "object", "Agencia Española de Protección de Datos"]) expect(privacy).toContain(fact);
+  });
+
   it("sends strict security headers", () => {
     const headers = readFileSync(join(PUBLIC, "_headers"), "utf8");
     expect(headers).toContain("Content-Security-Policy: default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
