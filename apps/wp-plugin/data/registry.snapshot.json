@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "version": "2026.12.18-29697986",
-  "generated_at": "2026-12-18T14:52:18.556Z",
+  "version": "2026.12.22-b0217afb",
+  "generated_at": "2026-12-22T12:59:53.081Z",
   "operators": [
     {
       "id": "01-ai",
@@ -127,6 +127,12 @@
     {
       "id": "ceramic-ai",
       "name": "Ceramic AI",
+      "referral_domains": [],
+      "utm_sources": []
+    },
+    {
+      "id": "clarity",
+      "name": "Clarity",
       "referral_domains": [],
       "utm_sources": []
     },
@@ -445,6 +451,12 @@
     {
       "id": "poseidon-research",
       "name": "Poseidon Research",
+      "referral_domains": [],
+      "utm_sources": []
+    },
+    {
+      "id": "project-scout",
+      "name": "Project Scout",
       "referral_domains": [],
       "utm_sources": []
     },
@@ -1602,6 +1614,20 @@
       ],
       "respects_robots": true,
       "docs_url": "https://platform.openai.com/docs/bots"
+    },
+    {
+      "id": "claritybot",
+      "name": "ClarityBot",
+      "operator": "clarity",
+      "category": "ai_search",
+      "robots_tokens": [
+        "ClarityBot"
+      ],
+      "ua_tokens": [
+        "ClarityBot"
+      ],
+      "ip_ranges": [],
+      "respects_robots": null
     },
     {
       "id": "claude-agent",
@@ -5163,6 +5189,18 @@
       ],
       "ip_ranges": [],
       "respects_robots": true
+    },
+    {
+      "id": "scout",
+      "name": "Scout",
+      "operator": "project-scout",
+      "category": "ai_search",
+      "robots_tokens": [
+        "Scout"
+      ],
+      "ua_tokens": [],
+      "ip_ranges": [],
+      "respects_robots": null
     },
     {
       "id": "scrapy",

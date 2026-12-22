@@ -1,5 +1,5 @@
 === Crawlward – AI Bot Analytics, Blocker & llms.txt ===
-Contributors: crawlward
+Contributors: jesusborrero
 Tags: ai, bots, crawlers, robots.txt, llms.txt
 Requires at least: 6.4
 Tested up to: 7.2
