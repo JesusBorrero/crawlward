@@ -63,6 +63,12 @@ describe("site checks", () => {
     for (const fact of ["Jesús Borrero", "Spain", "legitimate interest", "consent", "Data Privacy Framework", "object", "Agencia Española de Protección de Datos"]) expect(privacy).toContain(fact);
   });
 
+  it("has a page for wrong addresses: without one, Cloudflare Pages shows the home page for them", () => {
+    const missing = readFileSync(join(PUBLIC, "404.html"), "utf8");
+    expect(missing).toContain("This page does not exist");
+    expect(missing).not.toMatch(/(?:src|href)="(?!\/|mailto:)/); // Shown at any depth, so links start at the root.
+  });
+
   it("sends strict security headers", () => {
     const headers = readFileSync(join(PUBLIC, "_headers"), "utf8");
     expect(headers).toContain("Content-Security-Policy: default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
