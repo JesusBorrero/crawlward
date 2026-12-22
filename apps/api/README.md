@@ -27,10 +27,11 @@ pnpm --filter @crawlward/api dev        # wrangler dev
 
 ## Deploying (T16, the owner)
 
-1. `pnpm --filter @crawlward/api exec wrangler d1 create crawlward-ping` and put the printed id in `wrangler.toml`.
+1. `pnpm --filter @crawlward/api exec wrangler d1 create crawlward-ping --jurisdiction eu` (reports stay in the EU; this
+   cannot be changed later) and put the printed id in `wrangler.toml`.
 2. `pnpm --filter @crawlward/api exec wrangler d1 migrations apply crawlward-ping --remote`.
 3. Check `namespace_id` of the rate limiter is not used by another limiter in the account.
-4. `pnpm --filter @crawlward/api exec wrangler deploy`, then add the route `ping.crawlward.com/v1/ping` (custom domain).
+4. `pnpm --filter @crawlward/api exec wrangler deploy`. It also sets up the address `ping.crawlward.com` (`routes`).
 
 ## Gate numbers
 

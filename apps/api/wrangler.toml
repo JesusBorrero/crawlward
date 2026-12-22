@@ -1,13 +1,16 @@
-# Opt-in usage ping (spec §4.11). Deployed by the owner in T16: no routes or account here.
+# Opt-in usage ping (spec §4.11). Deployed by hand (README); no account id here.
 name = "crawlward-ping"
 main = "src/index.ts"
 compatibility_date = "2026-12-17"
 send_metrics = false # no Wrangler usage telemetry from this project
+workers_dev = false # only reachable at the address below
+preview_urls = false
+routes = [{ pattern = "ping.crawlward.com", custom_domain = true }]
 
 [[d1_databases]]
 binding = "DB"
 database_name = "crawlward-ping"
-database_id = "00000000-0000-0000-0000-000000000000" # T16: id printed by `wrangler d1 create crawlward-ping`
+database_id = "06713228-a3a6-48d5-814f-f75618654b66" # an identifier, not a secret
 migrations_dir = "migrations"
 
 # 10 reports a minute per sending address. The address is only the limiter's key; nothing stores it.
