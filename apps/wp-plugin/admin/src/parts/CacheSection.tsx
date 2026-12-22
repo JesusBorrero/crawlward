@@ -19,6 +19,7 @@ type Page = Cache["selftest"]["pages"][number];
 const NOTE: Record<string, () => string> = {
   "wp-super-cache": () => __('WP Super Cache: this works with its "Simple" delivery, not with "Expert".', "crawlward"),
   "wp-fastest-cache": () => __("WP Fastest Cache: our entries appear on its Exclude screen. 14 bots with a space in their name still get cached pages.", "crawlward"),
+  "litespeed-cache": () => __("LiteSpeed Cache: the free OpenLiteSpeed server ignores this setting, so bots still get cached pages there.", "crawlward"),
   "w3-total-cache": () => __("W3 Total Cache: if your server runs nginx, it has to be reloaded once after this change. Your host can do that.", "crawlward"),
 };
 

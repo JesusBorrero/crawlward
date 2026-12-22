@@ -42,7 +42,18 @@ class LiteSpeed implements Adapter {
 
 	/** {@inheritDoc} */
 	public function problem() {
-		return null;
+		return self::problem_on( defined( 'LITESPEED_SERVER_TYPE' ) ? LITESPEED_SERVER_TYPE : null );
+	}
+
+	/**
+	 * Pure. The free OpenLiteSpeed server answers from its cache without looking at "do not cache" rules (seen on 1.9.6),
+	 * so the list only keeps bots' own visits from being stored.
+	 *
+	 * @param string|null $type LiteSpeed Cache's name for the web server.
+	 * @return string|null
+	 */
+	public static function problem_on( $type ) {
+		return 'LITESPEED_SERVER_OLS' === $type ? 'the OpenLiteSpeed server ignores the list of excluded user agents' : null;
 	}
 
 	/**

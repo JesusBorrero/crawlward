@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-18T15:14:07+00:00\n"
+"POT-Creation-Date: 2026-12-22T11:01:28+00:00\n"
 "Project-Id-Version: Crawlward – AI Bot Analytics, Blocker & llms.txt 0.1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/crawlward/\n"
 "X-Domain: crawlward\n"
@@ -1242,6 +1242,10 @@ msgstr ""
 
 #: build/index.js
 msgid "WP Fastest Cache: our entries appear on its Exclude screen. 14 bots with a space in their name still get cached pages."
+msgstr ""
+
+#: build/index.js
+msgid "LiteSpeed Cache: the free OpenLiteSpeed server ignores this setting, so bots still get cached pages there."
 msgstr ""
 
 #: build/index.js

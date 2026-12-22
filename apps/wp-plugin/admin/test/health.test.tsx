@@ -122,6 +122,7 @@ it("says when an undo waits for an inactive plugin", async () => {
 it.each([
   ["wp-super-cache", "WP Super Cache", "Simple"],
   ["wp-fastest-cache", "WP Fastest Cache", "14 bots"],
+  ["litespeed-cache", "LiteSpeed Cache", "OpenLiteSpeed"],
   ["w3-total-cache", "W3 Total Cache", "nginx"],
 ])("the note about %s only when it is active", async (id, name, text) => {
   const { unmount } = await show((h) => {

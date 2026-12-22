@@ -234,6 +234,14 @@ class CacheAdaptersTest extends WP_UnitTestCase {
 		$this->assertSame( 'LiteSpeed Cache did not save the setting', self::error( $write ) );
 	}
 
+	public function test_litespeed_on_openlitespeed_is_a_problem() {
+		$this->assertNull( $this->litespeed()->problem() );
+		$this->assertStringContainsString( 'OpenLiteSpeed', LiteSpeed::problem_on( 'LITESPEED_SERVER_OLS' ) );
+		foreach ( array( 'LITESPEED_SERVER_ENT', 'LITESPEED_SERVER_ADC', 'NONE', null ) as $type ) {
+			$this->assertNull( LiteSpeed::problem_on( $type ) );
+		}
+	}
+
 	private function rocket( array $own = array( 'MyBot' ) ) {
 		self::load( 'wp-rocket' );
 		$GLOBALS['stub_rocket'] = array(
